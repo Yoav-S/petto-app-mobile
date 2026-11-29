@@ -30,7 +30,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
 function uriToBlob(uri: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.onload = () => resolve(xhr.response as Blob);
+    xhr.onload = () => {
+      if (xhr.status >= 400) {
+        reject(new Error('Failed to read local image file.'));
+        return;
+      }
+      resolve(xhr.response as Blob);
+    };
     xhr.onerror = () => reject(new Error('Failed to read local image file.'));
     xhr.responseType = 'blob';
     xhr.open('GET', uri, true);
@@ -69,6 +75,45 @@ function resolveImageMeta(localUri: string, mimeHint?: string | null): {
   return { ext: 'jpg', contentType: 'image/jpeg' };
 }
 
+function mapStorageError(error: unknown): Error {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: string }).code || '')
+      : '';
+  const message = error instanceof Error ? error.message : String(error ?? '');
+
+  if (
+    code.includes('unauthorized') ||
+    code.includes('unauthenticated') ||
+    message.toLowerCase().includes('permission')
+  ) {
+    return new Error('IMAGE_UPLOAD_UNAUTHORIZED');
+  }
+  if (code.includes('canceled') || message.toLowerCase().includes('cancel')) {
+    return new Error('IMAGE_UPLOAD_CANCELED');
+  }
+  if (
+    code.includes('retry-limit') ||
+    message.toLowerCase().includes('timed out') ||
+    message.toLowerCase().includes('timeout')
+  ) {
+    return new Error('Image upload timed out.');
+  }
+  if (message.includes('Failed to read local image file')) {
+    return new Error('IMAGE_READ_FAILED');
+  }
+  if (error instanceof Error) return error;
+  return new Error('IMAGE_UPLOAD_FAILED');
+}
+
+async function ensureFreshAuthUid(): Promise<string> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  // Force refresh so Storage rules see a live token after demo account wipes.
+  await user.getIdToken(true);
+  return user.uid;
+}
+
 /**
  * Upload a local image to Firebase Storage and return its public download URL.
  *
@@ -85,30 +130,52 @@ export async function uploadImage(
   subfolder = 'uploads',
   mimeHint?: string | null,
 ): Promise<string> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Not authenticated');
-
   const { ext, contentType } = resolveImageMeta(localUri, mimeHint);
-  const blob = await uriToBlob(localUri);
+
+  const run = async (): Promise<string> => {
+    const uid = await ensureFreshAuthUid();
+    const blob = await uriToBlob(localUri);
+    try {
+      if (!blob || (typeof blob.size === 'number' && blob.size <= 0)) {
+        throw new Error('IMAGE_READ_FAILED');
+      }
+      if (typeof blob.size === 'number' && blob.size >= 5 * 1024 * 1024) {
+        throw new Error('IMAGE_TOO_LARGE');
+      }
+
+      const path = `users/${uid}/${subfolder}/${Date.now()}.${ext}`;
+      const storageRef = ref(storage, path);
+      const blobType = ((blob as { type?: string }).type || '').trim();
+      const uploadType = blobType.startsWith('image/') ? blobType : contentType;
+
+      await withTimeout(
+        uploadBytes(storageRef, blob, { contentType: uploadType }),
+        UPLOAD_TIMEOUT_MS,
+        'Image upload timed out.',
+      );
+      return await withTimeout(
+        getDownloadURL(storageRef),
+        UPLOAD_TIMEOUT_MS,
+        'Image upload timed out while fetching the download URL.',
+      );
+    } finally {
+      (blob as { close?: () => void }).close?.();
+    }
+  };
+
   try {
-    const path = `users/${user.uid}/${subfolder}/${Date.now()}.${ext}`;
-    const storageRef = ref(storage, path);
-    const blobType = ((blob as { type?: string }).type || '').trim();
-    await withTimeout(
-      uploadBytes(storageRef, blob, {
-        contentType: blobType.startsWith('image/') ? blobType : contentType,
-      }),
-      UPLOAD_TIMEOUT_MS,
-      'Image upload timed out.',
-    );
-    return await withTimeout(
-      getDownloadURL(storageRef),
-      UPLOAD_TIMEOUT_MS,
-      'Image upload timed out while fetching the download URL.',
-    );
-  } finally {
-    // Free native memory held by the RN Blob (no-op on web).
-    (blob as { close?: () => void }).close?.();
+    return await run();
+  } catch (first) {
+    const mapped = mapStorageError(first);
+    // One retry after a fresh token — covers stale Auth after Firebase user recreate.
+    if (mapped.message === 'IMAGE_UPLOAD_UNAUTHORIZED') {
+      try {
+        return await run();
+      } catch (second) {
+        throw mapStorageError(second);
+      }
+    }
+    throw mapped;
   }
 }
 

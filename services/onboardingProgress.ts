@@ -10,6 +10,7 @@ export function draftFromProgress(
     name: progress?.pet_name?.trim() ?? '',
     type: progress?.pet_type === 'dog' || progress?.pet_type === 'cat' ? progress.pet_type : null,
     photoUri: photo && photo.startsWith('https://') ? photo : null,
+    photoMime: null,
     birthDate: progress?.birth_date ?? null,
   };
 }

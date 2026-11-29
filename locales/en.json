@@ -590,7 +590,10 @@
     "invalid_email": "Please enter a valid email address.",
     "otp_length": "Enter the 6-digit code from your email.",
     "firebase_signin_failed": "Sign-in failed after verification. Please try again.",
-    "load_failed": "Could not load data. Pull to refresh or tap Retry."
+    "load_failed": "Could not load data. Pull to refresh or tap Retry.",
+    "image_upload_failed": "Could not upload the photo. Please try again.",
+    "image_too_large": "That photo is too large. Choose a smaller one (under 5 MB).",
+    "no_active_pet": "No pet selected. Finish pet setup or switch pets, then try again."
   },
   "onboarding": {
     "title": "Always by your side",

@@ -8,6 +8,8 @@ export interface PetOnboardingDraft {
   name: string;
   type: PetType | null;
   photoUri: string | null;
+  /** MIME from the picker — used when uploading at finish (not on Continue). */
+  photoMime: string | null;
   birthDate: string | null;
 }
 
@@ -15,7 +17,7 @@ interface PetOnboardingDraftContextValue {
   draft: PetOnboardingDraft;
   setName: (name: string) => void;
   setType: (type: PetType) => void;
-  setPhotoUri: (uri: string | null) => void;
+  setPhotoUri: (uri: string | null, mime?: string | null) => void;
   setBirthDate: (date: string | null) => void;
   resetDraft: () => void;
 }
@@ -24,6 +26,7 @@ const emptyDraft: PetOnboardingDraft = {
   name: '',
   type: null,
   photoUri: null,
+  photoMime: null,
   birthDate: null,
 };
 
@@ -48,8 +51,12 @@ export function PetOnboardingDraftProvider({ children }: { children: React.React
     setDraft((prev) => ({ ...prev, type }));
   }, []);
 
-  const setPhotoUri = useCallback((photoUri: string | null) => {
-    setDraft((prev) => ({ ...prev, photoUri }));
+  const setPhotoUri = useCallback((photoUri: string | null, mime?: string | null) => {
+    setDraft((prev) => ({
+      ...prev,
+      photoUri,
+      photoMime: photoUri ? (mime ?? prev.photoMime) : null,
+    }));
   }, []);
 
   const setBirthDate = useCallback((birthDate: string | null) => {

@@ -521,7 +521,10 @@
     "invalid_email": "*Introdu o adresă de e-mail validă.",
     "otp_length": "Introdu codul din 6 cifre din e-mailul tău.",
     "firebase_signin_failed": "Autentificarea a eșuat după verificare. Încearcă din nou.",
-    "load_failed": "Datele nu au putut fi încărcate. Trage pentru a reîmprospăta sau apasă Reîncearcă."
+    "load_failed": "Datele nu au putut fi încărcate. Trage pentru a reîmprospăta sau apasă Reîncearcă.",
+    "image_upload_failed": "Fotografia nu a putut fi încărcată. Încearcă din nou.",
+    "image_too_large": "Fotografia este prea mare. Alege una mai mică (sub 5 MB).",
+    "no_active_pet": "Niciun animal selectat. Termină configurarea sau schimbă animalul, apoi încearcă din nou."
   },
   "onboarding": {
     "title": "Mereu alături de tine",

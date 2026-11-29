@@ -105,7 +105,8 @@ export default function PetBirthOnboardingScreen() {
       if (draft.photoUri?.startsWith('https://')) {
         photoUrl = draft.photoUri;
       } else if (draft.photoUri) {
-        photoUrl = await uploadPetPhoto(draft.photoUri);
+        // Single upload at finish (photo Continue only keeps the local URI).
+        photoUrl = await uploadPetPhoto(draft.photoUri, draft.photoMime);
       }
 
       const pet = await createPet({

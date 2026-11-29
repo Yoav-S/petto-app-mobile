@@ -18,7 +18,7 @@ import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { LocaleProvider, useLocale } from '@/context/LocaleContext';
 import { ToastProvider } from '@/context/ToastContext';
 import QueryProvider from '@/context/QueryProvider';
-import { PetStoreProvider, useSnapActivePetToIncluded } from '@/store/petStore';
+import { PetStoreProvider, useActivePet, useSnapActivePetToIncluded } from '@/store/petStore';
 import { PetOnboardingDraftProvider, usePetOnboardingDraft } from '@/store/petOnboardingDraft';
 import { onboardingHref, replaceWithWelcome } from '@/utils/onboardingRoute';
 import { UpgradeLimitProvider } from '@/context/UpgradeLimitContext';
@@ -62,6 +62,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
   const { colors, isDark } = useTheme();
   const { user, isLoading, isSyncing, hasPets, hasAccountName, onboardingResume } = useAuth();
   const { resetDraft } = usePetOnboardingDraft();
+  const { clearActivePetId } = useActivePet();
   const segments = useSegments();
   const router = useRouter();
   const [minSplashElapsed, setMinSplashElapsed] = useState(false);
@@ -94,7 +95,8 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
     (group != null && group !== '(auth)');
 
   useReminderNotificationRouting(emailVerified);
-  useSnapActivePetToIncluded(loggedInVerified && hasPets === true);
+  // Snap/clear even when hasPets is false so wiped demo accounts drop stale pet ids.
+  useSnapActivePetToIncluded(loggedInVerified);
 
   useEffect(() => {
     const elapsed = Date.now() - mountedAtRef.current;
@@ -111,8 +113,9 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
     if (!isLoading && hadUserRef.current) {
       hadUserRef.current = false;
       resetDraft();
+      void clearActivePetId();
     }
-  }, [user, isLoading, resetDraft]);
+  }, [user, isLoading, resetDraft, clearActivePetId]);
 
   useEffect(() => {
     if (isLoading || isSyncing) return;

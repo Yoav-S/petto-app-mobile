@@ -11,6 +11,7 @@ const ACTIVE_PET_KEY = '@petto_active_pet_id';
 interface PetStoreContextType {
   activePetId: string | null;
   setActivePetId: (id: string) => Promise<void>;
+  clearActivePetId: () => Promise<void>;
 }
 
 const PetStoreContext = createContext<PetStoreContextType | null>(null);
@@ -24,6 +25,11 @@ export function PetStoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  async function clearActivePetId() {
+    setActivePetIdState(null);
+    await AsyncStorage.removeItem(ACTIVE_PET_KEY);
+  }
+
   async function setActivePetId(id: string) {
     const cached = queryClient.getQueryData<Pet[]>(queryKeys.pets.all);
     const requested = cached?.find((p) => p.id === id);
@@ -35,7 +41,7 @@ export function PetStoreProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <PetStoreContext.Provider value={{ activePetId, setActivePetId }}>
+    <PetStoreContext.Provider value={{ activePetId, setActivePetId, clearActivePetId }}>
       {children}
     </PetStoreContext.Provider>
   );
@@ -49,16 +55,30 @@ export function useActivePet() {
 
 /** After a downgrade, keep the session on the included pet so locked pets are never loaded. */
 export function useSnapActivePetToIncluded(enabled: boolean) {
-  const { activePetId, setActivePetId } = useActivePet();
-  const pets = usePetsQuery(enabled).data ?? [];
+  const { activePetId, setActivePetId, clearActivePetId } = useActivePet();
+  const petsQuery = usePetsQuery(enabled);
+  const pets = petsQuery.data ?? [];
 
   useEffect(() => {
-    if (!enabled || !pets.length) return;
+    if (!enabled || petsQuery.isLoading || !petsQuery.isFetched) return;
+    // Demo wipe / deleted pets leave a stale ObjectId that breaks note/photo saves.
+    if (!pets.length) {
+      if (activePetId) void clearActivePetId();
+      return;
+    }
     const current = pets.find((p) => p.id === activePetId);
     if (current && !current.locked) return;
     const included = firstIncludedPet(pets);
     if (included && included.id !== activePetId) {
       void setActivePetId(included.id);
     }
-  }, [activePetId, enabled, pets, setActivePetId]);
+  }, [
+    activePetId,
+    clearActivePetId,
+    enabled,
+    pets,
+    petsQuery.isFetched,
+    petsQuery.isLoading,
+    setActivePetId,
+  ]);
 }

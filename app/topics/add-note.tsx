@@ -96,7 +96,11 @@ export default function AddNoteScreen() {
 
   const handleSave = async () => {
     Keyboard.dismiss();
-    if (!canSave || !activePetId || !recordId) return;
+    if (!canSave || !recordId) return;
+    if (!activePetId) {
+      toast.showError(getErrorMessage(new Error('NO_ACTIVE_PET')));
+      return;
+    }
     try {
       setSubmitting(true);
 

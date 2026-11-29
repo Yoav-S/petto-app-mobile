@@ -22,7 +22,6 @@ import {
   OnboardingDefaultPetPhoto,
 } from '@/components/brand/onboarding';
 import { pickImageFromCamera, pickImageFromLibrary } from '@/services/imagePicker';
-import { uploadPetPhoto } from '@/services/storage';
 import { usePetOnboardingDraft } from '@/store/petOnboardingDraft';
 import { buildOnboardingProgress, saveOnboardingProgress } from '@/services/onboardingProgress';
 import { getErrorMessage } from '@/services/errors';
@@ -48,6 +47,7 @@ export default function PetPhotoOnboardingScreen() {
 
   const { draft, setPhotoUri } = usePetOnboardingDraft();
   const [photoUri, setLocalPhotoUri] = useState<string | null>(draft.photoUri);
+  const [photoMime, setLocalPhotoMime] = useState<string | null>(draft.photoMime);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const seededPhoto = useRef(Boolean(draft.photoUri));
@@ -56,7 +56,8 @@ export default function PetPhotoOnboardingScreen() {
     if (seededPhoto.current || !draft.photoUri) return;
     seededPhoto.current = true;
     setLocalPhotoUri(draft.photoUri);
-  }, [draft.photoUri]);
+    setLocalPhotoMime(draft.photoMime);
+  }, [draft.photoMime, draft.photoUri]);
 
   const heroW = heroWidth;
   const heroH = heroHeight;
@@ -80,8 +81,9 @@ export default function PetPhotoOnboardingScreen() {
 
   const closeSheet = () => setSheetVisible(false);
 
-  const applyPickedImage = (uri: string) => {
+  const applyPickedImage = (uri: string, mime: string | null) => {
     setLocalPhotoUri(uri);
+    setLocalPhotoMime(mime);
   };
 
   const pickImage = async (source: 'camera' | 'library') => {
@@ -103,32 +105,28 @@ export default function PetPhotoOnboardingScreen() {
       );
       return;
     }
-    if (picked?.uri) applyPickedImage(picked.uri);
+    if (picked?.uri) applyPickedImage(picked.uri, picked.mimeType);
   };
 
   const handleRemovePhoto = () => {
     closeSheet();
     setLocalPhotoUri(null);
+    setLocalPhotoMime(null);
   };
 
   const handleOpenSheet = () => {
     setSheetVisible(true);
   };
 
-  const storedPhotoUrl = async (uri: string | null): Promise<string | null> => {
-    if (!uri) return null;
-    if (uri.startsWith('https://')) return uri;
-    return uploadPetPhoto(uri);
-  };
-
   const handleBack = async () => {
     if (saving) return;
     setSaving(true);
     try {
-      const photoUrl = photoUri?.startsWith('https://') ? photoUri : null;
-      setPhotoUri(photoUrl ?? photoUri);
+      // Keep local pick in memory; only https URLs go to the server draft.
+      const serverPhoto = photoUri?.startsWith('https://') ? photoUri : null;
+      setPhotoUri(photoUri, photoMime);
       await saveOnboardingProgress(
-        buildOnboardingProgress('name', { ...draft, photoUri: photoUrl }),
+        buildOnboardingProgress('name', { ...draft, photoUri: serverPhoto, photoMime }),
       );
       goToPreviousOnboardingStep(router, 'photo');
     } catch (err: unknown) {
@@ -142,11 +140,17 @@ export default function PetPhotoOnboardingScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      const photoUrl = await storedPhotoUrl(uri);
-      setPhotoUri(photoUrl);
-      setLocalPhotoUri(photoUrl);
+      // Defer Firebase upload until birth Finish — Continue stays snappy.
+      // Local URI lives in the draft for this session; server only stores https.
+      const serverPhoto = uri?.startsWith('https://') ? uri : null;
+      setPhotoUri(uri, uri ? photoMime : null);
+      setLocalPhotoUri(uri);
       await saveOnboardingProgress(
-        buildOnboardingProgress('birth', { ...draft, photoUri: photoUrl }, photoUrl),
+        buildOnboardingProgress(
+          'birth',
+          { ...draft, photoUri: uri, photoMime: uri ? photoMime : null },
+          serverPhoto,
+        ),
       );
       router.push('/(onboarding)/birth' as never);
     } catch (err: unknown) {
