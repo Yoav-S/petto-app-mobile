@@ -170,6 +170,9 @@ export default function HealthDetailsScreen() {
       setNoteSaving(true);
       try {
         const photoUrl = uri ? await uploadHealthNotePhoto(uri, mime) : null;
+        if (uri && (!photoUrl || !photoUrl.startsWith('https://'))) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
         await updateNote(activePetId, recordId, note.id, { photo_url: photoUrl });
         patchNote(note.id, { photo_url: photoUrl });
         setFailedPhotoIds((prev) => {

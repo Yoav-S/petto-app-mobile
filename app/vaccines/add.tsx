@@ -57,6 +57,7 @@ export default function AddVaccineScreen() {
   const [nextDate, setNextDate] = useState(() => addYearsToIsoDate(todayIsoDate(), 1));
   const [clinic, setClinic] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoMime, setPhotoMime] = useState<string | null>(null);
   const originalRef = useRef({
     name: '',
     date: todayIsoDate(),
@@ -161,7 +162,10 @@ export default function AddVaccineScreen() {
       );
       return;
     }
-    if (picked?.uri) setPhotoUri(picked.uri);
+    if (picked?.uri) {
+      setPhotoUri(picked.uri);
+      setPhotoMime(picked.mimeType);
+    }
   };
 
   const handleSave = async () => {
@@ -179,7 +183,10 @@ export default function AddVaccineScreen() {
       setSubmitting(true);
       let photoUrl: string | undefined;
       if (photoUri) {
-        photoUrl = await uploadImage(photoUri, 'vaccines');
+        photoUrl = await uploadImage(photoUri, 'vaccines', photoMime);
+        if (!photoUrl.startsWith('https://')) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
       }
       await createVaccination(activePetId, {
         name: name.trim(),

@@ -37,10 +37,29 @@ async function runExclusive<T>(fn: () => Promise<T>): Promise<T | null> {
 
 const DEFAULT_LIBRARY: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
-  quality: 0.85,
+  // Keep under Storage's 5MB rule on high-res iPhones.
+  quality: 0.7,
+  exif: false,
   preferredAssetRepresentationMode:
     ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
 };
+
+function normalizePickedAsset(
+  asset: ImagePicker.ImagePickerAsset,
+): PickedImage {
+  const uri = asset.uri;
+  // Compatible mode should yield JPEG; still prefer the asset mime when present.
+  let mimeType = asset.mimeType ?? null;
+  if (!mimeType) {
+    const lower = uri.toLowerCase();
+    if (lower.includes('.png')) mimeType = 'image/png';
+    else if (lower.includes('.webp')) mimeType = 'image/webp';
+    else if (lower.includes('.heic')) mimeType = 'image/heic';
+    else if (lower.includes('.heif')) mimeType = 'image/heif';
+    else mimeType = 'image/jpeg';
+  }
+  return { uri, mimeType };
+}
 
 /**
  * Request library permission + open gallery once.
@@ -56,12 +75,12 @@ export async function pickImageFromLibrary(
     const result = await ImagePicker.launchImageLibraryAsync({
       ...DEFAULT_LIBRARY,
       ...options,
+      // Always force a decoder-friendly representation on iOS (avoid raw HEIC).
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (result.canceled || !result.assets[0]?.uri) return null;
-    return {
-      uri: result.assets[0].uri,
-      mimeType: result.assets[0].mimeType ?? null,
-    };
+    return normalizePickedAsset(result.assets[0]);
   });
 }
 
@@ -79,11 +98,10 @@ export async function pickImageFromCamera(
     const result = await ImagePicker.launchCameraAsync({
       ...DEFAULT_LIBRARY,
       ...options,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (result.canceled || !result.assets[0]?.uri) return null;
-    return {
-      uri: result.assets[0].uri,
-      mimeType: result.assets[0].mimeType ?? null,
-    };
+    return normalizePickedAsset(result.assets[0]);
   });
 }

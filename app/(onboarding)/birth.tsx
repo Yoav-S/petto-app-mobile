@@ -107,6 +107,9 @@ export default function PetBirthOnboardingScreen() {
       } else if (draft.photoUri) {
         // Single upload at finish (photo Continue only keeps the local URI).
         photoUrl = await uploadPetPhoto(draft.photoUri, draft.photoMime);
+        if (!photoUrl.startsWith('https://')) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
       }
 
       const pet = await createPet({

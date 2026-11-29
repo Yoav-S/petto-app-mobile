@@ -107,6 +107,7 @@ export default function AddPetScreen() {
   const { scrollRef, onScroll, onInputFocus } = useKeyboardAwareScroll(0);
 
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoMime, setPhotoMime] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [petType, setPetType] = useState<PetType | null>(null);
   const [birthDate, setBirthDate] = useState<string | null>(null);
@@ -164,12 +165,16 @@ export default function AddPetScreen() {
       );
       return;
     }
-    if (picked?.uri) setPhotoUri(picked.uri);
+    if (picked?.uri) {
+      setPhotoUri(picked.uri);
+      setPhotoMime(picked.mimeType);
+    }
   };
 
   const handleRemovePhoto = () => {
     setPhotoSheetVisible(false);
     setPhotoUri(null);
+    setPhotoMime(null);
   };
 
   const handleSave = async () => {
@@ -180,7 +185,10 @@ export default function AddPetScreen() {
       setSubmitting(true);
       let photoUrl: string | null = null;
       if (photoUri) {
-        photoUrl = await uploadPetPhoto(photoUri);
+        photoUrl = await uploadPetPhoto(photoUri, photoMime);
+        if (!photoUrl.startsWith('https://')) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
       }
       const pet = await createPet({
         name: name.trim(),

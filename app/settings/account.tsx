@@ -184,6 +184,9 @@ export default function AccountSettingsScreen() {
       let photoUrl: string | null = source.photoRemoved ? null : source.remotePhoto;
       if (source.localPhoto) {
         photoUrl = await uploadAccountPhoto(source.localPhoto, source.photoMime);
+        if (!photoUrl.startsWith('https://')) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
       }
       const nextPhone = source.phone.trim();
       if (

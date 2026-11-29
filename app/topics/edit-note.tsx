@@ -187,6 +187,9 @@ export default function EditNoteScreen() {
       setSavingPhoto(true);
       try {
         const photoUrl = uri ? await uploadHealthNotePhoto(uri, mime) : null;
+        if (uri && (!photoUrl || !photoUrl.startsWith('https://'))) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
         await updateNote(activePetId, recordId, noteId, { photo_url: photoUrl });
         setPhotoChanged(false);
       } catch (err) {

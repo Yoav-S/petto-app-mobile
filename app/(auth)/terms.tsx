@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { t, currentLocale } from '@/i18n';
 import { type ThemeColors } from '@/constants/theme';
 import {
+  DOCUMENT_SCROLL_END_CLEARANCE,
   HEADER_BELOW_SAFE_AREA,
   LEGAL_TAB_BAR,
   LIST_HEADER_CONTENT_GAP,
@@ -65,6 +66,8 @@ export default function TermsScreen() {
   /** Cover the status bar, then the same gap other headers use before the chip. */
   const headerTopPad =
     Math.max(insets.top, LEGAL_TAB_BAR.statusCover) + HEADER_BELOW_SAFE_AREA;
+  // Keep text readable to the screen edge; end pad lets the last section scroll fully clear.
+  const endPad = DOCUMENT_SCROLL_END_CLEARANCE + Math.max(insets.bottom, 16);
 
   return (
     <ListScrollLayout
@@ -74,8 +77,10 @@ export default function TermsScreen() {
       fadeColor={colors.surface}
       documentFade
       topFade
-      bottomFade
+      bottomFade={false}
       contentGap={LIST_HEADER_CONTENT_GAP}
+      contentBottomPadding={endPad}
+      fadeBottomInset={0}
       chrome={
         <View style={[styles.header, { paddingTop: headerTopPad }]}>
           <View style={styles.backRow}>

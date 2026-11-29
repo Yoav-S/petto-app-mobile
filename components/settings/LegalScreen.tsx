@@ -1,11 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { t, currentLocale } from '@/i18n';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import ListScrollLayout from '@/components/ui/ListScrollLayout';
-import { DOCUMENT_CONTENT_TOP_NUDGE, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
+import {
+  DOCUMENT_CONTENT_TOP_NUDGE,
+  DOCUMENT_SCROLL_END_CLEARANCE,
+  PAGE_HORIZONTAL_PADDING,
+} from '@/constants/layout';
 
 export type LegalBlock = {
   type: 'heading' | 'subheading' | 'body' | 'bullet';
@@ -63,6 +68,10 @@ function formatUpdated(iso: string): string {
 export default function LegalScreen({ title, lastUpdatedISO, blocks }: LegalScreenProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  // No bottom fade cover — last lines stay readable to the screen edge.
+  // Extra end pad so you can scroll the final paragraph fully into view.
+  const endPad = DOCUMENT_SCROLL_END_CLEARANCE + Math.max(insets.bottom, 16);
 
   return (
     <ListScrollLayout
@@ -77,9 +86,9 @@ export default function LegalScreen({ title, lastUpdatedISO, blocks }: LegalScre
       }
       documentFade
       topFade={false}
-      bottomFade
+      bottomFade={false}
       contentGap={22 - DOCUMENT_CONTENT_TOP_NUDGE}
-      contentBottomPadding={0}
+      contentBottomPadding={endPad}
       fadeBottomInset={0}
     >
       {({ paddingTop, paddingBottom, scrollMetricsProps }) => (

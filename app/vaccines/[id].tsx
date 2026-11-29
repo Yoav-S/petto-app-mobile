@@ -228,7 +228,10 @@ export default function VaccineDetailsScreen() {
     if (!picked?.uri) return;
     try {
       setUploading(true);
-      const url = await uploadImage(picked.uri, 'vaccines');
+      const url = await uploadImage(picked.uri, 'vaccines', picked.mimeType);
+      if (!url.startsWith('https://')) {
+        throw new Error('IMAGE_UPLOAD_FAILED');
+      }
       await save({ photo_url: url });
     } catch (err) {
       toast.showError(getErrorMessage(err));

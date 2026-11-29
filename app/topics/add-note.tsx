@@ -107,6 +107,9 @@ export default function AddNoteScreen() {
       let photoUrl: string | undefined;
       if (photoUri) {
         photoUrl = await uploadHealthNotePhoto(photoUri, photoMime);
+        if (!photoUrl.startsWith('https://')) {
+          throw new Error('IMAGE_UPLOAD_FAILED');
+        }
       }
 
       let linkedReminderId: string | undefined;

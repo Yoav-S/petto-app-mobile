@@ -79,8 +79,11 @@ export const DOCUMENT_BOTTOM_SOLID = 22;
 /** Visible bottom dissolve on legal screens. Last line sits above it. */
 export const DOCUMENT_BOTTOM_FADE_GRADIENT = 80;
 
-/** Extra scroll so the last privacy/terms line rests ~60pt above the screen bottom. */
-export const DOCUMENT_SCROLL_END_CLEARANCE = 60;
+/**
+ * Extra scroll after the last privacy/terms line so the final section can
+ * park fully on-screen (home-indicator inset is added by the screen).
+ */
+export const DOCUMENT_SCROLL_END_CLEARANCE = 160;
 
 /** Figma header band: row starts 56pt from screen top; row height 44pt. */
 export const HEADER_LAYOUT = {

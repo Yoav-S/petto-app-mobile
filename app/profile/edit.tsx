@@ -138,6 +138,7 @@ export default function EditProfileScreen() {
   const [chipId, setChipId] = useState('');
   const [petType, setPetType] = useState<string | null>(null);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoMime, setPhotoMime] = useState<string | null>(null);
   const [photoChanged, setPhotoChanged] = useState(false);
   const [petCount, setPetCount] = useState(0);
 
@@ -226,6 +227,7 @@ export default function EditProfileScreen() {
     }
     if (picked?.uri) {
       setPhotoUri(picked.uri);
+      setPhotoMime(picked.mimeType);
       setPhotoChanged(true);
     }
   };
@@ -234,6 +236,7 @@ export default function EditProfileScreen() {
     setPhotoSheetVisible(false);
     const previousUri = photoUri;
     setPhotoUri(null);
+    setPhotoMime(null);
     setPhotoChanged(true);
 
     // Persist clear immediately for an already-uploaded photo so a back/refresh
@@ -289,8 +292,11 @@ export default function EditProfileScreen() {
         if (photoUri) {
           patchPetInCache(activePetId, { photo_url: photoUri });
         }
-        photoUrl = photoUri ? await uploadPetPhoto(photoUri) : null;
+        photoUrl = photoUri ? await uploadPetPhoto(photoUri, photoMime) : null;
         if (photoUrl) {
+          if (!photoUrl.startsWith('https://')) {
+            throw new Error('IMAGE_UPLOAD_FAILED');
+          }
           patchPetInCache(activePetId, { photo_url: photoUrl });
           await prefetchPetPhoto(photoUrl);
         } else if (photoUri === null) {

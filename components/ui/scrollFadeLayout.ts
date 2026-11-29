@@ -74,8 +74,8 @@ export function getListScrollBottomPadding(
   document = false,
 ): number {
   if (!document) return bottomInset;
-  /** Last line rests ~60pt from the screen bottom, above the bottom fade. */
-  return DOCUMENT_SCROLL_END_CLEARANCE;
+  /** Last line clears the bottom fade and the home-indicator inset. */
+  return DOCUMENT_SCROLL_END_CLEARANCE + bottomInset;
 }
 
 export function useListScrollFadeLayout(document = false) {
