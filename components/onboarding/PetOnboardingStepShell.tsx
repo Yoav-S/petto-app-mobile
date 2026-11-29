@@ -5,8 +5,6 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import OnboardingProgressDots from '@/components/onboarding/OnboardingProgressDots';
@@ -41,11 +39,7 @@ export default function PetOnboardingStepShell({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
-      >
+      <View style={styles.flex}>
         <View style={[styles.header, { paddingHorizontal: horizontalPadding, paddingVertical: Spacing.md }]}>
           <View style={styles.headerSide} />
           <OnboardingProgressDots currentStep={step} />
@@ -77,8 +71,11 @@ export default function PetOnboardingStepShell({
             styles.scrollContent,
             { paddingHorizontal: horizontalPadding, paddingBottom: Spacing.xl },
           ]}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
+          keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
+          automaticallyAdjustKeyboardInsets={false}
+          bounces={false}
         >
           <View
             style={[
@@ -96,7 +93,7 @@ export default function PetOnboardingStepShell({
             {children}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

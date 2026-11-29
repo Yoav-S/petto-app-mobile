@@ -25,8 +25,7 @@ import {
   resendOtp,
   consumeVerifyScreenMessage,
 } from '@/services/auth';
-import { getOnboardingComplete } from '@/services/onboarding';
-import { onboardingHref } from '@/utils/onboardingRoute';
+import { clearOnboardingComplete, getOnboardingComplete } from '@/services/onboarding';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
@@ -96,26 +95,21 @@ export default function VerifyEmailScreen() {
       const wasOnboarded = await getOnboardingComplete();
       const profile = await verifyOtpAndSignIn(email, value);
       verifiedRef.current = true;
-      // Server is the source of truth: pets â†’ home; first-time no pets â†’ onboarding;
-      // pets wiped after a past onboarding â†’ welcome (session reset in AuthContext).
-      if (!profile.name?.trim()) {
-        router.replace('/(auth)/your-name' as never);
-      } else if (profile.has_pets) {
-        router.replace('/(tabs)' as any);
-      } else if (wasOnboarded) {
-        router.replace('/(auth)/' as never);
-      } else {
-        router.replace(onboardingHref(profile.onboarding?.step) as never);
+      // Clear stale local onboarding flag if needed; RootLayoutNav routes once
+      // AuthContext finishes sync — avoid racing a welcome flash from here.
+      if (!profile.has_pets && wasOnboarded) {
+        await clearOnboardingComplete();
       }
+      // Keep the verifying spinner until root navigation replaces this screen.
+      // Do not setIsVerifying(false) on success — that flash showed welcome briefly.
     } catch (err: unknown) {
       console.error(err);
       setError(getErrorMessage(err));
       focusOtpInput();
       verifyLockRef.current = false;
-    } finally {
       setIsVerifying(false);
     }
-  }, [email, focusOtpInput, otp, router]);
+  }, [email, focusOtpInput, otp]);
 
   const handleResend = async () => {
     if (cooldown > 0 || !email) return;

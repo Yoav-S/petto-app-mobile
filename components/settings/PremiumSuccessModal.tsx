@@ -4,11 +4,11 @@ import {
   Text,
   StyleSheet,
   Modal,
-  Platform,
   Pressable,
   TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -34,11 +34,10 @@ export default function PremiumSuccessModal({ visible, onClose }: PremiumSuccess
 
   return (
     <Modal
-      transparent
+      {...EDGE_TO_EDGE_MODAL_PROPS}
       visible
       animationType="fade"
       onRequestClose={onClose}
-      presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
     >
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.overlay}>

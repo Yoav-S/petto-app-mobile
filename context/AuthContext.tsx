@@ -145,19 +145,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await syncUserWithBackend();
       const pets = Boolean(profile.has_pets);
 
-      // Pets were removed after onboarding (e.g. last pet wiped in DB).
-      // Clear the Firebase session so the user lands on welcome, not mid-onboarding.
+      // Pets were removed after a finished onboarding (e.g. last pet wiped).
+      // Stay signed in and send them through pet setup again — do NOT sign out
+      // here (that raced OTP navigation to `your-name` and broke demo login).
       if (!pets && (await getOnboardingComplete())) {
-        await logoutPurchases();
         await clearOnboardingComplete();
-        setHasPets(null);
-        setHasAccountName(null);
-        setAccountName(null);
-        setAccountPhotoUrl(null);
-        setOnboardingResume(null);
-        setOnboardingReady(false);
-        await firebaseSignOut(auth);
-        return;
       }
 
       setOnboardingResume(pets ? null : profile.onboarding ?? null);

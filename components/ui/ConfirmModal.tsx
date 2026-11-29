@@ -4,11 +4,11 @@ import {
   Text,
   StyleSheet,
   Modal,
-  Platform,
   TouchableOpacity,
   TouchableWithoutFeedback,
   type ViewStyle,
 } from 'react-native';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -150,11 +150,10 @@ export default function ConfirmModal({
 
   return (
     <Modal
-      transparent
+      {...EDGE_TO_EDGE_MODAL_PROPS}
       visible
       animationType="fade"
       onRequestClose={dialogProps.onCancel}
-      presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
     >
       <ConfirmDialogSurface {...dialogProps} />
     </Modal>

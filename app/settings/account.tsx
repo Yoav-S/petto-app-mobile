@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pencil } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -451,7 +452,12 @@ export default function AccountSettingsScreen() {
         onCancel={() => setConfirmVisible(false)}
       />
 
-      <Modal visible={otpPresented} transparent animationType="fade" onRequestClose={cancelEmailChange}>
+      <Modal
+        {...EDGE_TO_EDGE_MODAL_PROPS}
+        visible={otpPresented}
+        animationType="fade"
+        onRequestClose={cancelEmailChange}
+      >
         <View style={styles.otpBackdrop}>
           <View style={styles.otpCard}>
             <Text style={styles.otpTitle}>{t('settings.account_email_otp_title')}</Text>

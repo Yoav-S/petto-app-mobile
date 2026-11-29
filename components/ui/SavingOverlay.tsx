@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { useTheme } from '@/context/ThemeContext';
 
 /**
@@ -11,7 +12,7 @@ export default function SavingOverlay({ visible }: { visible: boolean }) {
   if (!visible) return null;
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent>
+    <Modal {...EDGE_TO_EDGE_MODAL_PROPS} visible animationType="fade">
       <View
         style={[
           styles.veil,

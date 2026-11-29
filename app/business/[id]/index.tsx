@@ -16,6 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Globe, MapPin, Phone, Send, Star } from 'lucide-react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { DESIGN_COVER_HEIGHT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useColors, useThemedStyles, useTheme } from '@/context/ThemeContext';
@@ -958,6 +959,7 @@ export default function BusinessScreen() {
 
       {locationsPresented ? (
         <Modal
+          {...EDGE_TO_EDGE_MODAL_PROPS}
           visible
           animationType={locationsCloseInstant ? 'none' : 'slide'}
           onRequestClose={() => setLocationsOpen(false)}
@@ -999,7 +1001,12 @@ export default function BusinessScreen() {
       ) : null}
 
       {photoPresented && image ? (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
+        <Modal
+          {...EDGE_TO_EDGE_MODAL_PROPS}
+          visible
+          animationType="fade"
+          onRequestClose={() => setPhotoOpen(false)}
+        >
           <View style={styles.photoModal}>
             <Image source={{ uri: image }} style={styles.photoFull} contentFit="contain" />
             <View style={[styles.photoClose, { top: insets.top + 8 }]}>

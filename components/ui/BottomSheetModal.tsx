@@ -7,6 +7,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 
@@ -252,12 +253,10 @@ export default function BottomSheetModal({
 
   return (
     <Modal
+      {...EDGE_TO_EDGE_MODAL_PROPS}
       visible
-      transparent
       animationType="none"
       onRequestClose={onClose}
-      statusBarTranslucent
-      presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
     >
       <View style={styles.root} pointerEvents="box-none">
         <Animated.View style={[styles.overlay, overlayStyle]}>

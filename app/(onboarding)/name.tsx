@@ -15,6 +15,7 @@ import OnboardingProgressDots from '@/components/onboarding/OnboardingProgressDo
 import OnboardingBackButton from '@/components/onboarding/OnboardingBackButton';
 import { OnboardingCollar } from '@/components/brand/onboarding';
 import { HealthKeyboardAvoidingView } from '@/components/health/HealthKeyboardFooter';
+import { useKeyboardCoveredInset } from '@/components/ui/keyboardUtils';
 import { usePetOnboardingDraft } from '@/store/petOnboardingDraft';
 import { buildOnboardingProgress, saveOnboardingProgress } from '@/services/onboardingProgress';
 import { goToPreviousOnboardingStep } from '@/utils/onboardingRoute';
@@ -100,10 +101,15 @@ export default function PetNameOnboardingScreen() {
   };
 
   const cardRadius = PET_NAME_STEP.cardRadius;
+  const coveredInset = useKeyboardCoveredInset();
+  const footerPadBottom =
+    coveredInset > 0
+      ? coveredInset + 8
+      : Math.max(insets.bottom, 10) + 8;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* Sticky Continue at screen bottom; Done chip floats on keyboard (same as other forms). */}
+      {/* Sticky Continue; lifts by real window cover when resize does not clear the IME. */}
       <HealthKeyboardAvoidingView>
         <View
           style={[
@@ -206,7 +212,7 @@ export default function PetNameOnboardingScreen() {
             styles.footer,
             {
               paddingHorizontal: 20,
-              paddingBottom: Math.max(insets.bottom, 10) + 8,
+              paddingBottom: footerPadBottom,
               paddingTop: 12,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,

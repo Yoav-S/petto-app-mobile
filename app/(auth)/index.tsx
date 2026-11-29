@@ -63,8 +63,10 @@ export default function OnboardingWelcomeScreen() {
       buttonRadius: 12,
       buttonFont: 16,
       buttonLine: 24,
-      legalFont: 10,
-      legalLine: 14,
+      legalFont: 12,
+      legalLine: 16,
+      legalLinkFont: 10,
+      legalLinkLine: 16,
       copyGap: compact ? 12 : 16,
       actionsGap: compact ? 12 : 16,
       textGap: 8,
@@ -182,15 +184,32 @@ export default function OnboardingWelcomeScreen() {
                   styles.legal,
                   { fontSize: layout.legalFont, lineHeight: layout.legalLine },
                 ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.82}
               >
                 {t('onboarding.legal_prefix')}{' '}
-                <Text style={styles.legalLink}>{t('onboarding.terms')}</Text>
+                <Text
+                  style={[
+                    styles.legalLink,
+                    {
+                      fontSize: layout.legalLinkFont,
+                      lineHeight: layout.legalLinkLine,
+                    },
+                  ]}
+                >
+                  {t('onboarding.terms')}
+                </Text>
                 {' '}
                 {t('onboarding.legal_and')}{' '}
-                <Text style={styles.legalLink}>{t('onboarding.privacy')}</Text>
+                <Text
+                  style={[
+                    styles.legalLink,
+                    {
+                      fontSize: layout.legalLinkFont,
+                      lineHeight: layout.legalLinkLine,
+                    },
+                  ]}
+                >
+                  {t('onboarding.privacy')}
+                </Text>
                 .
               </Text>
             </Pressable>
@@ -273,7 +292,9 @@ const makeStyles = (c: ThemeColors) =>
       width: '100%',
     },
     legalLink: {
-      fontFamily: 'Rubik-Medium',
+      fontFamily: 'Rubik-Bold',
       color: c.secondaryText,
+      textAlign: 'center',
+      letterSpacing: 0,
     },
   });

@@ -89,11 +89,8 @@ export default function AddHealthScreen() {
     };
   }, [activePetId, isEditing, recordId]);
 
-  const canSave =
-    name.trim().length > 0 &&
-    (isEditing || description.trim().length > 0) &&
-    !submitting &&
-    !loading;
+  // Name is required; description is optional on create and edit.
+  const canSave = name.trim().length > 0 && !submitting && !loading;
 
   const isDirty =
     !loading &&

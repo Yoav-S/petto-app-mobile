@@ -9,6 +9,7 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useSettledModalVisible } from '@/components/ui/BottomSheetModal';
@@ -31,7 +32,7 @@ export default function VaccinePhotoViewer({ visible, uri, onClose }: VaccinePho
   if (!presented || !uri) return null;
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal {...EDGE_TO_EDGE_MODAL_PROPS} visible animationType="fade" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
         <View

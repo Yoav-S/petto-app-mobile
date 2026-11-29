@@ -8,6 +8,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from '@rea
 import {
   Rubik_400Regular,
   Rubik_500Medium,
+  Rubik_700Bold,
   useFonts,
 } from '@expo-google-fonts/rubik';
 import 'react-native-reanimated';
@@ -126,8 +127,11 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
       return;
     }
 
+    // Unverified session: keep them in the email/OTP flow — never flash welcome.
     if (user && !user.emailVerified && !onVerifyEmail && !onTerms && !onEmail) {
-      replaceWithWelcome(router);
+      if (!inAuthGroup) {
+        router.replace('/(auth)/email' as never);
+      }
       return;
     }
 
@@ -144,7 +148,11 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
       return;
     }
 
-    if (hasPets === true && (onAuthLobby || inOnboardingGroup || onYourName)) {
+    // Include verify-email so OTP success does not bounce through welcome first.
+    if (
+      hasPets === true &&
+      (onAuthLobby || onVerifyEmail || inOnboardingGroup || onYourName)
+    ) {
       router.replace('/(tabs)' as never);
     }
   }, [
@@ -162,6 +170,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
     onEmail,
     onYourName,
     onAuthLobby,
+    inAuthGroup,
     onboardingResume?.step,
     router,
   ]);
@@ -276,6 +285,7 @@ function RootShell() {
   const [fontsLoaded, fontError] = useFonts({
     'Rubik-Regular': Rubik_400Regular,
     'Rubik-Medium': Rubik_500Medium,
+    'Rubik-Bold': Rubik_700Bold,
   });
   const [bootReady, setBootReady] = useState(() => bootSplashDismissed);
   const splashPaletteRef = useRef<typeof SPLASH_LIGHT | typeof SPLASH_DARK | null>(null);

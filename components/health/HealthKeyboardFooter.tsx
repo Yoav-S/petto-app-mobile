@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Platform,
+  Dimensions,
   View,
   Text,
   StyleSheet,
@@ -22,7 +22,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import {
   dismissKeyboard,
   useKeyboardBottomOffset,
-  useKeyboardWindowResized,
+  useKeyboardCoveredInset,
   KEYBOARD_DONE_BAR_HEIGHT,
 } from '@/components/ui/keyboardUtils';
 import { useScrollFadeReporter } from '@/components/ui/scrollFadeMetrics';
@@ -145,8 +145,8 @@ interface HealthFormSaveScrollProps extends HealthFormScrollProps {
 
 /**
  * Save sticks to screen bottom.
- * When keyboard opens, scroll-room is measured so max scroll lands Save
- * exactly above the Done chip — no overscroll / flying.
+ * Scroll room is measured against the real keyboard cover of the window so
+ * max scroll parks the full Save above the IME (resize → ~0 extra; pan → exact).
  */
 export function HealthFormSaveScroll({
   children,
@@ -160,8 +160,7 @@ export function HealthFormSaveScroll({
   fitScroll = false,
 }: HealthFormSaveScrollProps) {
   useKeyboardSaveAction(keyboardSave);
-  const keyboardHeight = useKeyboardBottomOffset();
-  const windowResized = useKeyboardWindowResized();
+  const coveredInset = useKeyboardCoveredInset();
   const insets = useSafeAreaInsets();
   const scrollFade = useScrollFadeReporter();
   const [viewportH, setViewportH] = useState(0);
@@ -170,6 +169,7 @@ export function HealthFormSaveScroll({
   const [scrollRoom, setScrollRoom] = useState(0);
   const scrollYRef = useRef(0);
   const localScrollRef = useRef<ScrollView>(null);
+  const footerAnchorRef = useRef<View>(null);
 
   // Stable pad — toggling for keyboardOpen made Save jump on close.
   const footerPadBottom = footer
@@ -203,22 +203,55 @@ export function HealthFormSaveScroll({
   }, [scrollFade]);
 
   /**
-   * Trailing scroll extent so max scroll parks Save on the Done chip.
-   * Follow keyboardHeight (willChangeFrame on iOS) so room eases with the IME —
-   * do not snap on a boolean open/close.
-   * Android adjustResize: viewport already shrinks — only reserve the Done band.
+   * Exact trailing extent so the full Save clears the keyboard.
+   * Uses window cover (not raw IME height) so adjustResize does not double-count.
    */
   useEffect(() => {
-    if (keyboardHeight <= 0) {
+    if (coveredInset <= 0) {
       setScrollRoom(0);
       return;
     }
-    const room =
-      Platform.OS === 'android' && windowResized
-        ? Math.max(0, KEYBOARD_DONE_BAR_HEIGHT - footerPadBottom)
-        : Math.max(0, keyboardHeight + KEYBOARD_DONE_BAR_HEIGHT - footerPadBottom);
-    setScrollRoom(room);
-  }, [footerPadBottom, keyboardHeight, windowResized]);
+
+    let cancelled = false;
+    const clearGap = 8;
+    const apply = () => {
+      const anchor = footerAnchorRef.current;
+      if (!anchor) {
+        setScrollRoom(Math.max(0, coveredInset + clearGap - footerPadBottom));
+        return;
+      }
+      anchor.measureInWindow((_x, y, _w, h) => {
+        if (cancelled || !Number.isFinite(y) || !Number.isFinite(h) || h <= 0) return;
+        const winH = Dimensions.get('window').height;
+        const keyboardTop = winH - coveredInset;
+        const footerBottom = y + h;
+        const room = Math.max(
+          0,
+          Math.round(footerBottom + scrollYRef.current - keyboardTop + clearGap),
+        );
+        setScrollRoom(room);
+      });
+    };
+
+    const t = setTimeout(apply, 32);
+    const t2 = setTimeout(apply, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+      clearTimeout(t2);
+    };
+  }, [coveredInset, footerH, footerPadBottom, viewportH]);
+
+  const prevCoveredRef = useRef(0);
+  useEffect(() => {
+    const opened = coveredInset > 0 && prevCoveredRef.current <= 0;
+    prevCoveredRef.current = coveredInset;
+    if (!opened || scrollRoom <= 0) return;
+    const t = setTimeout(() => {
+      localScrollRef.current?.scrollToEnd({ animated: true });
+    }, 64);
+    return () => clearTimeout(t);
+  }, [coveredInset, scrollRoom]);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -228,9 +261,11 @@ export function HealthFormSaveScroll({
     [onScroll],
   );
 
+  const keyboardOpen = coveredInset > 0;
   const contentOverflow =
     viewportH > 0 && fieldsH + footerH + scrollRoom > viewportH + 1;
-  const canScroll = fitScroll ? contentOverflow : scrollEnabled;
+  const canScroll =
+    keyboardOpen || (fitScroll ? contentOverflow : scrollEnabled);
 
   return (
     <ScrollView
@@ -247,6 +282,7 @@ export function HealthFormSaveScroll({
       bounces={false}
       alwaysBounceVertical={false}
       overScrollMode="never"
+      automaticallyAdjustKeyboardInsets={false}
       onScroll={handleScroll}
       scrollEventThrottle={scrollEventThrottle ?? 16}
       onContentSizeChange={(_w, h) => scrollFade?.reportContent(h)}
@@ -265,6 +301,7 @@ export function HealthFormSaveScroll({
         </View>
         {footer ? (
           <View
+            ref={footerAnchorRef}
             collapsable={false}
             onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
           >
