@@ -240,6 +240,8 @@
     "privacy": "מדיניות פרטיות",
     "terms": "תנאי שימוש",
     "analytics": "נתוני שימוש",
+    "analytics_usage": "נתוני שימוש",
+    "analytics_subtitle": "נתוני שימוש אנונימיים ב-Firebase Analytics לשיפור Ragly. לא לפרסום.",
     "language_en": "English",
     "language_ro": "Română",
     "language_ru": "Русский",

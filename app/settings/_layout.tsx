@@ -28,6 +28,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="notifications" />
       <Stack.Screen name="theme" />
       <Stack.Screen name="language" />
+      <Stack.Screen name="analytics" />
       <Stack.Screen name="subscription" />
       <Stack.Screen name="blocked" />
       <Stack.Screen name="help" />

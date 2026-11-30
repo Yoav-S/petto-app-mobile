@@ -121,7 +121,7 @@ export default function AddVaccineScreen() {
     setViewerVisible(true);
   };
 
-  const canSave = name.trim().length > 0 && !submitting;
+  const canSave = name.trim().length > 0 && Boolean(photoUri) && !submitting;
   const isDirty =
     name !== originalRef.current.name ||
     date !== originalRef.current.date ||
@@ -171,7 +171,7 @@ export default function AddVaccineScreen() {
 
   const handleSave = async () => {
     Keyboard.dismiss();
-    if (!canSave || !activePetId) return;
+    if (!canSave || !activePetId || !photoUri) return;
     if (isIsoDateAfter(date, todayIsoDate())) {
       toast.showError(t('errors.vaccination_date_in_future'));
       return;
@@ -182,12 +182,9 @@ export default function AddVaccineScreen() {
     }
     try {
       setSubmitting(true);
-      let photoUrl: string | undefined;
-      if (photoUri) {
-        photoUrl = await uploadImage(photoUri, 'vaccines', photoMime);
-        if (!photoUrl.startsWith('https://')) {
-          throw new Error('IMAGE_UPLOAD_FAILED');
-        }
+      const photoUrl = await uploadImage(photoUri, 'vaccines', photoMime);
+      if (!photoUrl.startsWith('https://')) {
+        throw new Error('IMAGE_UPLOAD_FAILED');
       }
       await createVaccination(activePetId, {
         name: name.trim(),
@@ -304,7 +301,10 @@ export default function AddVaccineScreen() {
               },
             ]}
           >
-            <Text style={styles.sectionLabel}>{t('vaccines.proof_photo')}</Text>
+            <Text style={styles.sectionLabel}>
+              {t('vaccines.proof_photo')}
+              <Text style={styles.requiredMark}> *</Text>
+            </Text>
             {photoUri ? (
               <View style={[styles.photoWrap, { height: layout.photoInnerHeight }]}>
                 <TouchableOpacity activeOpacity={0.9} onPress={openPhotoSheet}>
@@ -447,6 +447,11 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
     color: c.primaryText,
+  },
+  requiredMark: {
+    fontFamily: 'Rubik-Medium',
+    fontSize: 16,
+    color: c.error,
   },
   photoWrap: {
     position: 'relative',

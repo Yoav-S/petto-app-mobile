@@ -462,40 +462,43 @@ export default function HealthDetailsScreen() {
       const canEdit = record?.status === 'active';
       const followedByNote = noteListItems[index + 1]?.type === 'note';
       return (
-        <View
+        <ListRowPressable
           style={[
             styles.noteCard,
             followedByNote ? styles.noteCardSameDay : null,
             index === noteListItems.length - 1 ? styles.noteCardLast : null,
           ]}
+          onPress={() => openNote(note.id)}
+          accessibilityRole="button"
+          accessibilityLabel={t('topics.edit_note')}
         >
-          <ListRowPressable style={styles.noteBody} onPress={() => openNote(note.id)}>
-            {note.photo_url && !failedPhotoIds[note.id] ? (
-              <View style={styles.noteImageWrap}>
-                <Image
-                  source={{ uri: note.photo_url }}
-                  style={styles.noteImage}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  recyclingKey={note.id}
-                  onError={() =>
-                    setFailedPhotoIds((prev) => ({ ...prev, [note.id]: true }))
-                  }
-                />
-              </View>
-            ) : null}
+          {note.photo_url && !failedPhotoIds[note.id] ? (
+            <View style={styles.noteImageWrap}>
+              <Image
+                source={{ uri: note.photo_url }}
+                style={styles.noteImage}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                recyclingKey={note.id}
+                onError={() =>
+                  setFailedPhotoIds((prev) => ({ ...prev, [note.id]: true }))
+                }
+              />
+            </View>
+          ) : null}
+          {note.text.trim() ? (
             <Text style={styles.noteText} numberOfLines={1}>
               {truncatePreviewText(note.text, NOTE_PREVIEW_CHARS)}
             </Text>
-            {note.linked_reminder_date || note.linked_reminder_time ? (
-              <View style={styles.reminderRow}>
-                <HealthReminderLine
-                  date={note.linked_reminder_date}
-                  time={note.linked_reminder_time}
-                />
-              </View>
-            ) : null}
-          </ListRowPressable>
+          ) : null}
+          {note.linked_reminder_date || note.linked_reminder_time ? (
+            <View style={styles.reminderRow}>
+              <HealthReminderLine
+                date={note.linked_reminder_date}
+                time={note.linked_reminder_time}
+              />
+            </View>
+          ) : null}
           {canEdit ? (
             <View style={styles.iconRow}>
               <TouchableOpacity
@@ -521,7 +524,7 @@ export default function HealthDetailsScreen() {
               </TouchableOpacity>
             </View>
           ) : null}
-        </View>
+        </ListRowPressable>
       );
     },
     [colors.secondaryText, failedPhotoIds, noteListItems, openNote, openReminder, record?.status, styles],
@@ -792,11 +795,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     alignSelf: 'center',
     maxWidth: 300,
   },
-  noteBody: {
-    gap: NOTE_CARD.innerGap,
-  },
   noteCard: {
     width: '100%',
+    alignSelf: 'stretch',
     backgroundColor: c.surface,
     borderRadius: NOTE_CARD.radius,
     paddingTop: NOTE_CARD.padTop,
@@ -829,6 +830,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     height: '100%',
   },
   noteText: {
+    width: '100%',
     fontFamily: 'Rubik-Regular',
     fontSize: 14,
     lineHeight: 20,

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { dismissKeyboard, useKeyboardOpen } from '@/components/ui/keyboardUtils';
 import Animated, {
   Easing,
   runOnJS,
@@ -165,6 +166,7 @@ export default function BottomSheetModal({
   const mountedRef = useRef(false);
   const sheetIdRef = useRef(Symbol('bottom-sheet'));
   const progress = useSharedValue(0);
+  const keyboardOpen = useKeyboardOpen();
 
   useEffect(() => {
     overlaySetters.add(setOverlay);
@@ -251,16 +253,25 @@ export default function BottomSheetModal({
 
   if (!mounted) return null;
 
+  const handleBackdropPress = () => {
+    // First tap closes the keyboard; second tap dismisses the sheet.
+    if (keyboardOpen) {
+      dismissKeyboard();
+      return;
+    }
+    onClose();
+  };
+
   return (
     <Modal
       {...EDGE_TO_EDGE_MODAL_PROPS}
       visible
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={handleBackdropPress}
     >
       <View style={styles.root} pointerEvents="box-none">
         <Animated.View style={[styles.overlay, overlayStyle]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleBackdropPress} />
         </Animated.View>
         <Animated.View style={[styles.sheetHost, sheetStyle]} pointerEvents="box-none">
           {children}

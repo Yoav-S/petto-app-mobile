@@ -105,10 +105,8 @@ export default function PetNameOnboardingScreen() {
 
   const cardRadius = PET_NAME_STEP.cardRadius;
   const coveredInset = useKeyboardCoveredInset();
-  const footerPadBottom =
-    coveredInset > 0
-      ? coveredInset + 8
-      : Math.max(insets.bottom, 10) + 8;
+  const keyboardOpen = coveredInset > 0;
+  const footerPadBottom = Math.max(insets.bottom, 10) + 8;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -209,42 +207,44 @@ export default function PetNameOnboardingScreen() {
           </View>
         </View>
 
-        <View
-          style={[
-            styles.footer,
-            {
-              paddingHorizontal: 20,
-              paddingBottom: footerPadBottom,
-              paddingTop: 12,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-            },
-          ]}
-        >
-          <Pressable
-            onPress={handleContinue}
-            disabled={!canContinue || saving}
+        {!keyboardOpen ? (
+          <View
             style={[
-              styles.continueBtn,
+              styles.footer,
               {
-                width: contentWidth,
-                height: 48,
-                borderRadius: 12,
+                paddingHorizontal: 20,
+                paddingBottom: footerPadBottom,
+                paddingTop: 12,
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
               },
-              !canContinue && styles.continueBtnDisabled,
             ]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canContinue || saving }}
           >
-            {saving ? (
-              <ActivityIndicator color={colors.button.primaryText} />
-            ) : (
-              <Text style={[styles.continueText, { fontSize: 16, lineHeight: 24 }]}>
-                {t('onboarding.continue')}
-              </Text>
-            )}
-          </Pressable>
-        </View>
+            <Pressable
+              onPress={handleContinue}
+              disabled={!canContinue || saving}
+              style={[
+                styles.continueBtn,
+                {
+                  width: contentWidth,
+                  height: 48,
+                  borderRadius: 12,
+                },
+                !canContinue && styles.continueBtnDisabled,
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canContinue || saving }}
+            >
+              {saving ? (
+                <ActivityIndicator color={colors.button.primaryText} />
+              ) : (
+                <Text style={[styles.continueText, { fontSize: 16, lineHeight: 24 }]}>
+                  {t('onboarding.continue')}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
         </DismissKeyboardView>
       </HealthKeyboardAvoidingView>
     </SafeAreaView>

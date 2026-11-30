@@ -8,7 +8,9 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
@@ -460,7 +462,17 @@ export default function AccountSettingsScreen() {
         animationType="fade"
         onRequestClose={cancelEmailChange}
       >
-        <View style={styles.otpBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.otpBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              Keyboard.dismiss();
+              cancelEmailChange();
+            }}
+          />
           <View style={styles.otpCard}>
             <Text style={styles.otpTitle}>{t('settings.account_email_otp_title')}</Text>
             <Text style={styles.otpBody}>{t('settings.account_email_otp_body')}</Text>
@@ -475,7 +487,10 @@ export default function AccountSettingsScreen() {
             />
             <TouchableOpacity
               style={[styles.saveButton, otp.trim().length !== 6 && styles.saveDisabled]}
-              onPress={() => void confirmEmail()}
+              onPress={() => {
+                Keyboard.dismiss();
+                void confirmEmail();
+              }}
               disabled={otp.trim().length !== 6 || savingEmail}
             >
               {savingEmail ? (
@@ -488,7 +503,7 @@ export default function AccountSettingsScreen() {
               <Text style={styles.otpCancelLabel}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );

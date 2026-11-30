@@ -6,11 +6,8 @@ import {
   type KeyboardEvent,
 } from 'react-native';
 
-/**
- * Clearance above the IME for the focused field.
- * iOS InputAccessoryView is ~44px; Android floating ✓ sits just above the IME.
- */
-export const KEYBOARD_DONE_BAR_HEIGHT = Platform.OS === 'ios' ? 44 : 40;
+/** Small gap kept between a focused field and the top of the keyboard. */
+export const KEYBOARD_DONE_BAR_HEIGHT = 16;
 
 export function dismissKeyboard(): void {
   Keyboard.dismiss();
@@ -167,3 +164,40 @@ export function useKeyboardWindowResized(): boolean {
 
   return resized;
 }
+
+/**
+ * Lift amount for RN Modal bottom sheets. Modals do not participate in
+ * adjustResize the same way screens do — always use full IME height so the
+ * sheet (and sticky Save) sit above the keyboard on every platform.
+ */
+export function useSheetKeyboardLift(): number {
+  const [lift, setLift] = useState(0);
+
+  useEffect(() => {
+    const apply = (e: KeyboardEvent) => {
+      // Prefer reported IME height — screenY math can double-count on edge-to-edge.
+      const height = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
+      setLift(height);
+    };
+    const clear = () => setLift(0);
+
+    const frameSub = Keyboard.addListener(keyboardFrameEvent(), apply);
+    const showSub =
+      Platform.OS === 'android'
+        ? Keyboard.addListener('keyboardDidShow', apply)
+        : Keyboard.addListener('keyboardWillShow', apply);
+    const hideSub = Keyboard.addListener(keyboardHideEvent(), clear);
+    // iOS: willHide can fire mid-gesture with height 0 — also clear on willHide for sheets.
+    const willHideSub =
+      Platform.OS === 'ios' ? Keyboard.addListener('keyboardWillHide', clear) : null;
+    return () => {
+      frameSub.remove();
+      showSub.remove();
+      hideSub.remove();
+      willHideSub?.remove();
+    };
+  }, []);
+
+  return lift;
+}
+

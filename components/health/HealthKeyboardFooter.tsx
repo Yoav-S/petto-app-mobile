@@ -141,8 +141,8 @@ interface HealthFormSaveScrollProps extends HealthFormScrollProps {
 }
 
 /**
- * Save sticks to screen bottom. Keyboard stays over Save — dismiss with the
- * blue ✓ (or tap empty space), then tap Save. Focused fields still scroll into view.
+ * Save is pinned under the form. Fields scroll when they no longer fit
+ * (e.g. vaccine proof photo expands) so every input stays reachable.
  */
 export function HealthFormSaveScroll({
   children,
@@ -153,13 +153,13 @@ export function HealthFormSaveScroll({
   onScroll,
   scrollEventThrottle,
   scrollEnabled = true,
-  fitScroll = false,
+  fitScroll = true,
 }: HealthFormSaveScrollProps) {
   useKeyboardSaveAction(keyboardSave);
   const keyboardOpen = useKeyboardOpen();
   const insets = useSafeAreaInsets();
   const scrollFade = useScrollFadeReporter();
-  const [viewportH, setViewportH] = useState(0);
+  const [scrollViewportH, setScrollViewportH] = useState(0);
   const [fieldsH, setFieldsH] = useState(0);
   const [footerH, setFooterH] = useState(0);
   const localScrollRef = useRef<ScrollView>(null);
@@ -175,67 +175,61 @@ export function HealthFormSaveScroll({
     [scrollRef],
   );
 
-  const onViewportLayout = (e: LayoutChangeEvent) => {
+  const onScrollViewportLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
-    if (h > 0 && h !== viewportH) setViewportH(h);
-    scrollFade?.reportViewport(h);
+    if (h > 0 && h !== scrollViewportH) setScrollViewportH(h);
+    scrollFade?.reportViewport(h + footerH);
   };
 
   useEffect(() => {
-    if (viewportH <= 0) return;
-    scrollFade?.reportPinnedFooterOverflow(fieldsH + footerH > viewportH + 8);
-  }, [fieldsH, footerH, scrollFade, viewportH]);
+    if (scrollViewportH <= 0) return;
+    scrollFade?.reportPinnedFooterOverflow(fieldsH > scrollViewportH + 8);
+  }, [fieldsH, scrollFade, scrollViewportH]);
 
   useEffect(() => {
     return () => scrollFade?.reportPinnedFooterOverflow(null);
   }, [scrollFade]);
 
-  const contentOverflow = viewportH > 0 && fieldsH + footerH > viewportH + 1;
-  // Allow scroll while the keyboard is open so the focused field can stay visible;
-  // Save stays under the IME — dismiss with ✓ then tap Save.
+  useEffect(() => {
+    if (keyboardOpen) setFooterH(0);
+  }, [keyboardOpen]);
+
+  // When fields grow past the scroll slot (photo added, keyboard, etc.), unlock scroll.
+  const contentOverflow = scrollViewportH > 0 && fieldsH > scrollViewportH + 1;
   const canScroll =
     keyboardOpen || (fitScroll ? contentOverflow : scrollEnabled);
 
   return (
-    <ScrollView
-      ref={setScrollRef}
-      style={styles.scroll}
-      onLayout={onViewportLayout}
-      contentContainerStyle={
-        viewportH > 0 ? undefined : styles.scrollContentFallback
-      }
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      showsVerticalScrollIndicator={false}
-      scrollEnabled={canScroll}
-      bounces={false}
-      alwaysBounceVertical={false}
-      overScrollMode="never"
-      automaticallyAdjustKeyboardInsets={false}
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle ?? 16}
-      onContentSizeChange={(_w, h) => scrollFade?.reportContent(h)}
-    >
-      <View
-        style={[
-          styles.bottomPinPanel,
-          viewportH > 0 ? { minHeight: viewportH } : styles.scrollContentFallback,
+    <View style={styles.shell}>
+      <ScrollView
+        ref={setScrollRef}
+        style={styles.scroll}
+        onLayout={onScrollViewportLayout}
+        contentContainerStyle={[
+          styles.scrollContent,
+          scrollViewportH > 0 && !contentOverflow
+            ? { minHeight: scrollViewportH }
+            : null,
         ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={canScroll}
+        bounces={canScroll}
+        alwaysBounceVertical={false}
+        overScrollMode={canScroll ? 'auto' : 'never'}
+        automaticallyAdjustKeyboardInsets={false}
+        onScroll={onScroll}
+        scrollEventThrottle={scrollEventThrottle ?? 16}
+        onContentSizeChange={(_w, h) => scrollFade?.reportContent(h + footerH)}
       >
         <View
           style={[styles.fieldsBlock, fieldsStyle]}
-          onLayout={(e) => setFieldsH(e.nativeEvent.layout.height)}
+          onLayout={(e) => setFieldsH(Math.round(e.nativeEvent.layout.height))}
         >
           {children}
         </View>
-        {footer ? (
-          <View
-            collapsable={false}
-            onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
-          >
-            <HealthKeyboardFooter {...footer} />
-          </View>
-        ) : (
+        {!footer ? (
           <View
             style={{
               height: keyboardSave
@@ -243,10 +237,19 @@ export function HealthFormSaveScroll({
                 : Math.max(insets.bottom, FOOTER.minBottom) + FOOTER.safeGap,
             }}
           />
-        )}
-      </View>
+        ) : null}
+      </ScrollView>
+      {/* Hide Save while the keyboard is open — dismiss first, then tap Save. */}
+      {footer && !keyboardOpen ? (
+        <View
+          collapsable={false}
+          onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}
+        >
+          <HealthKeyboardFooter {...footer} />
+        </View>
+      ) : null}
       {keyboardSave ? <SavingOverlay visible={Boolean(keyboardSave.loading)} /> : null}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -426,15 +429,16 @@ export function HealthKeyboardFooter({
 }
 
 const styles = StyleSheet.create({
+  shell: {
+    flex: 1,
+    minHeight: 0,
+  },
   scroll: {
     flex: 1,
+    minHeight: 0,
   },
-  scrollContentFallback: {
+  scrollContent: {
     flexGrow: 1,
-  },
-  bottomPinPanel: {
-    width: '100%',
-    justifyContent: 'space-between',
   },
   fieldsBlock: {
     width: '100%',

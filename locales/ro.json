@@ -242,6 +242,8 @@
     "privacy": "Politica de confidențialitate",
     "terms": "Termeni și condiții",
     "analytics": "Statistici de utilizare",
+    "analytics_usage": "Statistici de utilizare",
+    "analytics_subtitle": "Date anonime de utilizare prin Firebase Analytics pentru a îmbunătăți Ragly. Nu sunt folosite pentru reclame.",
     "language_en": "Engleză",
     "language_ro": "Română",
     "language_ru": "Русский",

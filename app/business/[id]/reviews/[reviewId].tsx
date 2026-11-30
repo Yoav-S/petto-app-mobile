@@ -4,6 +4,8 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ThemeColors } from '@/constants/theme';
@@ -12,6 +14,7 @@ import { useToast } from '@/context/ToastContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HealthFormScreen } from '@/components/health/HealthKeyboardFooter';
 import AppTextInput from '@/components/ui/AppTextInput';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { rememberPlaceReview, savePlaceReview } from '@/services/places';
@@ -38,6 +41,7 @@ export default function BusinessReviewScreen() {
 
   const save = async () => {
     if (!id || !rating || saving) return;
+    dismissKeyboard();
     try {
       setSaving(true);
       const saved = await savePlaceReview(id, { rating, comment });
@@ -61,41 +65,49 @@ export default function BusinessReviewScreen() {
           onPress: () => void save(),
         }}
       >
-        <View style={styles.experience}>
-          <Text style={styles.label}>{t('business.experience')}</Text>
-          <View style={styles.scores}>
-            {SCORES.map((score) => {
-              const selected = rating === score;
-              return (
-                <TouchableOpacity
-                  key={score}
-                  style={[styles.score, selected && styles.scoreSelected]}
-                  onPress={() => setRating(score)}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.scoreText, selected && styles.scoreTextSelected]}>
-                    {score}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        <Pressable accessible={false} onPress={dismissKeyboard} style={styles.fields}>
+          <View style={styles.experience}>
+            <Text style={styles.label}>{t('business.experience')}</Text>
+            <View style={styles.scores}>
+              {SCORES.map((score) => {
+                const selected = rating === score;
+                return (
+                  <TouchableOpacity
+                    key={score}
+                    style={[styles.score, selected && styles.scoreSelected]}
+                    onPress={() => setRating(score)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.scoreText, selected && styles.scoreTextSelected]}>
+                      {score}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        <View style={styles.description}>
-          <Text style={styles.label}>{t('business.tell_us')}</Text>
-          <AppTextInput
-            value={comment}
-            onChangeText={setComment}
-            placeholder={t('business.how_it_was')}
-            placeholderTextColor={colors.secondaryText}
-            style={styles.input}
-            multiline
-            textAlignVertical="top"
-            maxLength={1000}
-            submitBehavior="blurAndSubmit"
-          />
-        </View>
+          <View style={styles.description}>
+            <Text style={styles.label}>{t('business.tell_us')}</Text>
+            <View style={styles.inputShell}>
+              <AppTextInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder={t('business.how_it_was')}
+                placeholderTextColor={colors.secondaryText}
+                style={styles.input}
+                multiline
+                scrollEnabled
+                textAlignVertical="top"
+                maxLength={1000}
+                returnKeyType="done"
+                enterKeyHint="done"
+                blurOnSubmit
+                onSubmitEditing={dismissKeyboard}
+              />
+            </View>
+          </View>
+        </Pressable>
       </HealthFormScreen>
     </View>
   );
@@ -111,6 +123,8 @@ const makeStyles = (c: ThemeColors) =>
       paddingTop: 22,
       paddingHorizontal: 20,
       paddingBottom: 22,
+    },
+    fields: {
       gap: 22,
     },
     experience: {
@@ -154,18 +168,26 @@ const makeStyles = (c: ThemeColors) =>
     description: {
       gap: 6,
     },
-    input: {
+    inputShell: {
       height: 108,
+      maxHeight: 108,
       borderRadius: 12,
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surface,
+      overflow: 'hidden',
+    },
+    input: {
+      height: 108,
+      maxHeight: 108,
       paddingTop: 12,
       paddingBottom: 12,
       paddingHorizontal: 16,
+      margin: 0,
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
-      lineHeight: 24,
       color: c.primaryText,
+      textAlignVertical: 'top',
+      ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
     },
   });

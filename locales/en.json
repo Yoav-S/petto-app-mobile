@@ -242,6 +242,8 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "analytics": "Usage analytics",
+    "analytics_usage": "Usage analytics",
+    "analytics_subtitle": "Anonymous app usage with Firebase Analytics to improve Ragly. Never used for ads.",
     "language_en": "English",
     "language_ro": "Română",
     "language_ru": "Русский",
