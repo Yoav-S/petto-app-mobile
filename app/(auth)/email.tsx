@@ -18,6 +18,8 @@ import { getErrorMessage } from '@/services/errors';
 import { sendOtp, setPendingEmail } from '@/services/auth';
 import { t } from '@/i18n';
 import OnboardingBackButton from '@/components/onboarding/OnboardingBackButton';
+import AppTextInput from '@/components/ui/AppTextInput';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
@@ -80,8 +82,10 @@ export default function EmailAuthScreen() {
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.dismissArea}>
           <OnboardingBackButton onPress={() => router.back()} style={styles.backBtn} />
 
 
@@ -91,7 +95,7 @@ export default function EmailAuthScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>{t('auth.email_label')}</Text>
             <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
-              <TextInput
+              <AppTextInput
                 ref={inputRef}
                 style={styles.input}
                 value={email}
@@ -108,8 +112,6 @@ export default function EmailAuthScreen() {
                 autoCorrect={false}
                 autoComplete="email"
                 textContentType="emailAddress"
-                returnKeyType="done"
-                onSubmitEditing={handleContinue}
               />
               {email.length > 0 ? (
                 <Pressable
@@ -148,6 +150,7 @@ export default function EmailAuthScreen() {
               <Text style={styles.buttonText}>{t('onboarding.continue')}</Text>
             </View>
           )}
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -167,6 +170,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     paddingHorizontal: PAGE_HORIZONTAL_PADDING,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.xl,
+  },
+  dismissArea: {
+    flexGrow: 1,
   },
   backBtn: {
     alignSelf: 'flex-start',

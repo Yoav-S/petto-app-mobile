@@ -29,6 +29,7 @@ import { SPLASH_DARK, SPLASH_LIGHT } from '@/constants/splash';
 import { SystemBarsProvider } from '@/context/SystemBarsContext';
 import { useCompactPortraitLock } from '@/hooks/useCompactPortraitLock';
 import AnalyticsConsentPrompt from '@/components/AnalyticsConsentPrompt';
+import KeyboardDoneAccessory from '@/components/ui/KeyboardDoneAccessory';
 import { CREATE_SCREEN_OPTIONS, SIDE_ANIMATION } from '@/constants/screenAnimations';
 
 export const unstable_settings = {
@@ -262,6 +263,7 @@ function AppTree({
                 }}
               >
                 <RootLayoutNav onBootReady={onBootReady} />
+                <KeyboardDoneAccessory />
                 <AnalyticsConsentPrompt ready={bootReady} />
                 {!bootReady ? (
                   <AppSplash palette={splashPalette} onReady={hideNativeSplashOnce} />

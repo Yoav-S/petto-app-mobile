@@ -18,6 +18,8 @@ import { getErrorMessage } from '@/services/errors';
 import { t } from '@/i18n';
 import OnboardingBackButton from '@/components/onboarding/OnboardingBackButton';
 import { useAuth } from '@/context/AuthContext';
+import AppTextInput from '@/components/ui/AppTextInput';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { onboardingHref } from '@/utils/onboardingRoute';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
@@ -70,15 +72,17 @@ export default function YourNameScreen() {
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.dismissArea}>
           <OnboardingBackButton onPress={() => router.back()} style={styles.backBtn} />
 
           <Text style={styles.title}>{t('auth.your_name_title')}</Text>
           <Text style={styles.subtitle}>{t('auth.your_name_subtitle')}</Text>
 
           <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
-            <TextInput
+            <AppTextInput
               ref={inputRef}
               style={styles.input}
               value={name}
@@ -92,10 +96,6 @@ export default function YourNameScreen() {
               autoCorrect={false}
               autoComplete="name"
               textContentType="name"
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                void handleContinue();
-              }}
             />
             {name.length > 0 ? (
               <Pressable
@@ -135,6 +135,7 @@ export default function YourNameScreen() {
               <Text style={styles.buttonText}>{t('onboarding.continue')}</Text>
             </View>
           )}
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -154,6 +155,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     paddingHorizontal: PAGE_HORIZONTAL_PADDING,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.xl,
+  },
+  dismissArea: {
+    flexGrow: 1,
   },
   backBtn: {
     alignSelf: 'flex-start',

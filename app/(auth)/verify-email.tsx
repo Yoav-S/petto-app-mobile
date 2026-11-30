@@ -26,6 +26,8 @@ import {
   consumeVerifyScreenMessage,
 } from '@/services/auth';
 import { clearOnboardingComplete, getOnboardingComplete } from '@/services/onboarding';
+import AppTextInput from '@/components/ui/AppTextInput';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
@@ -143,8 +145,10 @@ export default function VerifyEmailScreen() {
         <ScrollView
           contentContainerStyle={[styles.scrollContent, { paddingTop: screenHeight * 0.06 }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.dismissArea}>
           <View style={styles.card}>
             <Text style={styles.title}>{t('auth.verify_title')}</Text>
             <Text style={styles.subtitle}>
@@ -178,7 +182,7 @@ export default function VerifyEmailScreen() {
                 })}
               </View>
 
-              <TextInput
+              <AppTextInput
                 ref={inputRef}
                 style={styles.otpInputOverlay}
                 keyboardType="number-pad"
@@ -249,6 +253,7 @@ export default function VerifyEmailScreen() {
           >
             <Text style={styles.backText}>{t('auth.change_email')}</Text>
           </TouchableOpacity>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -258,6 +263,9 @@ export default function VerifyEmailScreen() {
 const makeStyles = (c: ThemeColors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: c.background },
   flex: { flex: 1 },
+  dismissArea: {
+    flexGrow: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: PAGE_HORIZONTAL_PADDING,

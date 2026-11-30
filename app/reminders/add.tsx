@@ -85,8 +85,7 @@ export default function AddReminderScreen() {
     return true;
   }, [toast]);
 
-  const canSave =
-    title.trim().length > 0 && note.trim().length > 0 && !!date && !!time && !submitting;
+  const canSave = title.trim().length > 0 && !!date && !!time && !submitting;
   const isDirty =
     title !== originalRef.current.title ||
     category !== originalRef.current.category ||

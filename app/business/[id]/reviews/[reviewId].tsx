@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ThemeColors } from '@/constants/theme';
@@ -12,6 +11,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HealthFormScreen } from '@/components/health/HealthKeyboardFooter';
+import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { rememberPlaceReview, savePlaceReview } from '@/services/places';
@@ -84,7 +84,7 @@ export default function BusinessReviewScreen() {
 
         <View style={styles.description}>
           <Text style={styles.label}>{t('business.tell_us')}</Text>
-          <TextInput
+          <AppTextInput
             value={comment}
             onChangeText={setComment}
             placeholder={t('business.how_it_was')}
@@ -93,7 +93,6 @@ export default function BusinessReviewScreen() {
             multiline
             textAlignVertical="top"
             maxLength={1000}
-            returnKeyType="done"
             submitBehavior="blurAndSubmit"
           />
         </View>

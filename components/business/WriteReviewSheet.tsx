@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   ScrollView,
   Keyboard,
@@ -17,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheetModal from '@/components/ui/BottomSheetModal';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
+import AppTextInput from '@/components/ui/AppTextInput';
 import {
   dismissKeyboard,
   useKeyboardWindowResized,
@@ -141,7 +141,7 @@ export default function WriteReviewSheet({
           style={{ maxHeight: scrollMaxHeight }}
           contentContainerStyle={styles.body}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="none"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           bounces={false}
           nestedScrollEnabled
@@ -169,7 +169,7 @@ export default function WriteReviewSheet({
 
           <View style={styles.description}>
             <Text style={styles.label}>{t('business.tell_us')}</Text>
-            <TextInput
+            <AppTextInput
               value={comment}
               onChangeText={setComment}
               placeholder={t('business.how_it_was')}
@@ -178,7 +178,6 @@ export default function WriteReviewSheet({
               multiline
               textAlignVertical="top"
               maxLength={1000}
-              returnKeyType="done"
               submitBehavior="blurAndSubmit"
               onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
             />

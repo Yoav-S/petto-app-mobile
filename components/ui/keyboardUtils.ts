@@ -6,8 +6,11 @@ import {
   type KeyboardEvent,
 } from 'react-native';
 
-/** Gap kept between a focused field and the top of the keyboard. */
-export const KEYBOARD_DONE_BAR_HEIGHT = 16;
+/**
+ * Clearance above the IME for the focused field.
+ * iOS InputAccessoryView is ~44px; Android floating ✓ sits just above the IME.
+ */
+export const KEYBOARD_DONE_BAR_HEIGHT = Platform.OS === 'ios' ? 44 : 40;
 
 export function dismissKeyboard(): void {
   Keyboard.dismiss();

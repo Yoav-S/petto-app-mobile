@@ -8,6 +8,7 @@ import {
   Alert,
   Keyboard,
 } from 'react-native';
+import AppTextInput from '@/components/ui/AppTextInput';
 import HeaderScrollLayout from '@/components/ui/HeaderScrollLayout';
 import CreateScreenShell from '@/components/ui/CreateScreenShell';
 import { Image } from 'expo-image';
@@ -120,7 +121,7 @@ export default function AddVaccineScreen() {
     setViewerVisible(true);
   };
 
-  const canSave = name.trim().length > 0 && clinic.trim().length > 0 && !submitting;
+  const canSave = name.trim().length > 0 && !submitting;
   const isDirty =
     name !== originalRef.current.name ||
     date !== originalRef.current.date ||
@@ -241,16 +242,14 @@ export default function AddVaccineScreen() {
               },
             ]}
           >
-            <TextInput
+            <AppTextInput
               ref={nameInputRef}
               style={styles.nameInput}
               value={name}
               onChangeText={setName}
               placeholder={t('vaccines.field_name_placeholder')}
               placeholderTextColor={colors.secondaryText}
-              returnKeyType="done"
               submitBehavior="blurAndSubmit"
-              onSubmitEditing={() => Keyboard.dismiss()}
               textAlignVertical="center"
             />
           </View>

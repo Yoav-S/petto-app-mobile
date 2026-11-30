@@ -240,6 +240,8 @@ export function HeaderScrollScreen({
             contentContainerStyle,
           ]}
           endFillColor={colors.background}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           onLayout={scrollMetricsProps.onLayout}
           onContentSizeChange={scrollMetricsProps.onContentSizeChange}

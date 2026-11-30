@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   Pressable,
   TouchableOpacity,
   type KeyboardTypeOptions,
@@ -12,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText } from '@/constants/textField';
+import AppTextInput from '@/components/ui/AppTextInput';
 import type { TextFieldFocusHandler } from '@/hooks/useKeyboardAwareScroll';
 
 const CARD_SHADOW = {
@@ -49,7 +49,7 @@ export function ProfileNameField({
   const styles = useThemedStyles(makeStyles);
   return (
     <CardShell minHeight={52}>
-      <TextInput
+      <AppTextInput
         style={styles.nameInput}
         value={value}
         onChangeText={onChangeText}
@@ -90,7 +90,7 @@ export function ProfileTextField({
     <CardShell minHeight={minHeight}>
       <View style={styles.inner}>
         <Text style={styles.fieldLabel}>{label}</Text>
-        <TextInput
+        <AppTextInput
           style={styles.textInput}
           value={value}
           onChangeText={onChangeText}

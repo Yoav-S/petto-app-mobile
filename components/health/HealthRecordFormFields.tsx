@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TextInput, Keyboard } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText, NAME_FIELD_TEXT } from '@/constants/textField';
 import { useDeferredFocus } from '@/hooks/useDeferredFocus';
+import AppTextInput from '@/components/ui/AppTextInput';
 
 const CARD_SHADOW = {
   shadowColor: '#2D2D2A',
@@ -80,7 +81,7 @@ function NameFieldCard({
   return (
     <FieldCardShell cardStyle={cardStyle}>
       <View style={styles.nameInnerCentered}>
-        <TextInput
+        <AppTextInput
           ref={inputRef}
           style={styles.nameInput}
           value={value}
@@ -90,9 +91,7 @@ function NameFieldCard({
           placeholder={placeholder}
           placeholderTextColor={colors.secondaryText}
           textAlignVertical="center"
-          returnKeyType="done"
           submitBehavior="blurAndSubmit"
-          onSubmitEditing={() => Keyboard.dismiss()}
         />
       </View>
     </FieldCardShell>
@@ -133,7 +132,7 @@ function DescriptionFieldCard({
     <FieldCardShell cardStyle={cardStyle}>
       <View style={[styles.inner, styles.descriptionInner]}>
         <Text style={styles.floatingLabel}>{label}</Text>
-        <TextInput
+        <AppTextInput
           style={styles.descriptionInput}
           value={value}
           onChangeText={onChangeText}
@@ -143,9 +142,7 @@ function DescriptionFieldCard({
           placeholderTextColor={colors.secondaryText}
           multiline
           textAlignVertical="top"
-          returnKeyType="done"
           submitBehavior="blurAndSubmit"
-          onSubmitEditing={() => Keyboard.dismiss()}
         />
       </View>
     </FieldCardShell>

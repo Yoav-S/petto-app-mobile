@@ -15,7 +15,9 @@ import OnboardingProgressDots from '@/components/onboarding/OnboardingProgressDo
 import OnboardingBackButton from '@/components/onboarding/OnboardingBackButton';
 import { OnboardingCollar } from '@/components/brand/onboarding';
 import { HealthKeyboardAvoidingView } from '@/components/health/HealthKeyboardFooter';
-import { useKeyboardCoveredInset } from '@/components/ui/keyboardUtils';
+import AppTextInput from '@/components/ui/AppTextInput';
+import { dismissKeyboard, useKeyboardCoveredInset } from '@/components/ui/keyboardUtils';
+import DismissKeyboardView from '@/components/ui/DismissKeyboardView';
 import { usePetOnboardingDraft } from '@/store/petOnboardingDraft';
 import { buildOnboardingProgress, saveOnboardingProgress } from '@/services/onboardingProgress';
 import { goToPreviousOnboardingStep } from '@/utils/onboardingRoute';
@@ -68,6 +70,7 @@ export default function PetNameOnboardingScreen() {
 
   const handleContinue = async () => {
     if (!canContinue || saving) return;
+    dismissKeyboard();
     const trimmed = name.trim();
     setSaving(true);
     setName(trimmed);
@@ -111,6 +114,7 @@ export default function PetNameOnboardingScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       {/* Sticky Continue; lifts by real window cover when resize does not clear the IME. */}
       <HealthKeyboardAvoidingView>
+        <DismissKeyboardView>
         <View
           style={[
             styles.header,
@@ -180,7 +184,7 @@ export default function PetNameOnboardingScreen() {
                 {t('petOnboarding.name_subtitle')}
               </Text>
 
-              <TextInput
+              <AppTextInput
                 ref={inputRef}
                 style={[
                   styles.input,
@@ -198,10 +202,8 @@ export default function PetNameOnboardingScreen() {
                 autoCorrect={false}
                 keyboardType="default"
                 textContentType="name"
-                returnKeyType="next"
                 textAlign="left"
                 textAlignVertical="center"
-                onSubmitEditing={handleContinue}
               />
             </View>
           </View>
@@ -243,6 +245,7 @@ export default function PetNameOnboardingScreen() {
             )}
           </Pressable>
         </View>
+        </DismissKeyboardView>
       </HealthKeyboardAvoidingView>
     </SafeAreaView>
   );

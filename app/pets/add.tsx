@@ -9,6 +9,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { Image } from 'expo-image';
+import AppTextInput from '@/components/ui/AppTextInput';
 import HeaderScrollLayout from '@/components/ui/HeaderScrollLayout';
 import CreateScreenShell from '@/components/ui/CreateScreenShell';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
@@ -267,7 +268,7 @@ export default function AddPetScreen() {
             )}
           </Pressable>
 
-          <TextInput
+          <AppTextInput
             ref={nameInputRef}
             style={[
               styles.nameInput,
@@ -283,9 +284,7 @@ export default function AddPetScreen() {
             placeholder={t('pets.name_placeholder')}
             placeholderTextColor={colors.secondaryText}
             autoCapitalize="words"
-            returnKeyType="done"
             submitBehavior="blurAndSubmit"
-            onSubmitEditing={() => Keyboard.dismiss()}
             textAlignVertical="center"
             onFocus={onInputFocus}
           />

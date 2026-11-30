@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   Pressable,
   ActivityIndicator,
   Alert,
@@ -23,6 +22,7 @@ import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
+import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
 import {
   confirmAccountEmail,
@@ -385,7 +385,7 @@ export default function AccountSettingsScreen() {
               </View>
             </Pressable>
 
-            <TextInput
+            <AppTextInput
               value={name}
               onChangeText={setName}
               onFocus={onInputFocus}
@@ -396,12 +396,11 @@ export default function AccountSettingsScreen() {
               placeholderTextColor={colors.secondaryText}
               style={styles.nameInput}
               autoCapitalize="words"
-              returnKeyType="next"
             />
 
             <View style={styles.tallField}>
               <Text style={styles.fieldLabel}>{t('settings.account_email')}</Text>
-              <TextInput
+              <AppTextInput
                 value={email}
                 onChangeText={setEmail}
                 onFocus={onInputFocus}
@@ -420,7 +419,7 @@ export default function AccountSettingsScreen() {
 
             <View style={styles.tallField}>
               <Text style={styles.fieldLabel}>{t('settings.account_phone')}</Text>
-              <TextInput
+              <AppTextInput
                 value={phone}
                 onChangeText={setPhone}
                 onFocus={onInputFocus}
@@ -465,7 +464,7 @@ export default function AccountSettingsScreen() {
           <View style={styles.otpCard}>
             <Text style={styles.otpTitle}>{t('settings.account_email_otp_title')}</Text>
             <Text style={styles.otpBody}>{t('settings.account_email_otp_body')}</Text>
-            <TextInput
+            <AppTextInput
               value={otp}
               onChangeText={(value) => setOtp(value.replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad"

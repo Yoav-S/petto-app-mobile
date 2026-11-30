@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   Alert,
 } from 'react-native';
@@ -26,6 +25,7 @@ import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { centeredInputText, NAME_FIELD_TEXT } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
+import AppTextInput from '@/components/ui/AppTextInput';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import EmptyState from '@/components/ui/EmptyState';
 import ConfirmModal from '@/components/ui/ConfirmModal';
@@ -293,7 +293,7 @@ export default function VaccineDetailsScreen() {
     >
       {/* Name */}
       <View style={[styles.card, styles.nameCard]}>
-        <TextInput
+        <AppTextInput
           style={styles.nameInput}
           value={name}
           onChangeText={setName}
@@ -301,7 +301,6 @@ export default function VaccineDetailsScreen() {
           onFocus={onInputFocus}
           placeholder={t('vaccines.field_name')}
           placeholderTextColor={colors.secondaryText}
-          returnKeyType="done"
           textAlignVertical="center"
         />
       </View>
@@ -430,7 +429,7 @@ export default function VaccineDetailsScreen() {
           alwaysBounceVertical={false}
           overScrollMode={canScroll ? 'auto' : 'never'}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="none"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}
           scrollEventThrottle={16}

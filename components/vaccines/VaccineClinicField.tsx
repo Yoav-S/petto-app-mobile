@@ -2,9 +2,7 @@ import React from 'react';
 import {
   StyleSheet,
   Text,
-  TextInput,
   View,
-  Keyboard,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -12,6 +10,7 @@ import {
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText } from '@/constants/textField';
+import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
 
 interface VaccineClinicFieldProps {
@@ -38,7 +37,7 @@ export default function VaccineClinicField({
     <View style={[styles.card, style]}>
       <View style={styles.inner}>
         <Text style={styles.label}>{label}</Text>
-        <TextInput
+        <AppTextInput
           style={styles.input}
           value={value}
           onChangeText={onChangeText}
@@ -47,9 +46,7 @@ export default function VaccineClinicField({
           placeholder={t('vaccines.vet_clinic_placeholder')}
           placeholderTextColor={colors.secondaryText}
           textAlignVertical="center"
-          returnKeyType="done"
           submitBehavior="blurAndSubmit"
-          onSubmitEditing={() => Keyboard.dismiss()}
         />
       </View>
     </View>

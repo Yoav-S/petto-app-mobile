@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Dimensions,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
@@ -22,7 +19,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import {
   dismissKeyboard,
   useKeyboardBottomOffset,
-  useKeyboardCoveredInset,
+  useKeyboardOpen,
   KEYBOARD_DONE_BAR_HEIGHT,
 } from '@/components/ui/keyboardUtils';
 import { useScrollFadeReporter } from '@/components/ui/scrollFadeMetrics';
@@ -116,8 +113,8 @@ export function HealthFormScroll({
       ref={scrollRef}
       style={[styles.scroll, style]}
       contentContainerStyle={contentContainerStyle}
-      keyboardShouldPersistTaps="always"
-      keyboardDismissMode="none"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       scrollEnabled={scrollEnabled}
       bounces={scrollEnabled}
@@ -144,9 +141,8 @@ interface HealthFormSaveScrollProps extends HealthFormScrollProps {
 }
 
 /**
- * Save sticks to screen bottom.
- * Scroll room is measured against the real keyboard cover of the window so
- * max scroll parks the full Save above the IME (resize → ~0 extra; pan → exact).
+ * Save sticks to screen bottom. Keyboard stays over Save — dismiss with the
+ * blue ✓ (or tap empty space), then tap Save. Focused fields still scroll into view.
  */
 export function HealthFormSaveScroll({
   children,
@@ -160,21 +156,13 @@ export function HealthFormSaveScroll({
   fitScroll = false,
 }: HealthFormSaveScrollProps) {
   useKeyboardSaveAction(keyboardSave);
-  const coveredInset = useKeyboardCoveredInset();
+  const keyboardOpen = useKeyboardOpen();
   const insets = useSafeAreaInsets();
   const scrollFade = useScrollFadeReporter();
   const [viewportH, setViewportH] = useState(0);
   const [fieldsH, setFieldsH] = useState(0);
   const [footerH, setFooterH] = useState(0);
-  const [scrollRoom, setScrollRoom] = useState(0);
-  const scrollYRef = useRef(0);
   const localScrollRef = useRef<ScrollView>(null);
-  const footerAnchorRef = useRef<View>(null);
-
-  // Stable pad — toggling for keyboardOpen made Save jump on close.
-  const footerPadBottom = footer
-    ? Math.max(insets.bottom, FOOTER.minBottom) + FOOTER.safeGap
-    : 0;
 
   const setScrollRef = useCallback(
     (node: ScrollView | null) => {
@@ -202,68 +190,9 @@ export function HealthFormSaveScroll({
     return () => scrollFade?.reportPinnedFooterOverflow(null);
   }, [scrollFade]);
 
-  /**
-   * Exact trailing extent so the full Save clears the keyboard.
-   * Uses window cover (not raw IME height) so adjustResize does not double-count.
-   */
-  useEffect(() => {
-    if (coveredInset <= 0) {
-      setScrollRoom(0);
-      return;
-    }
-
-    let cancelled = false;
-    const clearGap = 8;
-    const apply = () => {
-      const anchor = footerAnchorRef.current;
-      if (!anchor) {
-        setScrollRoom(Math.max(0, coveredInset + clearGap - footerPadBottom));
-        return;
-      }
-      anchor.measureInWindow((_x, y, _w, h) => {
-        if (cancelled || !Number.isFinite(y) || !Number.isFinite(h) || h <= 0) return;
-        const winH = Dimensions.get('window').height;
-        const keyboardTop = winH - coveredInset;
-        const footerBottom = y + h;
-        const room = Math.max(
-          0,
-          Math.round(footerBottom + scrollYRef.current - keyboardTop + clearGap),
-        );
-        setScrollRoom(room);
-      });
-    };
-
-    const t = setTimeout(apply, 32);
-    const t2 = setTimeout(apply, 180);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-      clearTimeout(t2);
-    };
-  }, [coveredInset, footerH, footerPadBottom, viewportH]);
-
-  const prevCoveredRef = useRef(0);
-  useEffect(() => {
-    const opened = coveredInset > 0 && prevCoveredRef.current <= 0;
-    prevCoveredRef.current = coveredInset;
-    if (!opened || scrollRoom <= 0) return;
-    const t = setTimeout(() => {
-      localScrollRef.current?.scrollToEnd({ animated: true });
-    }, 64);
-    return () => clearTimeout(t);
-  }, [coveredInset, scrollRoom]);
-
-  const handleScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollYRef.current = e.nativeEvent.contentOffset.y;
-      onScroll?.(e);
-    },
-    [onScroll],
-  );
-
-  const keyboardOpen = coveredInset > 0;
-  const contentOverflow =
-    viewportH > 0 && fieldsH + footerH + scrollRoom > viewportH + 1;
+  const contentOverflow = viewportH > 0 && fieldsH + footerH > viewportH + 1;
+  // Allow scroll while the keyboard is open so the focused field can stay visible;
+  // Save stays under the IME — dismiss with ✓ then tap Save.
   const canScroll =
     keyboardOpen || (fitScroll ? contentOverflow : scrollEnabled);
 
@@ -275,15 +204,15 @@ export function HealthFormSaveScroll({
       contentContainerStyle={
         viewportH > 0 ? undefined : styles.scrollContentFallback
       }
-      keyboardShouldPersistTaps="always"
-      keyboardDismissMode="none"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       scrollEnabled={canScroll}
       bounces={false}
       alwaysBounceVertical={false}
       overScrollMode="never"
       automaticallyAdjustKeyboardInsets={false}
-      onScroll={handleScroll}
+      onScroll={onScroll}
       scrollEventThrottle={scrollEventThrottle ?? 16}
       onContentSizeChange={(_w, h) => scrollFade?.reportContent(h)}
     >
@@ -301,7 +230,6 @@ export function HealthFormSaveScroll({
         </View>
         {footer ? (
           <View
-            ref={footerAnchorRef}
             collapsable={false}
             onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
           >
@@ -317,7 +245,6 @@ export function HealthFormSaveScroll({
           />
         )}
       </View>
-      {scrollRoom > 0 ? <View style={{ height: scrollRoom }} /> : null}
       {keyboardSave ? <SavingOverlay visible={Boolean(keyboardSave.loading)} /> : null}
     </ScrollView>
   );

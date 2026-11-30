@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import OnboardingProgressDots from '@/components/onboarding/OnboardingProgressDots';
 import { usePetOnboardingLayout } from '@/hooks/usePetOnboardingLayout';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { t } from '@/i18n';
 import { type ThemeColors, Radius, Spacing, FontSize } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
@@ -71,13 +72,15 @@ export default function PetOnboardingStepShell({
             styles.scrollContent,
             { paddingHorizontal: horizontalPadding, paddingBottom: Spacing.xl },
           ]}
-          keyboardShouldPersistTaps="always"
-          keyboardDismissMode="none"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           automaticallyAdjustKeyboardInsets={false}
           bounces={false}
         >
-          <View
+          <Pressable
+            accessible={false}
+            onPress={dismissKeyboard}
             style={[
               styles.card,
               {
@@ -91,7 +94,7 @@ export default function PetOnboardingStepShell({
             ]}
           >
             {children}
-          </View>
+          </Pressable>
         </ScrollView>
       </View>
     </SafeAreaView>

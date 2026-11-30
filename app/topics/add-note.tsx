@@ -73,7 +73,11 @@ export default function AddNoteScreen() {
       .finally(() => setLoadingRecord(false));
   }, [activePetId, recordId, router]);
 
-  const canSave = note.trim().length > 0 && !submitting && !loadingRecord;
+  // At least one of: description, image, or reminder (any combo is fine).
+  const canSave =
+    (note.trim().length > 0 || Boolean(photoUri) || reminderDraft != null) &&
+    !submitting &&
+    !loadingRecord;
   const isDirty = note.length > 0 || Boolean(photoUri) || reminderDraft != null;
   const { discardVisible, onDiscard, onStay, skipPrompt } = useUnsavedChangesGuard(
     isDirty,

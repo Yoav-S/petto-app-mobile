@@ -244,7 +244,9 @@ export default function EditNoteScreen() {
   const persistText = useCallback(async () => {
     if (!activePetId || !recordId || !noteId) return;
     const trimmed = noteTextRef.current.trim();
-    if (!trimmed || trimmed === savedTextRef.current) return;
+    const hasOtherContent = Boolean(photoUri) || reminderDraft != null;
+    // Empty description is allowed when an image or reminder remains.
+    if ((!trimmed && !hasOtherContent) || trimmed === savedTextRef.current) return;
 
     /** Cleared up front so a blur or exit does not re-send the same write. */
     const previousSaved = savedTextRef.current;
@@ -260,13 +262,14 @@ export default function EditNoteScreen() {
       setTextDirty(true);
       toast.showError(getErrorMessage(err));
     }
-  }, [activePetId, noteId, recordId, toast]);
+  }, [activePetId, noteId, photoUri, recordId, reminderDraft, toast]);
 
   /** Auto-save note text — debounced while typing, flushed on blur and on exit. */
   useEffect(() => {
     if (loading || notFound || !loadedRef.current) return;
     const trimmed = noteText.trim();
-    if (!trimmed || trimmed === savedTextRef.current) return;
+    const hasOtherContent = Boolean(photoUri) || reminderDraft != null;
+    if ((!trimmed && !hasOtherContent) || trimmed === savedTextRef.current) return;
     if (!activePetId || !recordId || !noteId) return;
 
     textDirtyRef.current = true;
@@ -281,7 +284,7 @@ export default function EditNoteScreen() {
     return () => {
       if (textTimerRef.current) clearTimeout(textTimerRef.current);
     };
-  }, [activePetId, loading, noteId, noteText, notFound, persistText, recordId]);
+  }, [activePetId, loading, noteId, noteText, notFound, persistText, photoUri, recordId, reminderDraft]);
 
   /** Writes the pending edit now instead of waiting out the debounce. */
   const flushText = useCallback(async () => {

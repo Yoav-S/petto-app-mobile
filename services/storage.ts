@@ -1,22 +1,15 @@
 import {
   getStorage,
   ref,
-  uploadString,
   uploadBytes,
   getDownloadURL,
-  StringFormat,
 } from 'firebase/storage';
-import {
-  cacheDirectory,
-  copyAsync,
-  getInfoAsync,
-  readAsStringAsync,
-  EncodingType,
-} from 'expo-file-system/legacy';
+import { NativeModules, Platform } from 'react-native';
 import auth from './firebaseAuth';
 
 const storage = getStorage(auth.app);
 const UPLOAD_TIMEOUT_MS = 45000;
+/** Firebase Storage rule: request.resource.size < 5MB. */
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
@@ -33,36 +26,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
       },
     );
   });
-}
-
-/** Prefer a real image/* type; never upload HEIC labeled as JPEG. */
-function resolveImageMeta(localUri: string, mimeHint?: string | null): {
-  ext: string;
-  contentType: string;
-} {
-  const mime = (mimeHint || '').split(';')[0].trim().toLowerCase();
-  if (mime.startsWith('image/')) {
-    if (mime === 'image/jpg' || mime === 'image/jpeg') {
-      return { ext: 'jpg', contentType: 'image/jpeg' };
-    }
-    if (mime === 'image/png') return { ext: 'png', contentType: 'image/png' };
-    if (mime === 'image/webp') return { ext: 'webp', contentType: 'image/webp' };
-    if (mime === 'image/gif') return { ext: 'gif', contentType: 'image/gif' };
-    if (mime === 'image/heic' || mime === 'image/heif') {
-      return { ext: mime === 'image/heif' ? 'heif' : 'heic', contentType: mime };
-    }
-    const subtype = mime.slice('image/'.length).replace(/[^a-z0-9]+/g, '') || 'jpg';
-    return { ext: subtype === 'jpeg' ? 'jpg' : subtype, contentType: mime };
-  }
-
-  const match = localUri.match(/\.([a-zA-Z0-9]+)(?:\?|$)/);
-  const extRaw = (match?.[1] || 'jpg').toLowerCase();
-  if (extRaw === 'png') return { ext: 'png', contentType: 'image/png' };
-  if (extRaw === 'webp') return { ext: 'webp', contentType: 'image/webp' };
-  if (extRaw === 'gif') return { ext: 'gif', contentType: 'image/gif' };
-  if (extRaw === 'heic') return { ext: 'heic', contentType: 'image/heic' };
-  if (extRaw === 'heif') return { ext: 'heif', contentType: 'image/heif' };
-  return { ext: 'jpg', contentType: 'image/jpeg' };
 }
 
 function mapStorageError(error: unknown): Error {
@@ -109,139 +72,157 @@ async function ensureFreshAuthUid(): Promise<string> {
   return user.uid;
 }
 
+function base64ByteLength(base64: string): number {
+  const normalized = base64.replace(/\s/g, '');
+  const padding = normalized.endsWith('==') ? 2 : normalized.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((normalized.length * 3) / 4) - padding);
+}
+
+/** Decode base64 without relying on Firebase uploadString/atob quirks on iOS. */
+function base64ToBytes(base64: string): Uint8Array {
+  const normalized = base64.replace(/\s/g, '');
+  const atobFn =
+    typeof globalThis.atob === 'function'
+      ? globalThis.atob.bind(globalThis)
+      : null;
+  if (atobFn) {
+    const binary = atobFn(normalized);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+  // Hermes / some RN builds expose Buffer.
+  const Buf = (globalThis as { Buffer?: { from: (s: string, enc: string) => Uint8Array } }).Buffer;
+  if (Buf) {
+    return new Uint8Array(Buf.from(normalized, 'base64'));
+  }
+  throw new Error('IMAGE_UPLOAD_FAILED');
+}
+
+type PreparedImage = {
+  bytes: Uint8Array;
+  contentType: string;
+  extension: string;
+};
+
 /**
- * Normalize picker URIs (ph://, content://, assets-library://) into a readable
- * file:// path. expo-file-system cannot read Photos framework URIs directly.
+ * expo-image-manipulator is a native module — only require it when the current
+ * binary actually shipped ExpoImageManipulator (new dev-client). Old builds
+ * must not import the package at all or route loading crashes.
  */
-async function ensureReadableFileUri(uri: string): Promise<string> {
-  if (uri.startsWith('file://')) {
-    const info = await getInfoAsync(uri);
-    if (!info.exists || info.isDirectory) {
-      throw new Error('IMAGE_READ_FAILED');
-    }
-    return uri;
-  }
-
-  if (!cacheDirectory) {
-    throw new Error('IMAGE_READ_FAILED');
-  }
-
-  const dest = `${cacheDirectory}ragly-upload-${Date.now()}`;
-  try {
-    await copyAsync({ from: uri, to: dest });
-  } catch {
-    throw new Error('IMAGE_READ_FAILED');
-  }
-  const info = await getInfoAsync(dest);
-  if (!info.exists || info.isDirectory) {
-    throw new Error('IMAGE_READ_FAILED');
-  }
-  return dest;
-}
-
-/** Primary path: base64 via FileSystem — reliable on iOS RN (Blob/XHR often silently fails). */
-async function readLocalImageBase64(uri: string): Promise<{ base64: string; byteLength: number }> {
-  const fileUri = await ensureReadableFileUri(uri);
-  const info = await getInfoAsync(fileUri, { size: true });
-  if (!info.exists || info.isDirectory) {
-    throw new Error('IMAGE_READ_FAILED');
-  }
-  if (typeof info.size === 'number') {
-    if (info.size <= 0) throw new Error('IMAGE_READ_FAILED');
-    if (info.size >= MAX_BYTES) throw new Error('IMAGE_TOO_LARGE');
-  }
-
-  const base64 = await readAsStringAsync(fileUri, {
-    encoding: EncodingType.Base64,
-  });
-  if (!base64 || base64.length < 32) {
-    throw new Error('IMAGE_READ_FAILED');
-  }
-
-  const byteLength = Math.floor((base64.length * 3) / 4);
-  if (byteLength <= 0) throw new Error('IMAGE_READ_FAILED');
-  if (byteLength >= MAX_BYTES) throw new Error('IMAGE_TOO_LARGE');
-
-  return { base64, byteLength };
-}
-
-/** Fallback for environments where FileSystem cannot read the URI. */
-function uriToBlob(uri: string): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.onload = () => {
-      if (xhr.status >= 400) {
-        reject(new Error('IMAGE_READ_FAILED'));
-        return;
-      }
-      resolve(xhr.response as Blob);
-    };
-    xhr.onerror = () => reject(new Error('IMAGE_READ_FAILED'));
-    xhr.responseType = 'blob';
-    xhr.open('GET', uri, true);
-    xhr.send(null);
-  });
-}
-
-async function uploadViaBase64(
-  storagePath: string,
-  base64: string,
-  contentType: string,
-): Promise<string> {
-  const storageRef = ref(storage, storagePath);
-  await withTimeout(
-    uploadString(storageRef, base64, StringFormat.BASE64, { contentType }),
-    UPLOAD_TIMEOUT_MS,
-    'Image upload timed out.',
-  );
-  return withTimeout(
-    getDownloadURL(storageRef),
-    UPLOAD_TIMEOUT_MS,
-    'Image upload timed out while fetching the download URL.',
+function hasImageManipulatorNative(): boolean {
+  return Boolean(
+    (NativeModules as Record<string, unknown>).ExpoImageManipulator,
   );
 }
 
-async function uploadViaBlob(
-  storagePath: string,
-  localUri: string,
-  contentType: string,
-): Promise<string> {
-  let blob: Blob | null = null;
-  try {
+/**
+ * Re-encode every pick to JPEG under the 5MB Storage rule.
+ * Fixes HEIC/HEIF/WebP and oversized iPhone camera shots.
+ */
+async function normalizeToJpegBytes(localUri: string): Promise<PreparedImage> {
+  // Lazy require — never evaluate the package when the native module is missing.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { manipulateAsync, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+
+  const attempts: Array<{ compress: number; width?: number }> = [
+    { compress: 0.72 },
+    { compress: 0.55 },
+    { compress: 0.5, width: 1600 },
+    { compress: 0.4, width: 1280 },
+    { compress: 0.35, width: 1024 },
+  ];
+
+  let lastError: unknown;
+  for (const attempt of attempts) {
     try {
-      blob = await uriToBlob(localUri);
-    } catch {
-      const res = await fetch(localUri);
-      blob = await res.blob();
+      const actions = attempt.width ? [{ resize: { width: attempt.width } }] : [];
+      const result = await manipulateAsync(localUri, actions, {
+        compress: attempt.compress,
+        format: SaveFormat.JPEG,
+        base64: true,
+      });
+      if (!result.base64 || result.base64.length < 32) {
+        throw new Error('IMAGE_READ_FAILED');
+      }
+      const size = base64ByteLength(result.base64);
+      if (size <= 0) throw new Error('IMAGE_READ_FAILED');
+      if (size >= MAX_BYTES) continue;
+      return {
+        bytes: base64ToBytes(result.base64),
+        contentType: 'image/jpeg',
+        extension: 'jpg',
+      };
+    } catch (err) {
+      lastError = err;
     }
-    if (!blob || (typeof blob.size === 'number' && blob.size <= 0)) {
-      throw new Error('IMAGE_READ_FAILED');
-    }
-    if (typeof blob.size === 'number' && blob.size >= MAX_BYTES) {
-      throw new Error('IMAGE_TOO_LARGE');
-    }
-    const storageRef = ref(storage, storagePath);
-    const blobType = ((blob as { type?: string }).type || '').trim();
-    const uploadType = blobType.startsWith('image/') ? blobType : contentType;
-    await withTimeout(
-      uploadBytes(storageRef, blob, { contentType: uploadType }),
-      UPLOAD_TIMEOUT_MS,
-      'Image upload timed out.',
-    );
-    return await withTimeout(
-      getDownloadURL(storageRef),
-      UPLOAD_TIMEOUT_MS,
-      'Image upload timed out while fetching the download URL.',
-    );
-  } finally {
-    (blob as { close?: () => void } | null)?.close?.();
   }
+
+  if (lastError) throw mapStorageError(lastError);
+  throw new Error('IMAGE_TOO_LARGE');
+}
+
+/** Fallback for older dev-clients that do not include ExpoImageManipulator. */
+async function readRawImageBytes(
+  localUri: string,
+  mimeHint?: string | null,
+): Promise<PreparedImage> {
+  const response = await fetch(localUri);
+  if (!response.ok) throw new Error('IMAGE_READ_FAILED');
+  const buffer = await response.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength <= 0) throw new Error('IMAGE_READ_FAILED');
+  if (bytes.byteLength >= MAX_BYTES) throw new Error('IMAGE_TOO_LARGE');
+
+  const hint = (mimeHint || response.headers.get('content-type') || '').toLowerCase();
+  let contentType = 'image/jpeg';
+  let extension = 'jpg';
+  if (hint.includes('png')) {
+    contentType = 'image/png';
+    extension = 'png';
+  } else if (hint.includes('webp')) {
+    contentType = 'image/webp';
+    extension = 'webp';
+  } else if (hint.includes('heic') || hint.includes('heif')) {
+    // Without manipulator we cannot re-encode HEIC; upload as-is and hope rules accept.
+    contentType = hint.includes('heif') ? 'image/heif' : 'image/heic';
+    extension = hint.includes('heif') ? 'heif' : 'heic';
+  } else if (hint.startsWith('image/')) {
+    contentType = hint.split(';')[0]!.trim();
+  } else if (Platform.OS === 'ios' && /\.heic$/i.test(localUri)) {
+    contentType = 'image/heic';
+    extension = 'heic';
+  }
+
+  return { bytes, contentType, extension };
+}
+
+async function prepareImageBytes(
+  localUri: string,
+  mimeHint?: string | null,
+): Promise<PreparedImage> {
+  if (hasImageManipulatorNative()) {
+    try {
+      return await normalizeToJpegBytes(localUri);
+    } catch (err) {
+      // Native present but failed — try raw before giving up.
+      try {
+        return await readRawImageBytes(localUri, mimeHint);
+      } catch {
+        throw mapStorageError(err);
+      }
+    }
+  }
+  return readRawImageBytes(localUri, mimeHint);
 }
 
 /**
  * Upload a local image to Firebase Storage and return its public download URL.
  *
- * Path MUST live under users/{uid}/... for Storage security rules.
+ * Prefer JPEG via expo-image-manipulator when the binary includes it; otherwise
+ * upload the picked bytes as-is so older dev-clients still boot and upload.
  */
 export async function uploadImage(
   localUri: string,
@@ -252,31 +233,24 @@ export async function uploadImage(
     throw new Error('IMAGE_READ_FAILED');
   }
 
-  const { ext, contentType } = resolveImageMeta(localUri, mimeHint);
-
   const run = async (): Promise<string> => {
     const uid = await ensureFreshAuthUid();
-    const path = `users/${uid}/${subfolder}/${Date.now()}.${ext}`;
+    const prepared = await prepareImageBytes(localUri, mimeHint);
+    const path = `users/${uid}/${subfolder}/${Date.now()}.${prepared.extension}`;
+    const storageRef = ref(storage, path);
 
-    try {
-      const { base64 } = await readLocalImageBase64(localUri);
-      const url = await uploadViaBase64(path, base64, contentType);
-      if (!url.startsWith('https://')) throw new Error('IMAGE_UPLOAD_FAILED');
-      return url;
-    } catch (primary) {
-      const mapped = mapStorageError(primary);
-      // Auth / size errors should not fall through to the blob path.
-      if (
-        mapped.message === 'IMAGE_UPLOAD_UNAUTHORIZED' ||
-        mapped.message === 'IMAGE_TOO_LARGE' ||
-        mapped.message === 'Not authenticated'
-      ) {
-        throw mapped;
-      }
-      const url = await uploadViaBlob(path, localUri, contentType);
-      if (!url.startsWith('https://')) throw new Error('IMAGE_UPLOAD_FAILED');
-      return url;
-    }
+    await withTimeout(
+      uploadBytes(storageRef, prepared.bytes, { contentType: prepared.contentType }),
+      UPLOAD_TIMEOUT_MS,
+      'Image upload timed out.',
+    );
+    const url = await withTimeout(
+      getDownloadURL(storageRef),
+      UPLOAD_TIMEOUT_MS,
+      'Image upload timed out while fetching the download URL.',
+    );
+    if (!url.startsWith('https://')) throw new Error('IMAGE_UPLOAD_FAILED');
+    return url;
   };
 
   try {

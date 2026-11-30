@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   Keyboard,
   Image,
@@ -26,6 +25,7 @@ import {
   HealthKeyboardAvoidingView,
   type HealthKeyboardFooterProps,
 } from '@/components/health/HealthKeyboardFooter';
+import AppTextInput from '@/components/ui/AppTextInput';
 import { type KeyboardSaveAction } from '@/components/ui/keyboardSaveAction';
 import { useKeyboardAwareScroll } from '@/hooks/useKeyboardAwareScroll';
 import { useDeferredFocus } from '@/hooks/useDeferredFocus';
@@ -226,7 +226,7 @@ export default function ReminderFormBody({
                   {title}
                 </Text>
               ) : (
-                <TextInput
+                <AppTextInput
                   ref={titleInputRef}
                   style={styles.recentTitleInput}
                   value={title}
@@ -235,9 +235,7 @@ export default function ReminderFormBody({
                   onFocus={onInputFocus}
                   placeholder={t('reminders.field_name_placeholder')}
                   placeholderTextColor={colors.secondaryText}
-                  returnKeyType="done"
                   submitBehavior="blurAndSubmit"
-                  onSubmitEditing={() => Keyboard.dismiss()}
                   textAlignVertical="center"
                 />
               )}
@@ -257,7 +255,7 @@ export default function ReminderFormBody({
               },
             ]}
           >
-            <TextInput
+            <AppTextInput
               ref={titleInputRef}
               style={styles.nameInput}
               value={title}
@@ -267,9 +265,7 @@ export default function ReminderFormBody({
               placeholderTextColor={colors.secondaryText}
               editable={!readOnly}
               onFocus={onInputFocus}
-              returnKeyType="done"
               submitBehavior="blurAndSubmit"
-              onSubmitEditing={() => Keyboard.dismiss()}
               textAlignVertical="center"
             />
           </View>
@@ -461,7 +457,7 @@ export default function ReminderFormBody({
           >
             <View style={[styles.noteInner, { minHeight: 50, gap: 6 }]}>
               <Text style={styles.noteLabel}>{t('reminders.field_description')}</Text>
-              <TextInput
+              <AppTextInput
                 style={styles.noteInput}
                 value={note}
                 onChangeText={onNoteChange}
@@ -475,9 +471,7 @@ export default function ReminderFormBody({
                 multiline
                 editable={!readOnly}
                 textAlignVertical="top"
-                returnKeyType="done"
                 submitBehavior="blurAndSubmit"
-                onSubmitEditing={() => Keyboard.dismiss()}
               />
             </View>
           </View>

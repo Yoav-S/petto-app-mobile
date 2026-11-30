@@ -3,9 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
-  Keyboard,
 } from 'react-native';
 import type { TextFieldFocusHandler } from '@/hooks/useKeyboardAwareScroll';
 import { useDeferredFocus } from '@/hooks/useDeferredFocus';
@@ -13,6 +11,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import AppTextInput from '@/components/ui/AppTextInput';
 import { t, isRTL } from '@/i18n';
 
 export function useHealthNoteCardLayout() {
@@ -102,7 +101,7 @@ export default function HealthNoteEditorCard({
           </TouchableOpacity>
         ) : null}
 
-        <TextInput
+        <AppTextInput
           ref={inputRef}
           style={styles.noteInput}
           value={noteText}
@@ -113,9 +112,6 @@ export default function HealthNoteEditorCard({
           placeholder={placeholder ?? t('topics.note_placeholder')}
           placeholderTextColor={colors.secondaryText}
           textAlignVertical="top"
-          returnKeyType="done"
-          submitBehavior="blurAndSubmit"
-          onSubmitEditing={() => Keyboard.dismiss()}
         />
 
         {reminderValue ? (
