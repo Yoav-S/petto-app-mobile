@@ -100,10 +100,6 @@ export default function BusinessReviewScreen() {
                 scrollEnabled
                 textAlignVertical="top"
                 maxLength={1000}
-                returnKeyType="done"
-                enterKeyHint="done"
-                blurOnSubmit
-                onSubmitEditing={dismissKeyboard}
               />
             </View>
           </View>

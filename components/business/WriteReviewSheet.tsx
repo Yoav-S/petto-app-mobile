@@ -135,11 +135,7 @@ export default function WriteReviewSheet({
                   scrollEnabled
                   textAlignVertical="top"
                   maxLength={1000}
-                  returnKeyType="done"
-                  enterKeyHint="done"
-                  blurOnSubmit
                   underlineColorAndroid="transparent"
-                  onSubmitEditing={dismissKeyboard}
                 />
               </View>
             </View>
