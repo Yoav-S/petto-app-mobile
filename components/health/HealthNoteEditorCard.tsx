@@ -12,7 +12,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { t, isRTL } from '@/i18n';
 
 export function useHealthNoteCardLayout() {
@@ -110,12 +109,6 @@ export default function HealthNoteEditorCard({
           onFocus={onNoteFocus}
           onBlur={onNoteBlur}
           multiline
-          // Match other text screens: Done / ✓ dismisses (same as blurAndSubmit fields).
-          returnKeyType="done"
-          enterKeyHint="done"
-          blurOnSubmit
-          submitBehavior="blurAndSubmit"
-          onSubmitEditing={dismissKeyboard}
           placeholder={placeholder ?? t('topics.note_placeholder')}
           placeholderTextColor={colors.secondaryText}
           textAlignVertical="top"

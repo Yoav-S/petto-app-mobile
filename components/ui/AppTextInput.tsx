@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 
-/** Pads with no system return / Done key — leave them alone. */
+/** Pads with no system return / Done key — leave layout as-is. */
 function isNumericOnlyKeyboard(
   keyboardType?: KeyboardTypeOptions,
   inputMode?: TextInputProps['inputMode'],
@@ -23,10 +23,9 @@ function isNumericOnlyKeyboard(
 }
 
 /**
- * Shared TextInput:
- * - one-line text → Done / ✓ (dismisses keyboard)
- * - multiline → Return (new line)
- * - number / phone / decimal pads → unchanged
+ * Shared TextInput for the whole app.
+ * - Text fields (one-line + multiline, email, etc.) → Done / ✓, dismisses keyboard
+ * - Number / phone / decimal pads → unchanged (no fake return key)
  */
 const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput(
   {
@@ -37,39 +36,48 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
     enterKeyHint,
     blurOnSubmit,
     onSubmitEditing,
+    submitBehavior,
     ...rest
   },
   ref,
 ) {
   const numericOnly = isNumericOnlyKeyboard(keyboardType, inputMode);
-  const isMultiline = Boolean(multiline);
 
-  const resolvedReturnKeyType =
-    returnKeyType ??
-    (numericOnly || isMultiline ? undefined : 'done');
-  const resolvedEnterKeyHint =
-    enterKeyHint ??
-    (numericOnly || isMultiline ? undefined : 'done');
-  const resolvedBlurOnSubmit = blurOnSubmit ?? (!isMultiline && !numericOnly);
-  const resolvedOnSubmitEditing =
-    onSubmitEditing ??
-    (!isMultiline && !numericOnly
-      ? () => {
-          dismissKeyboard();
-        }
-      : undefined);
+  if (numericOnly) {
+    return (
+      <TextInput
+        ref={ref}
+        {...rest}
+        multiline={multiline}
+        keyboardType={keyboardType}
+        inputMode={inputMode}
+        returnKeyType={returnKeyType}
+        enterKeyHint={enterKeyHint}
+        blurOnSubmit={blurOnSubmit}
+        onSubmitEditing={onSubmitEditing}
+        submitBehavior={submitBehavior}
+      />
+    );
+  }
 
   return (
     <TextInput
       ref={ref}
+      {...rest}
       multiline={multiline}
       keyboardType={keyboardType}
       inputMode={inputMode}
-      returnKeyType={resolvedReturnKeyType}
-      enterKeyHint={resolvedEnterKeyHint}
-      blurOnSubmit={resolvedBlurOnSubmit}
-      onSubmitEditing={resolvedOnSubmitEditing}
-      {...rest}
+      returnKeyType={returnKeyType ?? 'done'}
+      enterKeyHint={enterKeyHint ?? 'done'}
+      blurOnSubmit={blurOnSubmit ?? true}
+      // Multiline would otherwise insert a newline instead of Done / ✓.
+      submitBehavior={submitBehavior ?? 'blurAndSubmit'}
+      onSubmitEditing={
+        onSubmitEditing ??
+        (() => {
+          dismissKeyboard();
+        })
+      }
     />
   );
 });
