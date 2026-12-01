@@ -6,8 +6,8 @@ import {
   type KeyboardEvent,
 } from 'react-native';
 
-/** Small gap kept between a focused field and the top of the keyboard. */
-export const KEYBOARD_DONE_BAR_HEIGHT = 16;
+/** Room above the IME for the shared Done / ✓ dismiss chrome. */
+export const KEYBOARD_DONE_BAR_HEIGHT = 44;
 
 export function dismissKeyboard(): void {
   Keyboard.dismiss();

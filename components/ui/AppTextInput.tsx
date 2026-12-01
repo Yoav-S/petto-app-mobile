@@ -1,12 +1,13 @@
 import React, { forwardRef } from 'react';
 import {
+  Platform,
   TextInput,
   type KeyboardTypeOptions,
   type TextInputProps,
 } from 'react-native';
+import { KEYBOARD_DONE_ACCESSORY_ID } from '@/constants/keyboard';
 import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 
-/** Number pads have no return key — leave them to the OS. */
 function isNumericOnlyKeyboard(
   keyboardType?: KeyboardTypeOptions,
   inputMode?: TextInputProps['inputMode'],
@@ -23,10 +24,9 @@ function isNumericOnlyKeyboard(
 }
 
 /**
- * System keyboard dismiss only (no custom accessory bar):
- * - iOS / Android text fields → return key Done (blue ✓ / Done on the IME)
- * - Multiline → blurAndSubmit so that key dismisses instead of newline
- * - Number / phone / decimal pads unchanged
+ * Every field gets the same dismiss chrome:
+ * - iOS: blue ✓ InputAccessoryView (all keyboards, including number pads)
+ * - Android: Done return key when available + floating Done chip for every IME
  */
 const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput(
   {
@@ -38,30 +38,13 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
     blurOnSubmit,
     onSubmitEditing,
     submitBehavior,
+    inputAccessoryViewID,
     enablesReturnKeyAutomatically,
     ...rest
   },
   ref,
 ) {
   const numericOnly = isNumericOnlyKeyboard(keyboardType, inputMode);
-
-  if (numericOnly) {
-    return (
-      <TextInput
-        ref={ref}
-        {...rest}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        inputMode={inputMode}
-        returnKeyType={returnKeyType}
-        enterKeyHint={enterKeyHint}
-        blurOnSubmit={blurOnSubmit}
-        onSubmitEditing={onSubmitEditing}
-        submitBehavior={submitBehavior}
-        enablesReturnKeyAutomatically={enablesReturnKeyAutomatically}
-      />
-    );
-  }
 
   return (
     <TextInput
@@ -70,17 +53,23 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
       multiline={multiline}
       keyboardType={keyboardType}
       inputMode={inputMode}
-      returnKeyType={returnKeyType ?? 'done'}
-      enterKeyHint={enterKeyHint ?? 'done'}
-      blurOnSubmit={blurOnSubmit ?? true}
-      submitBehavior={submitBehavior ?? 'blurAndSubmit'}
+      // Same Done return key on every non-number pad.
+      returnKeyType={numericOnly ? returnKeyType : (returnKeyType ?? 'done')}
+      enterKeyHint={numericOnly ? enterKeyHint : (enterKeyHint ?? 'done')}
+      blurOnSubmit={numericOnly ? blurOnSubmit : (blurOnSubmit ?? true)}
+      submitBehavior={numericOnly ? submitBehavior : (submitBehavior ?? 'blurAndSubmit')}
       enablesReturnKeyAutomatically={enablesReturnKeyAutomatically ?? false}
       onSubmitEditing={
         onSubmitEditing ??
-        (() => {
-          dismissKeyboard();
-        })
+        (!numericOnly
+          ? () => {
+              dismissKeyboard();
+            }
+          : undefined)
       }
+      {...(Platform.OS === 'ios'
+        ? { inputAccessoryViewID: inputAccessoryViewID ?? KEYBOARD_DONE_ACCESSORY_ID }
+        : null)}
     />
   );
 });

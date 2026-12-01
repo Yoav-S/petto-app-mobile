@@ -25,6 +25,7 @@ import { UpgradeLimitProvider } from '@/context/UpgradeLimitContext';
 import { ReminderPromptProvider } from '@/context/ReminderPromptContext';
 import { useReminderNotificationRouting } from '@/hooks/useReminderNotificationRouting';
 import AppSplash from '@/components/ui/AppSplash';
+import KeyboardDoneAccessory from '@/components/ui/KeyboardDoneAccessory';
 import { SPLASH_DARK, SPLASH_LIGHT } from '@/constants/splash';
 import { SystemBarsProvider } from '@/context/SystemBarsContext';
 import { useCompactPortraitLock } from '@/hooks/useCompactPortraitLock';
@@ -262,6 +263,9 @@ function AppTree({
                 }}
               >
                 <RootLayoutNav onBootReady={onBootReady} />
+                <View style={styles.keyboardChrome} pointerEvents="box-none">
+                  <KeyboardDoneAccessory />
+                </View>
                 <AnalyticsConsentPrompt ready={bootReady} />
                 {!bootReady ? (
                   <AppSplash palette={splashPalette} onReady={hideNativeSplashOnce} />
@@ -341,6 +345,11 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  keyboardChrome: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 9999,
   },
   hideSentinel: {
     ...StyleSheet.absoluteFillObject,
