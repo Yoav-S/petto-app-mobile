@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { dismissKeyboard, useKeyboardOpen } from '@/components/ui/keyboardUtils';
+import KeyboardDoneAccessory from '@/components/ui/KeyboardDoneAccessory';
 import Animated, {
   Easing,
   runOnJS,
@@ -276,6 +277,8 @@ export default function BottomSheetModal({
         <Animated.View style={[styles.sheetHost, sheetStyle]} pointerEvents="box-none">
           {children}
         </Animated.View>
+        {/* Modal is a separate window — must host the Done / ✓ accessory here too. */}
+        <KeyboardDoneAccessory />
         {overlay ? <View style={styles.stackOverlay}>{overlay}</View> : null}
       </View>
     </Modal>
