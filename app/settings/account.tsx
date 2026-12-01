@@ -25,7 +25,6 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import AppTextInput from '@/components/ui/AppTextInput';
-import KeyboardDoneAccessory from '@/components/ui/KeyboardDoneAccessory';
 import { t } from '@/i18n';
 import {
   confirmAccountEmail,
@@ -504,7 +503,6 @@ export default function AccountSettingsScreen() {
               <Text style={styles.otpCancelLabel}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
-          <KeyboardDoneAccessory />
         </KeyboardAvoidingView>
       </Modal>
     </>
