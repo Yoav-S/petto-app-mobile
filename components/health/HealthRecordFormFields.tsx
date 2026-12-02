@@ -140,6 +140,7 @@ function DescriptionFieldCard({
           onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor={colors.secondaryText}
+          multiline
           textAlignVertical="top"
           submitBehavior="blurAndSubmit"
         />
@@ -258,6 +259,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     }),
   },
   descriptionInput: {
+    width: '100%',
+    alignSelf: 'stretch',
     fontFamily: 'Rubik-Regular',
     fontSize: 16,
     lineHeight: 24,

@@ -10,6 +10,7 @@ import { useDeferredFocus } from '@/hooks/useDeferredFocus';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
+import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import AppTextInput from '@/components/ui/AppTextInput';
 import { t, isRTL } from '@/i18n';
@@ -41,6 +42,11 @@ interface HealthNoteEditorCardProps {
   onNoteFocus?: TextFieldFocusHandler;
   /** Autosave screens flush the pending write when the field loses focus. */
   onNoteBlur?: () => void;
+  /**
+   * Add-note only: topic-card width → single-line name field. No multiline.
+   * Edit-note omits this.
+   */
+  cardWidth?: number;
 }
 
 export default function HealthNoteEditorCard({
@@ -54,6 +60,7 @@ export default function HealthNoteEditorCard({
   autoFocus = false,
   onNoteFocus,
   onNoteBlur,
+  cardWidth,
 }: HealthNoteEditorCardProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
@@ -61,16 +68,23 @@ export default function HealthNoteEditorCard({
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(photoUri) && !imageFailed;
   const inputRef = useDeferredFocus(autoFocus);
+  const singleLine = cardWidth != null;
 
   useEffect(() => {
     setImageFailed(false);
   }, [photoUri]);
+
+  const handleChangeText = (text: string) => {
+    onChangeNoteText(singleLine ? text.replace(/[\r\n]+/g, ' ') : text);
+  };
 
   return (
     <View
       style={[
         styles.card,
         {
+          width: cardWidth ?? '100%',
+          alignSelf: cardWidth != null ? 'center' : undefined,
           borderRadius: layout.cardRadius,
           paddingTop: layout.cardPadTop,
           paddingHorizontal: layout.cardPadH,
@@ -101,17 +115,39 @@ export default function HealthNoteEditorCard({
           </TouchableOpacity>
         ) : null}
 
-        <AppTextInput
-          ref={inputRef}
-          style={styles.noteInput}
-          value={noteText}
-          onChangeText={onChangeNoteText}
-          onFocus={onNoteFocus}
-          onBlur={onNoteBlur}
-          placeholder={placeholder ?? t('topics.note_placeholder')}
-          placeholderTextColor={colors.secondaryText}
-          textAlignVertical="top"
-        />
+        {singleLine ? (
+          <View style={styles.nameInner}>
+            <AppTextInput
+              ref={inputRef}
+              style={styles.nameInput}
+              value={noteText}
+              onChangeText={handleChangeText}
+              onFocus={onNoteFocus}
+              onBlur={onNoteBlur}
+              multiline={false}
+              numberOfLines={1}
+              placeholder={placeholder ?? t('topics.note_placeholder')}
+              placeholderTextColor={colors.secondaryText}
+              textAlignVertical="center"
+              submitBehavior="blurAndSubmit"
+              underlineColorAndroid="transparent"
+            />
+          </View>
+        ) : (
+          <AppTextInput
+            ref={inputRef}
+            style={[styles.noteInput, styles.inputStretch]}
+            value={noteText}
+            onChangeText={handleChangeText}
+            onFocus={onNoteFocus}
+            onBlur={onNoteBlur}
+            multiline
+            placeholder={placeholder ?? t('topics.note_placeholder')}
+            placeholderTextColor={colors.secondaryText}
+            textAlignVertical="top"
+            submitBehavior="blurAndSubmit"
+          />
+        )}
 
         {reminderValue ? (
           <TouchableOpacity
@@ -163,15 +199,35 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   inner: {
     width: '100%',
   },
+  inputStretch: {
+    width: '100%',
+    alignSelf: 'stretch',
+  },
   noteInput: {
     fontFamily: 'Rubik-Regular',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 24,
     color: c.primaryText,
     padding: 0,
-    minHeight: 20,
+    margin: 0,
+    minHeight: 24,
     includeFontPadding: false,
     textAlignVertical: 'top',
+  },
+  nameInner: {
+    width: '100%',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
+  /** Topic name clone — single line only. */
+  nameInput: {
+    ...centeredInputText({
+      fontFamily: 'Rubik-Regular',
+      fontSize: 16,
+      color: c.primaryText,
+    }),
+    width: '100%',
+    alignSelf: 'stretch',
   },
   reminderRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',

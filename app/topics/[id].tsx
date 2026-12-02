@@ -58,7 +58,6 @@ import { normalizeRouteParam } from '@/utils/routeParams';
 import {
   formatNoteSectionDateLabel,
   getNoteLocalDateKey,
-  truncatePreviewText,
 } from '@/utils/calendar';
 import type { MedicalRecordDetail, HealthNote } from '@/types/api';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -70,8 +69,6 @@ const DESIGN_SAVE_BUTTON_HEIGHT = 48;
 const DESIGN_RESOLVED_TEXT_HEIGHT = 20;
 const DESIGN_FOOTER_MIN_BOTTOM = 10;
 const DESIGN_FOOTER_SAFE_GAP = 8;
-const NOTE_PREVIEW_CHARS = 25;
-
 /** Figma note card: 335×auto, r12, 14/16/20/16 padding, 12px inner gap, 160px image. */
 const NOTE_CARD = {
   radius: 12,
@@ -487,8 +484,8 @@ export default function HealthDetailsScreen() {
             </View>
           ) : null}
           {note.text.trim() ? (
-            <Text style={styles.noteText} numberOfLines={1}>
-              {truncatePreviewText(note.text, NOTE_PREVIEW_CHARS)}
+            <Text style={styles.noteText} numberOfLines={3}>
+              {note.text.trim()}
             </Text>
           ) : null}
           {note.linked_reminder_date || note.linked_reminder_time ? (
@@ -829,11 +826,13 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  /** Up to 3 full lines (topic-body style) — no mid-line char truncate. */
   noteText: {
     width: '100%',
+    alignSelf: 'stretch',
     fontFamily: 'Rubik-Regular',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 24,
     color: c.primaryText,
   },
   reminderRow: {

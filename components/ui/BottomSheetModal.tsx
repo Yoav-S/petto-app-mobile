@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { dismissKeyboard, useKeyboardOpen } from '@/components/ui/keyboardUtils';
-import KeyboardDoneAccessory from '@/components/ui/KeyboardDoneAccessory';
 import Animated, {
   Easing,
   runOnJS,
@@ -277,9 +276,6 @@ export default function BottomSheetModal({
         <Animated.View style={[styles.sheetHost, sheetStyle]} pointerEvents="box-none">
           {children}
         </Animated.View>
-        <View style={styles.keyboardChrome} pointerEvents="box-none">
-          <KeyboardDoneAccessory />
-        </View>
         {overlay ? <View style={styles.stackOverlay}>{overlay}</View> : null}
       </View>
     </Modal>
@@ -298,11 +294,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     sheetHost: {
       width: '100%',
-    },
-    keyboardChrome: {
-      ...StyleSheet.absoluteFillObject,
-      zIndex: 30,
-      elevation: 30,
     },
     stackOverlay: {
       ...StyleSheet.absoluteFillObject,

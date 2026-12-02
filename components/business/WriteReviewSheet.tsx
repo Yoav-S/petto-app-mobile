@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Pressable,
   ActivityIndicator,
-  Platform,
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,10 +15,10 @@ import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import AppTextInput from '@/components/ui/AppTextInput';
 import {
   dismissKeyboard,
-  useKeyboardCoveredInset,
-  useKeyboardOpen,
+  useSheetKeyboardLift,
 } from '@/components/ui/keyboardUtils';
 import { type ThemeColors } from '@/constants/theme';
+import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { t } from '@/i18n';
@@ -27,8 +26,6 @@ import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
-/** Fixed writing-box height — text scrolls inside; sheet never grows with content. */
-const COMMENT_INPUT_HEIGHT = 108;
 
 interface WriteReviewSheetProps {
   visible: boolean;
@@ -47,12 +44,8 @@ export default function WriteReviewSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  /**
-   * Lift only by what still covers the window. Full IME height double-counts when
-   * Android already resized the window and clips "Tell us about it".
-   */
-  const lift = useKeyboardCoveredInset();
-  const keyboardOpen = useKeyboardOpen();
+  /** Modal sheets: lift full IME height so Save stays pinned and moves with the keyboard. */
+  const lift = useSheetKeyboardLift();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
@@ -122,39 +115,37 @@ export default function WriteReviewSheet({
               </View>
             </View>
 
-            <View style={styles.description}>
+            <View style={styles.descriptionCard}>
               <Text style={styles.label}>{t('business.tell_us')}</Text>
-              <View style={styles.inputShell}>
-                <AppTextInput
-                  value={comment}
-                  onChangeText={setComment}
-                  placeholder={t('business.how_it_was')}
-                  placeholderTextColor={colors.secondaryText}
-                  style={styles.input}
-                  scrollEnabled
-                  textAlignVertical="top"
-                  maxLength={1000}
-                  underlineColorAndroid="transparent"
-                />
-              </View>
+              <AppTextInput
+                value={comment}
+                onChangeText={(text) => setComment(text.replace(/[\r\n]+/g, ' '))}
+                placeholder={t('business.how_it_was')}
+                placeholderTextColor={colors.secondaryText}
+                style={styles.descriptionInput}
+                multiline={false}
+                numberOfLines={1}
+                maxLength={1000}
+                textAlignVertical="center"
+                submitBehavior="blurAndSubmit"
+                underlineColorAndroid="transparent"
+              />
             </View>
           </Pressable>
 
-          {!keyboardOpen ? (
-            <View style={[styles.footer, { paddingBottom: footerPadBottom }]}>
-              <TouchableOpacity
-                style={[styles.save, !rating && styles.saveDisabled]}
-                disabled={!rating || saving}
-                onPress={() => void save()}
-              >
-                {saving ? (
-                  <ActivityIndicator color="#F6F7F9" />
-                ) : (
-                  <Text style={styles.saveLabel}>{t('common.save')}</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          ) : null}
+          <View style={[styles.footer, { paddingBottom: footerPadBottom }]}>
+            <TouchableOpacity
+              style={[styles.save, !rating && styles.saveDisabled]}
+              disabled={!rating || saving}
+              onPress={() => void save()}
+            >
+              {saving ? (
+                <ActivityIndicator color="#F6F7F9" />
+              ) : (
+                <Text style={styles.saveLabel}>{t('common.save')}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </BottomSheetModal>
@@ -245,32 +236,30 @@ const makeStyles = (c: ThemeColors) =>
     scoreTextSelected: {
       color: '#F6F7F9',
     },
-    description: {
-      gap: 6,
+    /** Same chrome as topic description card — label + single-line body. */
+    descriptionCard: {
+      alignSelf: 'stretch',
       flexShrink: 0,
-    },
-    inputShell: {
-      height: COMMENT_INPUT_HEIGHT,
-      maxHeight: COMMENT_INPUT_HEIGHT,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
       backgroundColor: c.surface,
-      overflow: 'hidden',
-    },
-    input: {
-      height: COMMENT_INPUT_HEIGHT,
-      maxHeight: COMMENT_INPUT_HEIGHT,
-      paddingTop: 12,
-      paddingBottom: 12,
+      borderRadius: 12,
       paddingHorizontal: 16,
-      margin: 0,
-      fontFamily: 'Rubik-Regular',
-      fontSize: 16,
-      // No lineHeight — Android clips multiline text / grows the field with it.
-      color: c.primaryText,
-      textAlignVertical: 'top',
-      ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
+      paddingVertical: 14,
+      gap: 3,
+      shadowColor: '#2D2D2A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.04,
+      shadowRadius: 20,
+      boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
+      elevation: 3,
+    },
+    descriptionInput: {
+      ...centeredInputText({
+        fontFamily: 'Rubik-Regular',
+        fontSize: 16,
+        color: c.primaryText,
+      }),
+      width: '100%',
+      alignSelf: 'stretch',
     },
     footer: {
       flexShrink: 0,

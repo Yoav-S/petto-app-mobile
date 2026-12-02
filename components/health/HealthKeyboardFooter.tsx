@@ -19,6 +19,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import {
   dismissKeyboard,
   useKeyboardBottomOffset,
+  useKeyboardCoveredInset,
   useKeyboardOpen,
   KEYBOARD_DONE_BAR_HEIGHT,
 } from '@/components/ui/keyboardUtils';
@@ -157,6 +158,8 @@ export function HealthFormSaveScroll({
 }: HealthFormSaveScrollProps) {
   useKeyboardSaveAction(keyboardSave);
   const keyboardOpen = useKeyboardOpen();
+  /** Android resize → ~0; iOS → IME cover so Save stays above the keyboard. */
+  const coveredInset = useKeyboardCoveredInset();
   const insets = useSafeAreaInsets();
   const scrollFade = useScrollFadeReporter();
   const [scrollViewportH, setScrollViewportH] = useState(0);
@@ -190,17 +193,13 @@ export function HealthFormSaveScroll({
     return () => scrollFade?.reportPinnedFooterOverflow(null);
   }, [scrollFade]);
 
-  useEffect(() => {
-    if (keyboardOpen) setFooterH(0);
-  }, [keyboardOpen]);
-
   // When fields grow past the scroll slot (photo added, keyboard, etc.), unlock scroll.
   const contentOverflow = scrollViewportH > 0 && fieldsH > scrollViewportH + 1;
   const canScroll =
-    keyboardOpen || (fitScroll ? contentOverflow : scrollEnabled);
+    keyboardOpen || coveredInset > 0 || (fitScroll ? contentOverflow : scrollEnabled);
 
   return (
-    <View style={styles.shell}>
+    <View style={[styles.shell, coveredInset > 0 ? { paddingBottom: coveredInset } : null]}>
       <ScrollView
         ref={setScrollRef}
         style={styles.scroll}
@@ -239,8 +238,8 @@ export function HealthFormSaveScroll({
           />
         ) : null}
       </ScrollView>
-      {/* Hide Save while the keyboard is open — dismiss first, then tap Save. */}
-      {footer && !keyboardOpen ? (
+      {/* Save stays pinned (Android-style) — lifts with covered inset on iOS. */}
+      {footer ? (
         <View
           collapsable={false}
           onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}

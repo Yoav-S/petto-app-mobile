@@ -1,11 +1,9 @@
 import React, { forwardRef } from 'react';
 import {
-  Platform,
   TextInput,
   type KeyboardTypeOptions,
   type TextInputProps,
 } from 'react-native';
-import { KEYBOARD_DONE_ACCESSORY_ID } from '@/constants/keyboard';
 import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 
 function isNumericOnlyKeyboard(
@@ -24,13 +22,12 @@ function isNumericOnlyKeyboard(
 }
 
 /**
- * Every field gets the same dismiss chrome:
- * - iOS: blue ✓ InputAccessoryView (all keyboards, including number pads)
- * - Android: Done return key when available + floating Done chip for every IME
+ * Shared TextInput — no custom accessory bar, no forced iOS blue ✓ / Done key.
+ * Single-line: Return dismisses. Multiline: Return inserts a newline unless overridden.
  */
 const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput(
   {
-    multiline: _multiline,
+    multiline = false,
     keyboardType,
     inputMode,
     returnKeyType,
@@ -38,39 +35,39 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
     blurOnSubmit,
     onSubmitEditing,
     submitBehavior,
-    inputAccessoryViewID,
     enablesReturnKeyAutomatically,
     ...rest
   },
   ref,
 ) {
   const numericOnly = isNumericOnlyKeyboard(keyboardType, inputMode);
+  const isMultiline = Boolean(multiline);
 
   return (
     <TextInput
       ref={ref}
       {...rest}
-      // Always one line — iOS only draws the built-in blue ✓ on single-line fields.
-      multiline={false}
+      multiline={isMultiline}
       keyboardType={keyboardType}
       inputMode={inputMode}
-      // Same Done return key on every non-number pad.
-      returnKeyType={numericOnly ? returnKeyType : (returnKeyType ?? 'done')}
-      enterKeyHint={numericOnly ? enterKeyHint : (enterKeyHint ?? 'done')}
-      blurOnSubmit={numericOnly ? blurOnSubmit : (blurOnSubmit ?? true)}
-      submitBehavior={numericOnly ? submitBehavior : (submitBehavior ?? 'blurAndSubmit')}
-      enablesReturnKeyAutomatically={enablesReturnKeyAutomatically ?? false}
+      returnKeyType={returnKeyType}
+      enterKeyHint={enterKeyHint}
+      blurOnSubmit={
+        blurOnSubmit ?? (!numericOnly && !isMultiline ? true : undefined)
+      }
+      submitBehavior={
+        submitBehavior ??
+        (!numericOnly && !isMultiline ? 'blurAndSubmit' : undefined)
+      }
+      enablesReturnKeyAutomatically={enablesReturnKeyAutomatically}
       onSubmitEditing={
         onSubmitEditing ??
-        (!numericOnly
+        (!numericOnly && !isMultiline
           ? () => {
               dismissKeyboard();
             }
           : undefined)
       }
-      {...(Platform.OS === 'ios'
-        ? { inputAccessoryViewID: inputAccessoryViewID ?? KEYBOARD_DONE_ACCESSORY_ID }
-        : null)}
     />
   );
 });

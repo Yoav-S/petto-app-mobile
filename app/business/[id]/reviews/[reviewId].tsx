@@ -5,10 +5,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   Pressable,
-  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ThemeColors } from '@/constants/theme';
+import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
@@ -87,20 +87,21 @@ export default function BusinessReviewScreen() {
             </View>
           </View>
 
-          <View style={styles.description}>
+          <View style={styles.descriptionCard}>
             <Text style={styles.label}>{t('business.tell_us')}</Text>
-            <View style={styles.inputShell}>
-              <AppTextInput
-                value={comment}
-                onChangeText={setComment}
-                placeholder={t('business.how_it_was')}
-                placeholderTextColor={colors.secondaryText}
-                style={styles.input}
-                scrollEnabled
-                textAlignVertical="top"
-                maxLength={1000}
-              />
-            </View>
+            <AppTextInput
+              value={comment}
+              onChangeText={(text) => setComment(text.replace(/[\r\n]+/g, ' '))}
+              placeholder={t('business.how_it_was')}
+              placeholderTextColor={colors.secondaryText}
+              style={styles.descriptionInput}
+              multiline={false}
+              numberOfLines={1}
+              maxLength={1000}
+              textAlignVertical="center"
+              submitBehavior="blurAndSubmit"
+              underlineColorAndroid="transparent"
+            />
           </View>
         </Pressable>
       </HealthFormScreen>
@@ -160,29 +161,27 @@ const makeStyles = (c: ThemeColors) =>
     scoreTextSelected: {
       color: '#F6F7F9',
     },
-    description: {
-      gap: 6,
-    },
-    inputShell: {
-      height: 108,
-      maxHeight: 108,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
+    descriptionCard: {
+      alignSelf: 'stretch',
       backgroundColor: c.surface,
-      overflow: 'hidden',
-    },
-    input: {
-      height: 108,
-      maxHeight: 108,
-      paddingTop: 12,
-      paddingBottom: 12,
+      borderRadius: 12,
       paddingHorizontal: 16,
-      margin: 0,
-      fontFamily: 'Rubik-Regular',
-      fontSize: 16,
-      color: c.primaryText,
-      textAlignVertical: 'top',
-      ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
+      paddingVertical: 14,
+      gap: 3,
+      shadowColor: '#2D2D2A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.04,
+      shadowRadius: 20,
+      boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
+      elevation: 3,
+    },
+    descriptionInput: {
+      ...centeredInputText({
+        fontFamily: 'Rubik-Regular',
+        fontSize: 16,
+        color: c.primaryText,
+      }),
+      width: '100%',
+      alignSelf: 'stretch',
     },
   });

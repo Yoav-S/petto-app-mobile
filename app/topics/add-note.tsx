@@ -11,7 +11,6 @@ import CreateScreenShell from '@/components/ui/CreateScreenShell';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { pickImageFromCamera, pickImageFromLibrary } from '@/services/imagePicker';
 import { type ThemeColors } from '@/constants/theme';
-import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import ScreenHeader from '@/components/ui/ScreenHeader';
@@ -34,6 +33,7 @@ import { getErrorMessage } from '@/services/errors';
 import { presentPremiumLimitFromError } from '@/services/subscription';
 import { formatDisplayDate } from '@/utils/calendar';
 import { normalizeRouteParam } from '@/utils/routeParams';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 
 function reminderLabel(draft: HealthReminderDraft): string {
   return `${formatDisplayDate(draft.date)} ${draft.time}`;
@@ -47,6 +47,7 @@ export default function AddNoteScreen() {
   const { recordId: recordIdParam } = useLocalSearchParams<{ recordId?: string }>();
   const recordId = normalizeRouteParam(recordIdParam);
   const { activePetId } = useActivePet();
+  const { contentWidth } = useResponsiveLayout();
 
   const [recordTitle, setRecordTitle] = useState('');
   const [loadingRecord, setLoadingRecord] = useState(true);
@@ -159,106 +160,105 @@ export default function AddNoteScreen() {
 
   return (
     <>
-    <CreateScreenShell>
-    <HeaderScrollLayout
-      header={header}
-      edges={['left', 'right']}
-      topFade={false}
-      bottomFade
-      contentGap={16}
-      chromePaddingBottom={0}
-    >
-      {({ paddingTop }) => (
-        <>
-          <HealthFormScreen
-            scrollInsetTop={paddingTop}
-            contentContainerStyle={{
-              paddingHorizontal: PAGE_HORIZONTAL_PADDING,
-            }}
-            footer={{
-              label: t('common.save'),
-              disabled: !canSave,
-              loading: submitting,
-              onPress: handleSave,
-            }}
-          >
-            <HealthNoteEditorCard
-              noteText={note}
-              onChangeNoteText={setNote}
-              photoUri={photoUri}
-              onPickImage={() => {
-                Keyboard.dismiss();
-                setReminderSheetVisible(false);
-                setPhotoSheetVisible(true);
-              }}
-              reminderValue={reminderDraft ? reminderLabel(reminderDraft) : null}
-              onReminderPress={() => {
-                Keyboard.dismiss();
-                setPhotoSheetVisible(false);
-                setReminderSheetVisible(true);
-              }}
-              placeholder={t('topics.note_body_placeholder')}
-            />
-          </HealthFormScreen>
+      <CreateScreenShell>
+        <HeaderScrollLayout
+          header={header}
+          edges={['left', 'right']}
+          topFade={false}
+          bottomFade
+          contentGap={16}
+          chromePaddingBottom={0}
+        >
+          {({ paddingTop }) => (
+            <>
+              <HealthFormScreen
+                scrollInsetTop={paddingTop}
+                footer={{
+                  label: t('common.save'),
+                  disabled: !canSave,
+                  loading: submitting,
+                  onPress: handleSave,
+                }}
+              >
+                <HealthNoteEditorCard
+                  noteText={note}
+                  onChangeNoteText={setNote}
+                  photoUri={photoUri}
+                  onPickImage={() => {
+                    Keyboard.dismiss();
+                    setReminderSheetVisible(false);
+                    setPhotoSheetVisible(true);
+                  }}
+                  reminderValue={reminderDraft ? reminderLabel(reminderDraft) : null}
+                  onReminderPress={() => {
+                    Keyboard.dismiss();
+                    setPhotoSheetVisible(false);
+                    setReminderSheetVisible(true);
+                  }}
+                  placeholder={t('topics.note_body_placeholder')}
+                  cardWidth={contentWidth}
+                />
+              </HealthFormScreen>
 
-      <EditPhotoSheet
-        visible={photoSheetVisible}
-        hasPhoto={Boolean(photoUri)}
-        onClose={() => setPhotoSheetVisible(false)}
-        onTake={() => {
-          setPhotoSheetVisible(false);
-          void handlePickedPhoto('camera');
-        }}
-        onChoose={() => {
-          setPhotoSheetVisible(false);
-          void handlePickedPhoto('library');
-        }}
-        onRemove={
-          photoUri
-            ? () => {
-                setPhotoSheetVisible(false);
-                setPhotoUri(null);
-                setPhotoMime(null);
-              }
-            : undefined
-        }
-      />
+              <EditPhotoSheet
+                visible={photoSheetVisible}
+                hasPhoto={Boolean(photoUri)}
+                onClose={() => setPhotoSheetVisible(false)}
+                onTake={() => {
+                  setPhotoSheetVisible(false);
+                  void handlePickedPhoto('camera');
+                }}
+                onChoose={() => {
+                  setPhotoSheetVisible(false);
+                  void handlePickedPhoto('library');
+                }}
+                onRemove={
+                  photoUri
+                    ? () => {
+                        setPhotoSheetVisible(false);
+                        setPhotoUri(null);
+                        setPhotoMime(null);
+                      }
+                    : undefined
+                }
+              />
 
-      <ReminderPickerSheet
-        visible={reminderSheetVisible}
-        initialDate={reminderDraft?.date}
-        initialEndDate={reminderDraft?.endDate}
-        initialTime={reminderDraft?.time}
-        initialRepeat={reminderDraft?.repeat}
-        initialAlert={reminderDraft?.alert}
-        onClose={() => setReminderSheetVisible(false)}
-        onConfirm={setReminderDraft}
-        onRemove={
-          reminderDraft
-            ? () => {
-                setReminderDraft(null);
-                setReminderSheetVisible(false);
-              }
-            : undefined
-        }
+              <ReminderPickerSheet
+                visible={reminderSheetVisible}
+                initialDate={reminderDraft?.date}
+                initialEndDate={reminderDraft?.endDate}
+                initialTime={reminderDraft?.time}
+                initialRepeat={reminderDraft?.repeat}
+                initialAlert={reminderDraft?.alert}
+                onClose={() => setReminderSheetVisible(false)}
+                onConfirm={setReminderDraft}
+                onRemove={
+                  reminderDraft
+                    ? () => {
+                        setReminderDraft(null);
+                        setReminderSheetVisible(false);
+                      }
+                    : undefined
+                }
+              />
+            </>
+          )}
+        </HeaderScrollLayout>
+      </CreateScreenShell>
+      <DiscardChangesModal
+        visible={discardVisible}
+        onDiscard={onDiscard}
+        onStay={onStay}
       />
-        </>
-      )}
-    </HeaderScrollLayout>
-    </CreateScreenShell>
-    <DiscardChangesModal
-      visible={discardVisible}
-      onDiscard={onDiscard}
-      onStay={onStay}
-    />
     </>
   );
 }
 
-const makeStyles = (c: ThemeColors) => StyleSheet.create({
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-});
+const makeStyles = (c: ThemeColors) =>
+  StyleSheet.create({
+    centered: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+  });
