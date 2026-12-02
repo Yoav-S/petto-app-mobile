@@ -10,12 +10,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import BottomSheetModal from '@/components/ui/BottomSheetModal';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import AppTextInput from '@/components/ui/AppTextInput';
 import {
   dismissKeyboard,
-  useSheetKeyboardLift,
+  useAnimatedSheetKeyboardLift,
 } from '@/components/ui/keyboardUtils';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
@@ -26,6 +27,8 @@ import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
+const SAVE_BUTTON_HEIGHT = 48;
+const FOOTER_PAD_TOP = 12;
 
 interface WriteReviewSheetProps {
   visible: boolean;
@@ -44,18 +47,21 @@ export default function WriteReviewSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  /** Whole sheet sits above the keyboard so the review field stays writable. */
-  const lift = useSheetKeyboardLift();
+  const lift = useAnimatedSheetKeyboardLift();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
 
   const footerPadBottom = Math.max(insets.bottom, 16);
-  const maxSheetHeight = Math.max(
-    260,
-    windowHeight - lift - Math.max(insets.top, 12),
-  );
+  const footerHeight = FOOTER_PAD_TOP + SAVE_BUTTON_HEIGHT + footerPadBottom;
+  const maxSheetHeight = Math.max(260, windowHeight - Math.max(insets.top, 12));
+
+  // Review card only — slides flush onto the keyboard. Save never moves.
+  const sheetMotion = useAnimatedStyle(() => ({
+    transform: [{ translateY: -lift.value }],
+    marginBottom: lift.value > 0 ? 0 : footerHeight,
+  }));
 
   useEffect(() => {
     if (!visible) return;
@@ -80,8 +86,8 @@ export default function WriteReviewSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={[styles.wrap, { paddingBottom: lift }]}>
-        <View style={[styles.sheet, { maxHeight: maxSheetHeight }]}>
+      <View style={styles.screen}>
+        <Animated.View style={[styles.sheet, { maxHeight: maxSheetHeight }, sheetMotion]}>
           <View style={styles.header}>
             <View style={styles.headerSide} />
             <Text style={styles.title}>{t('business.write_review')}</Text>
@@ -106,7 +112,9 @@ export default function WriteReviewSheet({
                       onPress={() => setRating(score)}
                       accessibilityRole="button"
                     >
-                      <Text style={[styles.scoreText, selected && styles.scoreTextSelected]}>
+                      <Text
+                        style={[styles.scoreText, selected && styles.scoreTextSelected]}
+                      >
                         {score}
                       </Text>
                     </TouchableOpacity>
@@ -132,20 +140,20 @@ export default function WriteReviewSheet({
               />
             </View>
           </Pressable>
+        </Animated.View>
 
-          <View style={[styles.footer, { paddingBottom: footerPadBottom }]}>
-            <TouchableOpacity
-              style={[styles.save, !rating && styles.saveDisabled]}
-              disabled={!rating || saving}
-              onPress={() => void save()}
-            >
-              {saving ? (
-                <ActivityIndicator color="#F6F7F9" />
-              ) : (
-                <Text style={styles.saveLabel}>{t('common.save')}</Text>
-              )}
-            </TouchableOpacity>
-          </View>
+        <View style={[styles.footer, { paddingBottom: footerPadBottom }]}>
+          <TouchableOpacity
+            style={[styles.save, !rating && styles.saveDisabled]}
+            disabled={!rating || saving}
+            onPress={() => void save()}
+          >
+            {saving ? (
+              <ActivityIndicator color="#F6F7F9" />
+            ) : (
+              <Text style={styles.saveLabel}>{t('common.save')}</Text>
+            )}
+          </TouchableOpacity>
         </View>
       </View>
     </BottomSheetModal>
@@ -154,8 +162,8 @@ export default function WriteReviewSheet({
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    wrap: {
-      width: '100%',
+    screen: {
+      ...StyleSheet.absoluteFillObject,
       justifyContent: 'flex-end',
     },
     sheet: {
@@ -261,15 +269,19 @@ const makeStyles = (c: ThemeColors) =>
       alignSelf: 'stretch',
     },
     footer: {
-      flexShrink: 0,
-      paddingTop: 12,
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 5,
+      paddingTop: FOOTER_PAD_TOP,
       paddingHorizontal: 20,
       backgroundColor: c.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: c.border,
     },
     save: {
-      height: 48,
+      height: SAVE_BUTTON_HEIGHT,
       borderRadius: 12,
       backgroundColor: c.brand,
       alignItems: 'center',

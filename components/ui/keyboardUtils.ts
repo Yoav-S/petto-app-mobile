@@ -5,6 +5,12 @@ import {
   Platform,
   type KeyboardEvent,
 } from 'react-native';
+import {
+  Easing,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 /** Small gap kept between a focused field and the top of the keyboard. */
 export const KEYBOARD_DONE_BAR_HEIGHT = 16;
@@ -166,19 +172,16 @@ export function useKeyboardWindowResized(): boolean {
 }
 
 /**
- * Lift amount for RN Modal bottom sheets. Modals do not participate in
- * adjustResize the same way screens do — always use full IME height so the
- * sheet (and sticky Save) sit above the keyboard on every platform.
+ * Lift amount for RN Modal bottom sheets.
+ * Uses the covered inset (not raw IME height) so adjustResize is never
+ * double-counted — that gap under Save was the "not at bottom of screen" bug.
+ * When the window did not shrink, covered ≈ full IME and the sheet sits on it.
  */
 export function useSheetKeyboardLift(): number {
   const [lift, setLift] = useState(0);
 
   useEffect(() => {
-    const apply = (e: KeyboardEvent) => {
-      // Prefer reported IME height — screenY math can double-count on edge-to-edge.
-      const height = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
-      setLift(height);
-    };
+    const apply = (e: KeyboardEvent) => setLift(coveredInsetFromEvent(e));
     const clear = () => setLift(0);
 
     const frameSub = Keyboard.addListener(keyboardFrameEvent(), apply);
@@ -197,6 +200,49 @@ export function useSheetKeyboardLift(): number {
       willHideSub?.remove();
     };
   }, []);
+
+  return lift;
+}
+
+/**
+ * Animated covered-inset lift for modal sheets — tracks keyboard duration
+ * so Save stays flush at the bottom of the visible screen (no float gap).
+ */
+export function useAnimatedSheetKeyboardLift(): SharedValue<number> {
+  const lift = useSharedValue(0);
+
+  useEffect(() => {
+    const animateTo = (e: KeyboardEvent, height: number) => {
+      const duration = typeof e.duration === 'number' && e.duration > 0 ? e.duration : 250;
+      lift.value = withTiming(height, {
+        duration,
+        easing: Easing.bezier(0.42, 0, 0.58, 1),
+      });
+    };
+
+    const apply = (e: KeyboardEvent) => animateTo(e, coveredInsetFromEvent(e));
+    const clear = (e: KeyboardEvent) => animateTo(e, 0);
+
+    // iOS: willChangeFrame already covers show + move; willHide for dismiss.
+    // Android: didChangeFrame + didShow seed; didHide to clear.
+    if (Platform.OS === 'ios') {
+      const frameSub = Keyboard.addListener('keyboardWillChangeFrame', apply);
+      const hideSub = Keyboard.addListener('keyboardWillHide', clear);
+      return () => {
+        frameSub.remove();
+        hideSub.remove();
+      };
+    }
+
+    const frameSub = Keyboard.addListener('keyboardDidChangeFrame', apply);
+    const showSub = Keyboard.addListener('keyboardDidShow', apply);
+    const hideSub = Keyboard.addListener('keyboardDidHide', clear);
+    return () => {
+      frameSub.remove();
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [lift]);
 
   return lift;
 }
