@@ -108,7 +108,6 @@ export default function HealthNoteEditorCard({
           onChangeText={onChangeNoteText}
           onFocus={onNoteFocus}
           onBlur={onNoteBlur}
-          multiline
           placeholder={placeholder ?? t('topics.note_placeholder')}
           placeholderTextColor={colors.secondaryText}
           textAlignVertical="top"

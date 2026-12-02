@@ -131,7 +131,6 @@ export default function WriteReviewSheet({
                   placeholder={t('business.how_it_was')}
                   placeholderTextColor={colors.secondaryText}
                   style={styles.input}
-                  multiline
                   scrollEnabled
                   textAlignVertical="top"
                   maxLength={1000}

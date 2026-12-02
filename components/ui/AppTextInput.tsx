@@ -30,7 +30,7 @@ function isNumericOnlyKeyboard(
  */
 const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput(
   {
-    multiline = false,
+    multiline: _multiline,
     keyboardType,
     inputMode,
     returnKeyType,
@@ -50,7 +50,8 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
     <TextInput
       ref={ref}
       {...rest}
-      multiline={multiline}
+      // Always one line — iOS only draws the built-in blue ✓ on single-line fields.
+      multiline={false}
       keyboardType={keyboardType}
       inputMode={inputMode}
       // Same Done return key on every non-number pad.

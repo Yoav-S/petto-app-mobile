@@ -468,7 +468,6 @@ export default function ReminderFormBody({
                 onBlur={onNoteBlur}
                 placeholder={readOnly ? undefined : t('reminders.field_note_placeholder')}
                 placeholderTextColor={colors.secondaryText}
-                multiline
                 editable={!readOnly}
                 textAlignVertical="top"
                 submitBehavior="blurAndSubmit"

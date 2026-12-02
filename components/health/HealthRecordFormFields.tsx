@@ -140,7 +140,6 @@ function DescriptionFieldCard({
           onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor={colors.secondaryText}
-          multiline
           textAlignVertical="top"
           submitBehavior="blurAndSubmit"
         />
