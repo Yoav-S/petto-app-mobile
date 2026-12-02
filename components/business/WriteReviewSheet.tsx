@@ -13,10 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheetModal from '@/components/ui/BottomSheetModal';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import AppTextInput from '@/components/ui/AppTextInput';
-import {
-  dismissKeyboard,
-  useKeyboardCoveredInset,
-} from '@/components/ui/keyboardUtils';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -44,21 +41,13 @@ export default function WriteReviewSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  /**
-   * Only lift by what's still covering the window.
-   * Android resize → ~0 so Save stays at the real screen bottom.
-   * iOS → IME cover so Save sits on the bottom of the remaining space.
-   */
-  const lift = useKeyboardCoveredInset();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const maxSheetHeight = Math.max(
-    260,
-    windowHeight - lift - Math.max(insets.top, 12),
-  );
+  /** Sheet hugs the bottom of the screen — Save never jumps with the keyboard. */
+  const maxSheetHeight = Math.max(260, windowHeight - Math.max(insets.top, 12));
   const footerPadBottom = Math.max(insets.bottom, 16);
 
   useEffect(() => {
@@ -84,7 +73,7 @@ export default function WriteReviewSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={[styles.liftWrap, { paddingBottom: lift }]}>
+      <View style={styles.liftWrap}>
         <View style={[styles.sheet, { maxHeight: maxSheetHeight }]}>
           <View style={styles.header}>
             <View style={styles.headerSide} />

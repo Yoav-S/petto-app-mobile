@@ -5,7 +5,6 @@ import {
   TextInput,
   StyleSheet,
   Pressable,
-  Platform,
   useWindowDimensions,
   ActivityIndicator,
   Alert,
@@ -17,7 +16,7 @@ import OnboardingBackButton from '@/components/onboarding/OnboardingBackButton';
 import { OnboardingCollar } from '@/components/brand/onboarding';
 import { HealthKeyboardAvoidingView } from '@/components/health/HealthKeyboardFooter';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { dismissKeyboard, useKeyboardCoveredInset } from '@/components/ui/keyboardUtils';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import DismissKeyboardView from '@/components/ui/DismissKeyboardView';
 import { usePetOnboardingDraft } from '@/store/petOnboardingDraft';
 import { buildOnboardingProgress, saveOnboardingProgress } from '@/services/onboardingProgress';
@@ -105,16 +104,13 @@ export default function PetNameOnboardingScreen() {
   };
 
   const cardRadius = PET_NAME_STEP.cardRadius;
-  const coveredInset = useKeyboardCoveredInset();
-  /** Android resize keeps Continue on the real bottom; iOS needs an explicit lift. */
-  const bottomLift = Platform.OS === 'ios' ? coveredInset : 0;
   const footerPadBottom = Math.max(insets.bottom, 10) + 8;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* Sticky Continue — always visible at the screen bottom. */}
+      {/* Sticky Continue — fixed at the screen bottom, never jumps with the keyboard. */}
       <HealthKeyboardAvoidingView>
-        <DismissKeyboardView style={bottomLift > 0 ? { paddingBottom: bottomLift } : undefined}>
+        <DismissKeyboardView>
         <View
           style={[
             styles.header,
