@@ -22,8 +22,8 @@ function isNumericOnlyKeyboard(
 }
 
 /**
- * Shared TextInput — no custom accessory bar, no forced iOS blue ✓ / Done key.
- * Single-line: Return dismisses. Multiline: Return inserts a newline unless overridden.
+ * Shared TextInput — system Done / iOS blue ✓ for text fields (no custom bar).
+ * Number / phone / decimal pads stay unchanged.
  */
 const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput(
   {
@@ -50,19 +50,14 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
       multiline={isMultiline}
       keyboardType={keyboardType}
       inputMode={inputMode}
-      returnKeyType={returnKeyType}
-      enterKeyHint={enterKeyHint}
-      blurOnSubmit={
-        blurOnSubmit ?? (!numericOnly && !isMultiline ? true : undefined)
-      }
-      submitBehavior={
-        submitBehavior ??
-        (!numericOnly && !isMultiline ? 'blurAndSubmit' : undefined)
-      }
-      enablesReturnKeyAutomatically={enablesReturnKeyAutomatically}
+      returnKeyType={numericOnly ? returnKeyType : (returnKeyType ?? 'done')}
+      enterKeyHint={numericOnly ? enterKeyHint : (enterKeyHint ?? 'done')}
+      blurOnSubmit={numericOnly ? blurOnSubmit : (blurOnSubmit ?? true)}
+      submitBehavior={numericOnly ? submitBehavior : (submitBehavior ?? 'blurAndSubmit')}
+      enablesReturnKeyAutomatically={enablesReturnKeyAutomatically ?? false}
       onSubmitEditing={
         onSubmitEditing ??
-        (!numericOnly && !isMultiline
+        (!numericOnly
           ? () => {
               dismissKeyboard();
             }

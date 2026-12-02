@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Platform,
   type LayoutChangeEvent,
   type ScrollViewProps,
   type StyleProp,
@@ -158,8 +159,12 @@ export function HealthFormSaveScroll({
 }: HealthFormSaveScrollProps) {
   useKeyboardSaveAction(keyboardSave);
   const keyboardOpen = useKeyboardOpen();
-  /** Android resize → ~0; iOS → IME cover so Save stays above the keyboard. */
+  /**
+   * Android uses adjustResize — Save stays at the real window bottom (no pad).
+   * iOS only: lift by covered inset so Save sits on the bottom of remaining space.
+   */
   const coveredInset = useKeyboardCoveredInset();
+  const bottomLift = Platform.OS === 'ios' ? coveredInset : 0;
   const insets = useSafeAreaInsets();
   const scrollFade = useScrollFadeReporter();
   const [scrollViewportH, setScrollViewportH] = useState(0);
@@ -196,10 +201,10 @@ export function HealthFormSaveScroll({
   // When fields grow past the scroll slot (photo added, keyboard, etc.), unlock scroll.
   const contentOverflow = scrollViewportH > 0 && fieldsH > scrollViewportH + 1;
   const canScroll =
-    keyboardOpen || coveredInset > 0 || (fitScroll ? contentOverflow : scrollEnabled);
+    keyboardOpen || bottomLift > 0 || (fitScroll ? contentOverflow : scrollEnabled);
 
   return (
-    <View style={[styles.shell, coveredInset > 0 ? { paddingBottom: coveredInset } : null]}>
+    <View style={[styles.shell, bottomLift > 0 ? { paddingBottom: bottomLift } : null]}>
       <ScrollView
         ref={setScrollRef}
         style={styles.scroll}

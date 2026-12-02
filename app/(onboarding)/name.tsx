@@ -5,6 +5,7 @@ import {
   TextInput,
   StyleSheet,
   Pressable,
+  Platform,
   useWindowDimensions,
   ActivityIndicator,
   Alert,
@@ -105,13 +106,15 @@ export default function PetNameOnboardingScreen() {
 
   const cardRadius = PET_NAME_STEP.cardRadius;
   const coveredInset = useKeyboardCoveredInset();
+  /** Android resize keeps Continue on the real bottom; iOS needs an explicit lift. */
+  const bottomLift = Platform.OS === 'ios' ? coveredInset : 0;
   const footerPadBottom = Math.max(insets.bottom, 10) + 8;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* Sticky Continue — always visible; lifts with covered inset on iOS. */}
+      {/* Sticky Continue — always visible at the screen bottom. */}
       <HealthKeyboardAvoidingView>
-        <DismissKeyboardView style={coveredInset > 0 ? { paddingBottom: coveredInset } : undefined}>
+        <DismissKeyboardView style={bottomLift > 0 ? { paddingBottom: bottomLift } : undefined}>
         <View
           style={[
             styles.header,

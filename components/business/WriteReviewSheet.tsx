@@ -15,7 +15,7 @@ import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import AppTextInput from '@/components/ui/AppTextInput';
 import {
   dismissKeyboard,
-  useSheetKeyboardLift,
+  useKeyboardCoveredInset,
 } from '@/components/ui/keyboardUtils';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
@@ -44,8 +44,12 @@ export default function WriteReviewSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  /** Modal sheets: lift full IME height so Save stays pinned and moves with the keyboard. */
-  const lift = useSheetKeyboardLift();
+  /**
+   * Only lift by what's still covering the window.
+   * Android resize → ~0 so Save stays at the real screen bottom.
+   * iOS → IME cover so Save sits on the bottom of the remaining space.
+   */
+  const lift = useKeyboardCoveredInset();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
@@ -156,6 +160,7 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     liftWrap: {
       width: '100%',
+      flex: 1,
       justifyContent: 'flex-end',
     },
     sheet: {
