@@ -13,7 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheetModal from '@/components/ui/BottomSheetModal';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { dismissKeyboard } from '@/components/ui/keyboardUtils';
+import {
+  dismissKeyboard,
+  useSheetKeyboardLift,
+} from '@/components/ui/keyboardUtils';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -41,14 +44,18 @@ export default function WriteReviewSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  /** Whole sheet sits above the keyboard so the review field stays writable. */
+  const lift = useSheetKeyboardLift();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
 
-  /** Sheet hugs the bottom of the screen — Save never jumps with the keyboard. */
-  const maxSheetHeight = Math.max(260, windowHeight - Math.max(insets.top, 12));
   const footerPadBottom = Math.max(insets.bottom, 16);
+  const maxSheetHeight = Math.max(
+    260,
+    windowHeight - lift - Math.max(insets.top, 12),
+  );
 
   useEffect(() => {
     if (!visible) return;
@@ -73,7 +80,7 @@ export default function WriteReviewSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={styles.liftWrap}>
+      <View style={[styles.wrap, { paddingBottom: lift }]}>
         <View style={[styles.sheet, { maxHeight: maxSheetHeight }]}>
           <View style={styles.header}>
             <View style={styles.headerSide} />
@@ -147,9 +154,8 @@ export default function WriteReviewSheet({
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    liftWrap: {
+    wrap: {
       width: '100%',
-      flex: 1,
       justifyContent: 'flex-end',
     },
     sheet: {
@@ -230,7 +236,6 @@ const makeStyles = (c: ThemeColors) =>
     scoreTextSelected: {
       color: '#F6F7F9',
     },
-    /** Same chrome as topic description card — label + single-line body. */
     descriptionCard: {
       alignSelf: 'stretch',
       flexShrink: 0,
