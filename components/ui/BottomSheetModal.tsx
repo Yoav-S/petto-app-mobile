@@ -293,8 +293,7 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.overlay,
     },
     sheetHost: {
-      ...StyleSheet.absoluteFillObject,
-      justifyContent: 'flex-end',
+      width: '100%',
     },
     stackOverlay: {
       ...StyleSheet.absoluteFillObject,

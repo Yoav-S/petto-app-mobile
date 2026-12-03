@@ -241,7 +241,7 @@ export function listPlaceReviews(
   return apiGet<PlaceReview[]>(`/businesses/${id}/reviews?${params.toString()}`);
 }
 
-/** Newest first. Replaces this user's previous review. */
+/** Newest first. Replaces this user's previous review — one review per business. */
 export function upsertOwnReview(list: PlaceReview[], review: PlaceReview): PlaceReview[] {
   const next = { ...review, is_mine: true };
   return [next, ...list.filter((item) => item.id !== next.id && !item.is_mine)];

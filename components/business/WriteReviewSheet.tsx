@@ -6,18 +6,17 @@ import {
   TouchableOpacity,
   Pressable,
   ActivityIndicator,
-  useWindowDimensions,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import BottomSheetModal from '@/components/ui/BottomSheetModal';
-import HeaderIconButton from '@/components/ui/HeaderIconButton';
+import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
+import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
 import AppTextInput from '@/components/ui/AppTextInput';
-import {
-  dismissKeyboard,
-  useAnimatedSheetKeyboardLift,
-} from '@/components/ui/keyboardUtils';
+import { HEADER_LAYOUT } from '@/constants/layout';
+import { useHeaderTopPadding } from '@/utils/headerLayout';
+import { dismissKeyboard } from '@/components/ui/keyboardUtils';
+import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -27,7 +26,7 @@ import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
-const SAVE_BUTTON_HEIGHT = 48;
+const SUBMIT_BUTTON_HEIGHT = 48;
 const FOOTER_PAD_TOP = 12;
 
 interface WriteReviewSheetProps {
@@ -46,22 +45,14 @@ export default function WriteReviewSheet({
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const lift = useAnimatedSheetKeyboardLift();
+  const headerTop = useHeaderTopPadding();
   const toast = useToast();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
 
   const footerPadBottom = Math.max(insets.bottom, 16);
-  const footerHeight = FOOTER_PAD_TOP + SAVE_BUTTON_HEIGHT + footerPadBottom;
-  const maxSheetHeight = Math.max(260, windowHeight - Math.max(insets.top, 12));
-
-  // Review card only — slides flush onto the keyboard. Save never moves.
-  const sheetMotion = useAnimatedStyle(() => ({
-    transform: [{ translateY: -lift.value }],
-    marginBottom: lift.value > 0 ? 0 : footerHeight,
-  }));
+  const footerHeight = FOOTER_PAD_TOP + SUBMIT_BUTTON_HEIGHT + footerPadBottom;
 
   useEffect(() => {
     if (!visible) return;
@@ -69,7 +60,7 @@ export default function WriteReviewSheet({
     setComment('');
   }, [visible]);
 
-  const save = async () => {
+  const submit = async () => {
     if (!rating || saving) return;
     dismissKeyboard();
     try {
@@ -85,21 +76,37 @@ export default function WriteReviewSheet({
   };
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose}>
+    <Modal
+      {...EDGE_TO_EDGE_MODAL_PROPS}
+      visible={visible}
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <View style={styles.screen}>
-        <Animated.View style={[styles.sheet, { maxHeight: maxSheetHeight }, sheetMotion]}>
-          <View style={styles.header}>
-            <View style={styles.headerSide} />
-            <Text style={styles.title}>{t('business.write_review')}</Text>
+        <View style={[styles.headerCard, { paddingTop: headerTop }]}>
+          <View style={styles.headerRow}>
             <HeaderIconButton
               onPress={onClose}
-              accessibilityLabel={t('petOnboarding.photo_close_a11y')}
+              accessibilityLabel={t('petOnboarding.back')}
             >
-              <Ionicons name="close" size={24} color={colors.primaryText} />
+              <Ionicons
+                name="chevron-back"
+                size={HEADER_ICON_BTN.iconSize}
+                color={colors.primaryText}
+              />
             </HeaderIconButton>
+            <View style={styles.titleSlot}>
+              <HeaderTitle>{t('business.write_review')}</HeaderTitle>
+            </View>
           </View>
+        </View>
 
-          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.body}>
+        <Pressable
+          accessible={false}
+          onPress={dismissKeyboard}
+          style={[styles.body, { paddingBottom: footerHeight + 16 }]}
+        >
+          <View style={styles.formCard}>
             <View style={styles.experience}>
               <Text style={styles.label}>{t('business.experience')}</Text>
               <View style={styles.scores}>
@@ -123,86 +130,90 @@ export default function WriteReviewSheet({
               </View>
             </View>
 
-            <View style={styles.descriptionCard}>
+            <View style={styles.descriptionField}>
               <Text style={styles.label}>{t('business.tell_us')}</Text>
-              <AppTextInput
-                value={comment}
-                onChangeText={(text) => setComment(text.replace(/[\r\n]+/g, ' '))}
-                placeholder={t('business.how_it_was')}
-                placeholderTextColor={colors.secondaryText}
-                style={styles.descriptionInput}
-                multiline={false}
-                numberOfLines={1}
-                maxLength={1000}
-                textAlignVertical="center"
-                submitBehavior="blurAndSubmit"
-                underlineColorAndroid="transparent"
-              />
+              <View style={styles.descriptionInputShell}>
+                <AppTextInput
+                  value={comment}
+                  onChangeText={(text) => setComment(text.replace(/[\r\n]+/g, ' '))}
+                  placeholder={t('business.how_it_was')}
+                  placeholderTextColor={colors.secondaryText}
+                  style={styles.descriptionInput}
+                  multiline={false}
+                  numberOfLines={1}
+                  maxLength={1000}
+                  returnKeyType="done"
+                  enterKeyHint="done"
+                  textAlignVertical="center"
+                  underlineColorAndroid="transparent"
+                />
+              </View>
             </View>
-          </Pressable>
-        </Animated.View>
+          </View>
+        </Pressable>
 
         <View style={[styles.footer, { paddingBottom: footerPadBottom }]}>
           <TouchableOpacity
-            style={[styles.save, !rating && styles.saveDisabled]}
+            style={[styles.submit, !rating && styles.submitDisabled]}
             disabled={!rating || saving}
-            onPress={() => void save()}
+            onPress={() => void submit()}
           >
             {saving ? (
               <ActivityIndicator color="#F6F7F9" />
             ) : (
-              <Text style={styles.saveLabel}>{t('common.save')}</Text>
+              <Text style={styles.submitLabel}>{t('business.submit')}</Text>
             )}
           </TouchableOpacity>
         </View>
       </View>
-    </BottomSheetModal>
+    </Modal>
   );
 }
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     screen: {
-      ...StyleSheet.absoluteFillObject,
-      justifyContent: 'flex-end',
-    },
-    sheet: {
-      width: '100%',
-      backgroundColor: c.panel,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      shadowColor: '#1E1E1E',
-      shadowOffset: { width: 0, height: -3 },
-      shadowOpacity: 0.08,
-      shadowRadius: 8,
-      boxShadow: '0px -3px 8px rgba(30, 30, 30, 0.080)',
-      elevation: 12,
-    },
-    header: {
-      flexShrink: 0,
-      paddingTop: 32,
-      paddingHorizontal: 20,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    headerSide: {
-      width: 32,
-      height: 32,
-    },
-    title: {
       flex: 1,
-      fontFamily: 'Rubik-Medium',
-      fontSize: 20,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: c.primaryText,
+      backgroundColor: c.background,
     },
-    body: {
-      flexShrink: 0,
-      paddingTop: 22,
+    headerCard: {
+      width: '100%',
       paddingHorizontal: 20,
       paddingBottom: 22,
+      backgroundColor: c.surface,
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
+      shadowColor: '#2D2D2A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0x14 / 255,
+      shadowRadius: 20,
+      boxShadow: '0px 4px 20px 0px #2D2D2A14',
+      elevation: 4,
+      overflow: 'visible',
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: HEADER_LAYOUT.height,
+      paddingVertical: HEADER_LAYOUT.paddingVertical,
+      gap: TITLE_FROM_ARROW,
+    },
+    titleSlot: {
+      flex: 1,
+      minWidth: 0,
+    },
+    body: {
+      flex: 1,
+      paddingTop: 16,
+    },
+    formCard: {
+      alignSelf: 'stretch',
+      width: '100%',
+      backgroundColor: c.surface,
+      borderRadius: 24,
+      paddingTop: 22,
+      paddingBottom: 22,
+      paddingHorizontal: 20,
       gap: 22,
     },
     experience: {
@@ -227,6 +238,9 @@ const makeStyles = (c: ThemeColors) =>
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surface,
+      paddingTop: 7,
+      paddingBottom: 7,
+      paddingHorizontal: 15,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -244,20 +258,19 @@ const makeStyles = (c: ThemeColors) =>
     scoreTextSelected: {
       color: '#F6F7F9',
     },
-    descriptionCard: {
+    descriptionField: {
       alignSelf: 'stretch',
       flexShrink: 0,
+      gap: 6,
+    },
+    descriptionInputShell: {
+      alignSelf: 'stretch',
       backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
       borderRadius: 12,
       paddingHorizontal: 16,
       paddingVertical: 14,
-      gap: 3,
-      shadowColor: '#2D2D2A',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.04,
-      shadowRadius: 20,
-      boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
-      elevation: 3,
     },
     descriptionInput: {
       ...centeredInputText({
@@ -267,30 +280,31 @@ const makeStyles = (c: ThemeColors) =>
       }),
       width: '100%',
       alignSelf: 'stretch',
+      padding: 0,
+      margin: 0,
     },
     footer: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: 0,
-      zIndex: 5,
       paddingTop: FOOTER_PAD_TOP,
       paddingHorizontal: 20,
       backgroundColor: c.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: c.border,
     },
-    save: {
-      height: SAVE_BUTTON_HEIGHT,
+    submit: {
+      height: SUBMIT_BUTTON_HEIGHT,
       borderRadius: 12,
       backgroundColor: c.brand,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    saveDisabled: {
+    submitDisabled: {
       opacity: 0.5,
     },
-    saveLabel: {
+    submitLabel: {
       fontFamily: 'Rubik-Medium',
       fontSize: 16,
       lineHeight: 24,
