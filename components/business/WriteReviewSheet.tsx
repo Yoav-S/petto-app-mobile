@@ -229,7 +229,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     scores: {
       flexDirection: 'row',
-      gap: 4,
+      flexWrap: 'nowrap',
+      gap: 10,
+      alignSelf: 'flex-start',
     },
     score: {
       width: 42,
@@ -238,9 +240,6 @@ const makeStyles = (c: ThemeColors) =>
       borderWidth: 1,
       borderColor: c.border,
       backgroundColor: c.surface,
-      paddingTop: 7,
-      paddingBottom: 7,
-      paddingHorizontal: 15,
       alignItems: 'center',
       justifyContent: 'center',
     },
