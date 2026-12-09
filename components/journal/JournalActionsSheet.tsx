@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,25 +12,25 @@ import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { t } from '@/i18n';
 
-interface TopicActionsSheetProps {
+interface JournalActionsSheetProps {
   visible: boolean;
   isResolved?: boolean;
   onClose: () => void;
   onMarkResolved?: () => void;
   onReopen?: () => void;
-  onEditTopic: () => void;
-  onRemoveTopic: () => void;
+  onEditEntry: () => void;
+  onRemoveEntry: () => void;
 }
 
-export default function TopicActionsSheet({
+export default function JournalActionsSheet({
   visible,
   isResolved = false,
   onClose,
   onMarkResolved,
   onReopen,
-  onEditTopic,
-  onRemoveTopic,
-}: TopicActionsSheetProps) {
+  onEditEntry,
+  onRemoveEntry,
+}: JournalActionsSheetProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const { isDark } = useTheme();
@@ -46,24 +46,24 @@ export default function TopicActionsSheet({
     isResolved
       ? {
           key: 'reopen',
-          label: t('topics.reopen_topic'),
+          label: t('journal.reopen_entry'),
           onPress: () => runAfterClose(() => onReopen?.()),
         }
       : {
           key: 'resolve',
-          label: t('topics.mark_resolved'),
+          label: t('journal.mark_resolved'),
           onPress: () => runAfterClose(() => onMarkResolved?.()),
         },
     {
       key: 'edit',
-      label: t('topics.edit_topic'),
-      onPress: () => runAfterClose(onEditTopic),
+      label: t('journal.edit_entry'),
+      onPress: () => runAfterClose(onEditEntry),
     },
     {
       key: 'remove',
-      label: t('topics.remove_topic'),
+      label: t('journal.remove_entry'),
       danger: true,
-      onPress: () => runAfterClose(onRemoveTopic),
+      onPress: () => runAfterClose(onRemoveEntry),
     },
   ];
 
@@ -72,7 +72,7 @@ export default function TopicActionsSheet({
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.header}>
           <View style={styles.headerSpacer} />
-          <Text style={styles.title}>{t('topics.topic_actions')}</Text>
+          <Text style={styles.title}>{t('journal.entry_actions')}</Text>
           <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
             <Ionicons name="close" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
           </HeaderIconButton>

@@ -121,7 +121,7 @@ export default function ReminderPickerSheet({
           <View style={styles.header}>
             <View style={styles.closeSpacer} />
             <Text style={styles.title} numberOfLines={1}>
-              {t('topics.set_reminder')}
+              {t('journal.set_reminder')}
             </Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
               <Ionicons name="close" size={24} color={colors.primaryText} />
@@ -178,7 +178,7 @@ export default function ReminderPickerSheet({
                 style={styles.removeButton}
                 accessibilityRole="button"
               >
-                <Text style={styles.removeText}>{t('topics.remove_reminder')}</Text>
+                <Text style={styles.removeText}>{t('journal.remove_reminder')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>

@@ -1,6 +1,6 @@
 import { makeHomeCardTypography } from '@/components/home/homeCardTypography';
 import { homeCategoryIconBg, HOME_CATEGORY_ICONS } from '@/components/home/categoryIcons';
-import TopicsWrapDescription from '@/components/home/TopicsWrapDescription';
+import JournalWrapDescription from '@/components/home/JournalWrapDescription';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { t } from '@/i18n';
 import HealthReminderLine from '@/components/health/HealthReminderLine';
@@ -12,8 +12,8 @@ import { useHomePanelLayout } from '@/hooks/useHomePanelLayout';
 import { type ThemeColors } from '@/constants/theme';
 import ShrinkToFitText from '@/components/ui/ShrinkToFitText';
 
-/** Figma Topics card: 335×118, padding 16, inner gap 10. */
-const TOPICS = {
+/** Figma journal card: 335×118, padding 16, inner gap 10. */
+const JOURNAL_CARD = {
   padding: 16,
   radius: 20,
   innerGap: 10,
@@ -92,7 +92,7 @@ export default function HealthCard({ latestRecord, allDoneToday = false, loading
                 maxLines={1}
                 style={[homeCardTypography.title, styles.headerTitle]}
               >
-                {t('home.topicsCard.title')}
+                {t('home.journalCard.title')}
               </ShrinkToFitText>
               {latestRecord?.reminder_date || latestRecord?.reminder_time ? (
                 <View style={styles.dateMeta}>
@@ -125,7 +125,7 @@ export default function HealthCard({ latestRecord, allDoneToday = false, loading
                     {latestRecord.type}
                   </Text>
                   {latestRecord.description ? (
-                    <TopicsWrapDescription
+                    <JournalWrapDescription
                       text={latestRecord.description}
                       secondLineInset={secondLineInset}
                       fabSize={fabSize}
@@ -143,8 +143,8 @@ export default function HealthCard({ latestRecord, allDoneToday = false, loading
                   android_hyphenationFrequency="none"
                 >
                   {allDoneToday
-                    ? t('home.topicsCard.allDone')
-                    : t('home.topicsCard.empty')}
+                    ? t('home.journalCard.allDone')
+                    : t('home.journalCard.empty')}
                 </Text>
               )}
             </View>
@@ -170,7 +170,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flex: 1,
     width: '100%',
     height: '100%',
-    borderRadius: TOPICS.radius,
+    borderRadius: JOURNAL_CARD.radius,
     // Light: white surface. Dark: #24282D elevated chip.
     backgroundColor: c.iconChip,
     ...cardShadow,
@@ -179,15 +179,15 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flex: 1,
     height: '100%',
     backgroundColor: c.iconChip,
-    borderRadius: TOPICS.radius,
-    padding: TOPICS.padding,
+    borderRadius: JOURNAL_CARD.radius,
+    padding: JOURNAL_CARD.padding,
     width: '100%',
   },
   inner: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: TOPICS.innerGap,
+    gap: JOURNAL_CARD.innerGap,
     minHeight: 0,
   },
   column: {
@@ -235,8 +235,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flexShrink: 0,
   },
   iconContainer: {
-    width: TOPICS.icon,
-    height: TOPICS.icon,
+    width: JOURNAL_CARD.icon,
+    height: JOURNAL_CARD.icon,
     borderRadius: 10,
     padding: 4,
     justifyContent: 'center',
@@ -248,8 +248,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     height: 24,
   },
   skeletonIcon: {
-    width: TOPICS.icon,
-    height: TOPICS.icon,
+    width: JOURNAL_CARD.icon,
+    height: JOURNAL_CARD.icon,
     borderRadius: 10,
     backgroundColor: c.border,
   },

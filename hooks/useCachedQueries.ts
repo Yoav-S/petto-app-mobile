@@ -10,7 +10,7 @@ import {
   type RecordStatus,
 } from '@/services/health';
 import { queryKeys } from '@/services/queryKeys';
-import type { Pet, Vaccination, Reminder, MedicalRecord, MedicalRecordDetail } from '@/types/api';
+import type { Pet, Vaccination, Reminder, Journal, JournalDetail } from '@/types/api';
 
 export function usePetsQuery(enabled = true) {
   return useQuery({
@@ -109,4 +109,4 @@ export function usePrefetchPetDomain() {
   };
 }
 
-export type { Pet, Vaccination, Reminder, MedicalRecord, MedicalRecordDetail };
+export type { Pet, Vaccination, Reminder, Journal, JournalDetail };

@@ -28,8 +28,8 @@ export default function HealthReminderLine({
   const styles = useThemedStyles(makeStyles);
   const value = formatHealthReminderValue(date, time, {
     today: t('common.today'),
-    tomorrow: t('topics.reminder_tomorrow'),
-    sentSuccessfully: t('topics.reminder_sent_successfully'),
+    tomorrow: t('journal.reminder_tomorrow'),
+    sentSuccessfully: t('journal.reminder_sent_successfully'),
   }, currentLocale, homeCard
     ? { omitSentPrefix: true, omitTodayTime: true }
     : undefined);
@@ -38,7 +38,7 @@ export default function HealthReminderLine({
 
   return (
     <Text style={[styles.row, style]} numberOfLines={numberOfLines} ellipsizeMode="tail">
-      {showLabel ? <Text style={styles.label}>{t('topics.reminder_label')} </Text> : null}
+      {showLabel ? <Text style={styles.label}>{t('journal.reminder_label')} </Text> : null}
       <Text style={[styles.value, compact && styles.compactValue]}>{value}</Text>
     </Text>
   );

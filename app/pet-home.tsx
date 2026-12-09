@@ -16,7 +16,7 @@ import { t } from '@/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { playPetSound } from '@/services/petSound';
 import { firstIncludedPet, guardAddPet, guardAddReminder, guardSelectPet } from '@/services/subscription';
-import type { MedicalRecord, Reminder } from '@/types/api';
+import type { Journal, Reminder } from '@/types/api';
 import { isIsoDateToday, normalizeToDatePart, todayIsoDate } from '@/utils/calendar';
 import { prefetchPetPhoto } from '@/utils/petPhotoSource';
 import {
@@ -51,7 +51,7 @@ type HomeReminder = {
   status: 'today' | 'scheduled';
 };
 
-function healthRecordToReminder(record: MedicalRecord): HomeReminder | null {
+function healthRecordToReminder(record: Journal): HomeReminder | null {
   const date = normalizeToDatePart(record.linked_reminder_date ?? undefined);
   const time = record.linked_reminder_time?.trim();
   if (!date || !time) return null;
@@ -80,7 +80,7 @@ function sortByScheduledAt(items: HomeReminder[]): HomeReminder[] {
 function pickNextReminder(
   apiToday: Reminder[],
   apiUpcoming: Reminder[],
-  healthRecords: MedicalRecord[],
+  healthRecords: Journal[],
 ): { next: HomeReminder | null; count: number } {
   const healthReminders = healthRecords
     .map(healthRecordToReminder)
@@ -114,7 +114,7 @@ function pickNextReminder(
   };
 }
 
-function pickLatestHealthRecord(records: MedicalRecord[]): MedicalRecord | null {
+function pickLatestHealthRecord(records: Journal[]): Journal | null {
   if (!records.length) return null;
   return (
     [...records].sort((a, b) => {
@@ -128,7 +128,7 @@ function pickLatestHealthRecord(records: MedicalRecord[]): MedicalRecord | null 
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const { isDark } = useTheme();
-  const { halfCardHeight, topicsCardHeight, cardRowGap, halfCardGap, fabBottom } = useHomePanelLayout();
+  const { halfCardHeight, journalCardHeight, cardRowGap, halfCardGap, fabBottom } = useHomePanelLayout();
   const router = useRouter();
   const { user, isLoading: authLoading, syncError, retryBackendSync, isSyncing, signOut } = useAuth();
   const { activePetId, setActivePetId } = useActivePet();
@@ -170,7 +170,7 @@ export default function HomeScreen() {
   const resolvedRecordsQuery = useRecordsQuery(resolvedPetId, 'resolved');
 
   const latestVaccine = vaccinesQuery.data?.[0] ?? null;
-  const { nextReminder, upcomingCount, latestRecord, remindersAllDone, topicsAllDone } =
+  const { nextReminder, upcomingCount, latestRecord, remindersAllDone, journalAllDone } =
     useMemo(() => {
     const today = todayQuery.data ?? [];
     const upcoming = upcomingQuery.data ?? [];
@@ -200,7 +200,7 @@ export default function HomeScreen() {
           }
         : null,
       remindersAllDone: !next && hasAnyReminders,
-      topicsAllDone: !record && hasAnyRecords,
+      journalAllDone: !record && hasAnyRecords,
     };
   }, [
     todayQuery.data,
@@ -382,12 +382,12 @@ export default function HomeScreen() {
                   />
                 </View>
 
-                <View style={[styles.healthWrap, { height: topicsCardHeight }]}>
+                <View style={[styles.healthWrap, { height: journalCardHeight }]}>
                   <HealthCard
                     latestRecord={latestRecord}
-                    allDoneToday={topicsAllDone}
+                    allDoneToday={journalAllDone}
                     loading={loading}
-                    onPress={() => router.push('/topics' as never)}
+                    onPress={() => router.push('/journal' as never)}
                   />
                 </View>
               </View>
@@ -420,7 +420,7 @@ export default function HomeScreen() {
             open={fabOpen}
             onOpenChange={setFabOpen}
             onVaccinePress={() => pushDirect('/vaccines/add')}
-            onHealthPress={() => pushDirect('/topics/add')}
+            onHealthPress={() => pushDirect('/journal/add')}
             onReminderPress={() => {
               void (async () => {
                 if (!(await guardAddReminder(router, pets))) return;

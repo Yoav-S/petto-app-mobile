@@ -91,7 +91,7 @@ export interface Reminder {
   series_id?: string | null;
 }
 
-export interface MedicalRecord {
+export interface Journal {
   id: string;
   pet_id: string;
   title: string;
@@ -107,9 +107,9 @@ export interface MedicalRecord {
   linked_reminder_time?: string | null;
 }
 
-export interface HealthNote {
+export interface JournalNote {
   id: string;
-  medical_record_id: string;
+  journal_id: string;
   text: string;
   photo_url?: string | null;
   linked_reminder_id?: string | null;
@@ -118,6 +118,6 @@ export interface HealthNote {
   created_at: string;
 }
 
-export interface MedicalRecordDetail extends MedicalRecord {
-  notes: HealthNote[];
+export interface JournalDetail extends Journal {
+  notes: JournalNote[];
 }

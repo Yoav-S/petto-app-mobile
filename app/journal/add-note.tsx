@@ -61,7 +61,7 @@ export default function AddNoteScreen() {
 
   useEffect(() => {
     if (!recordId) {
-      router.replace('/topics/add' as never);
+      router.replace('/journal/add' as never);
       return;
     }
     if (!activePetId) {
@@ -142,7 +142,7 @@ export default function AddNoteScreen() {
     }
   };
 
-  const header = <ScreenHeader title={t('topics.add_note')} fit="wrap" />;
+  const header = <ScreenHeader title={t('journal.add_note')} fit="wrap" />;
 
   if (!recordId) {
     return (
@@ -195,7 +195,7 @@ export default function AddNoteScreen() {
                     setPhotoSheetVisible(false);
                     setReminderSheetVisible(true);
                   }}
-                  placeholder={t('topics.note_body_placeholder')}
+                  placeholder={t('journal.note_body_placeholder')}
                   cardWidth={contentWidth}
                 />
               </HealthFormScreen>

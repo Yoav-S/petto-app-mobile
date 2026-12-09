@@ -359,12 +359,12 @@ export default function EditNoteScreen() {
     textDirtyRef.current = false;
     setTextDirty(false);
     toast.showUndo({
-      message: t('topics.deleted'),
+      message: t('journal.deleted'),
       onUndo: () => {},
       onCommit: async () => {
         try {
           await deleteNote(activePetId, recordId, noteId);
-          router.replace('/topics' as never);
+          router.replace('/journal' as never);
         } catch (err) {
           toast.showError(getErrorMessage(err));
         }
@@ -372,7 +372,7 @@ export default function EditNoteScreen() {
     });
   };
 
-  const header = <ScreenHeader title={t('topics.edit_note')} fit="wrap" />;
+  const header = <ScreenHeader title={t('journal.edit_note')} fit="wrap" />;
 
   if (loading) {
     return (
@@ -392,8 +392,8 @@ export default function EditNoteScreen() {
         {({ paddingTop }) => (
           <View style={[styles.centered, { paddingTop }]}>
             <EmptyState
-              title={t('topics.not_found_title')}
-              subtitle={t('topics.not_found_subtitle')}
+              title={t('journal.not_found_title')}
+              subtitle={t('journal.not_found_subtitle')}
               actionTitle={t('reminders.back')}
               onAction={() => router.back()}
             />
@@ -420,7 +420,7 @@ export default function EditNoteScreen() {
               paddingHorizontal: PAGE_HORIZONTAL_PADDING,
             }}
             footer={{
-              label: t('topics.delete_note'),
+              label: t('journal.delete_note'),
               tone: 'destructive-text',
               onPress: () => {
                 setReminderSheetVisible(false);
@@ -447,7 +447,7 @@ export default function EditNoteScreen() {
                 setPhotoSheetVisible(false);
                 setReminderSheetVisible(true);
               }}
-              placeholder={t('topics.note_body_placeholder')}
+              placeholder={t('journal.note_body_placeholder')}
             />
           </HealthFormScreen>
 
@@ -496,8 +496,8 @@ export default function EditNoteScreen() {
 
           <ConfirmModal
             visible={deleteVisible}
-            title={t('topics.delete_note_confirm_title')}
-            message={t('topics.delete_note_confirm_body')}
+            title={t('journal.delete_note_confirm_title')}
+            message={t('journal.delete_note_confirm_body')}
             confirmText={t('common.delete')}
             onConfirm={handleDelete}
             onCancel={() => setDeleteVisible(false)}

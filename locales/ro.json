@@ -66,12 +66,12 @@
       "allDone": "Totul e gata pentru azi"
     },
     "healthCard": {
-      "title": "Subiecte",
-      "empty": "Încă nu ai subiecte"
+      "title": "Jurnal",
+      "empty": "Încă nu ai înregistrări"
     },
-    "topicsCard": {
-      "title": "Subiecte",
-      "empty": "Încă nu ai subiecte",
+    "journalCard": {
+      "title": "Jurnal",
+      "empty": "Încă nu ai înregistrări",
       "allDone": "Gata pentru astăzi"
     }
   },
@@ -150,9 +150,9 @@
   "fab": {
     "add": "Adaugă",
     "vaccines": "Vaccinuri",
-    "health": "Subiecte",
+    "health": "Jurnal",
     "reminders": "Mementouri",
-    "topics": "Subiecte"
+    "journal": "Jurnal"
   },
   "status": {
     "due_soon": "În curând",
@@ -219,7 +219,7 @@
       "change_photo": "Schimbă fotografia",
       "remove_pet": "Șterge animalul",
       "remove_confirm_title": "Elimini animalul?",
-      "remove_confirm_body": "Aceasta șterge definitiv acest animal și toate vaccinurile, memento-urile și subiectele.",
+      "remove_confirm_body": "Aceasta șterge definitiv acest animal și toate vaccinurile, memento-urile și înregistrările din jurnal.",
       "last_pet_title": "Nu poți elimina singurul tău animal",
       "last_pet_body": "Ai nevoie de cel puțin un animal. Adaugă mai întâi alt animal, apoi îl poți elimina pe acesta."
     }
@@ -260,10 +260,10 @@
     "delete_account_confirm_title": "Ștergi contul?",
     "delete_account_confirm_body": "Contul tău, profilurile animalelor și datele vor fi\nșterse definitiv.\n\nAceasta nu anulează abonamentul Premium. Anulează-l din abonamentele App Store sau Google Play.",
     "notif_all": "Toate notificările",
-    "notif_all_subtitle": "Include mementouri, actualizări despre vaccinuri, alerte de sănătate și noutăți prin e-mail.",
+    "notif_all_subtitle": "Include mementouri, actualizări despre vaccinuri, alerte din jurnal și noutăți prin e-mail.",
     "notif_reminders": "Mementouri",
     "notif_vaccine_updates": "Actualizări despre vaccinuri",
-    "notif_health_reminders": "Mementouri de sănătate",
+    "notif_health_reminders": "Mementouri din jurnal",
     "notif_email_updates": "Noutăți prin e-mail",
     "theme_light": "Luminoasă",
     "theme_dark": "Întunecată",
@@ -314,8 +314,7 @@
     "limit_pet_switch_body": "Planul gratuit include 1 profil de animal. Treci la Premium ca să folosești celelalte animale.",
     "limit_reminder_title": "Treci la Premium pentru mai multe memento-uri",
     "limit_reminder_body": "Planul gratuit include până la 50 memento-uri active. Șterge unul ca să adaugi altul, sau treci la Premium pentru memento-uri nelimitate.",
-    "upgrade": "Upgrade",
-    "notif_topic_reminders": "Mementouri de sănătate"
+    "upgrade": "Upgrade"
   },
   "legal": {
     "privacy_intro": "Petto („noi”, „nostru” sau „nouă”) îți respectă confidențialitatea și se angajează să îți protejeze informațiile personale. Această Politică de confidențialitate explică modul în care colectăm, utilizăm și protejăm informațiile atunci când folosești aplicația mobilă Petto.",
@@ -391,9 +390,9 @@
     "photo_sheet_title": "Adaugă poză",
     "vet_clinic": "Medic veterinar / Clinică",
     "vet_clinic_placeholder": "Numele medicului sau al clinicii",
-    "delete": "Șterge înregistrarea",
+    "delete": "Șterge vaccinul",
     "deleted": "Vaccin șters",
-    "delete_confirm_title": "Ștergi înregistrarea?",
+    "delete_confirm_title": "Ștergi vaccinul?",
     "delete_confirm_body": "Această acțiune nu poate fi anulată.",
     "not_found_title": "Vaccinul nu a fost găsit",
     "not_found_subtitle": "Acest vaccin ar putea fi șters",
@@ -634,23 +633,20 @@
     "month_nov_short": "nov.",
     "month_dec_short": "dec."
   },
-  "topics": {
-    "title": "Subiecte",
+  "journal": {
+    "title": "Jurnal",
     "tab_active": "Active",
     "tab_resolved": "Rezolvate",
-    "add_health": "Adaugă un subiect",
+    "add_health": "Adaugă o înregistrare",
     "add_note": "Adaugă o notiță",
-    "pick_record_title": "Alege subiectul",
-    "pick_record_empty_title": "Niciun subiect încă",
-    "pick_record_empty_subtitle": "Adaugă mai întâi un subiect, apoi poți atașa note",
+    "pick_record_title": "Alege înregistrarea",
+    "pick_record_empty_title": "Nicio înregistrare încă",
+    "pick_record_empty_subtitle": "Adaugă mai întâi o înregistrare, apoi poți atașa note",
     "edit_note": "Editează notița",
-    "edit_topic": "Editează subiectul",
-    "topic_actions": "Opțiuni pentru subiect",
-    "remove_topic": "Șterge subiectul",
-    "add_first": "Adaugă primul subiect",
-    "add_first_note": "Adaugă primul subiect",
-    "health_name_placeholder": "Subiect",
-    "health_name_label": "Subiect",
+    "add_first": "Adaugă prima înregistrare",
+    "add_first_note": "Adaugă prima notă",
+    "health_name_placeholder": "Numele înregistrării",
+    "health_name_label": "Numele înregistrării",
     "field_description": "Descriere",
     "description_placeholder": "Adaugă o notiță",
     "note_body_placeholder": "Ce s-a schimbat?",
@@ -658,32 +654,31 @@
     "created_prefix": "Creat la",
     "resolved_prefix": "Rezolvat la",
     "deleted": "Notița a fost ștearsă",
-    "record_deleted": "Subiectul a fost șters",
-    "delete_record_confirm_title": "Ștergi subiectul?",
-    "delete_record_confirm_body": "Subiectul și toate notițele asociate vor fi șterse.",
+    "record_deleted": "Înregistrarea a fost ștearsă",
+    "delete_record_confirm_title": "Ștergi înregistrarea?",
+    "delete_record_confirm_body": "Înregistrarea și toate notițele asociate vor fi șterse.",
     "no_notes_preview": "Nicio notă încă",
     "read_more": "Citește mai mult",
     "no_notes_yet": "Nicio notă încă. Adaugă prima notă.",
-    "no_notes_resolved": "Nicio notă pentru acest subiect rezolvat. Redeschide-l pentru a adăuga note.",
-    "empty_active_title": "Încă nu ai subiecte",
+    "no_notes_resolved": "Nicio notă pentru această înregistrare rezolvată. Redeschide-o pentru a adăuga note.",
+    "empty_active_title": "Încă nu ai înregistrări",
     "empty_active_subtitle": "Ține evidența simptomelor, schimbărilor sau vizitelor.",
-    "empty_all_title": "Încă nu ai subiecte",
+    "empty_all_title": "Încă nu ai înregistrări",
     "empty_all_subtitle": "Ține evidența simptomelor, schimbărilor sau vizitelor.",
     "empty_active_only_title": "Gata pentru astăzi",
     "empty_active_only_subtitle": "Bucură-te de zi ✨",
-    "empty_resolved_title": "Niciun subiect rezolvat",
-    "empty_resolved_subtitle": "Subiectele finalizate vor apărea aici",
-    "empty_resolved_with_active_title": "Niciun subiect rezolvat încă",
-    "empty_resolved_with_active_subtitle": "Subiectele finalizate vor apărea aici",
-    "not_found_title": "Subiect negăsit",
-    "not_found_subtitle": "Acest subiect poate fi fost șters",
+    "empty_resolved_title": "Nicio înregistrare rezolvată",
+    "empty_resolved_subtitle": "Înregistrările finalizate vor apărea aici",
+    "empty_resolved_with_active_title": "Nicio înregistrare rezolvată încă",
+    "empty_resolved_with_active_subtitle": "Înregistrările finalizate vor apărea aici",
+    "not_found_title": "Înregistrarea nu a fost găsită",
+    "not_found_subtitle": "Această înregistrare poate fi fost ștearsă",
     "mark_resolved": "Marchează ca rezolvat",
-    "reopen_topic": "Redeschide subiectul",
     "resolved_banner": "Rezolvat",
-    "resolve_confirm_title": "Marchezi subiectul ca rezolvat?",
-    "resolve_confirm_body": "Nu vei putea adăuga notițe noi până când nu redeschizi acest subiect.",
+    "resolve_confirm_title": "Marchezi înregistrarea ca rezolvată?",
+    "resolve_confirm_body": "Nu vei putea adăuga notițe noi până când nu redeschizi această înregistrare.",
     "resolve_confirm_button": "Confirmă",
-    "resolved_toast": "Subiectul a fost marcat ca finalizat",
+    "resolved_toast": "Înregistrarea a fost marcată ca finalizată",
     "condition_title": "Afecțiune",
     "condition_title_placeholder": "ex. Alergie cutanată",
     "note_placeholder": "Ce s-a schimbat?",
@@ -700,6 +695,10 @@
     "reminder_chip_evening": "Seara",
     "delete_note": "Șterge notița",
     "delete_note_confirm_title": "Ștergi notița?",
-    "delete_note_confirm_body": "Notița va fi ștearsă."
+    "delete_note_confirm_body": "Notița va fi ștearsă.",
+    "edit_entry": "Editează înregistrarea",
+    "entry_actions": "Opțiuni pentru înregistrare",
+    "remove_entry": "Șterge înregistrarea",
+    "reopen_entry": "Redeschide înregistrarea"
   }
 }

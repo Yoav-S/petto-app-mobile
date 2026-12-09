@@ -108,8 +108,8 @@ export const DESIGN_HOME_HEALTH_CARD_HEIGHT = 118;
 export const DESIGN_HOME_CARD_ROW_GAP = 6;
 /** Gap between the Vaccines and Reminders cards. */
 export const DESIGN_HOME_HALF_GAP = 7;
-/** Figma: topics bottom covers 25% of the 56px FAB (14px). */
-export const DESIGN_FAB_TOPICS_OVERLAP = 14;
+/** Figma: journal card bottom covers 25% of the 56px FAB (14px). */
+export const DESIGN_FAB_JOURNAL_OVERLAP = 14;
 
 /** Gap below safe-area inset when inset is taller than the Figma status band. */
 export const HEADER_BELOW_SAFE_AREA = 12;

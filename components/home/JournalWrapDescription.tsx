@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-na
 import { textStart } from '@/utils/rtl';
 import { useLocale } from '@/context/LocaleContext';
 
-interface TopicsWrapDescriptionProps {
+interface JournalWrapDescriptionProps {
   text: string;
   secondLineInset: number;
   fabTop: number;
@@ -90,12 +90,12 @@ function dropOneWord(display: string): string {
  * Two description lines. Line 1 is full width (+ one word under the FAB).
  * Line 2 is shorter so it clears the FAB.
  */
-export default function TopicsWrapDescription({
+export default function JournalWrapDescription({
   text,
   secondLineInset,
   fabTop: _fabTop,
   style,
-}: TopicsWrapDescriptionProps) {
+}: JournalWrapDescriptionProps) {
   useLocale();
   const boxRef = useRef<View>(null);
   const [width, setWidth] = useState(0);

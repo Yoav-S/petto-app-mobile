@@ -1,6 +1,6 @@
 import React from 'react';
 import SpeedDialFab, { type SpeedDialItem } from '@/components/ui/SpeedDialFab';
-import { HOME_CATEGORY_ICONS, TOPICS_FAB_ICON } from '@/components/home/categoryIcons';
+import { HOME_CATEGORY_ICONS, JOURNAL_FAB_ICON } from '@/components/home/categoryIcons';
 import { t } from '@/i18n';
 
 interface FABMenuProps {
@@ -24,8 +24,8 @@ export default function FABMenu({
   const items: SpeedDialItem[] = [
     {
       key: 'health',
-      label: t('fab.topics'),
-      icon: TOPICS_FAB_ICON,
+      label: t('fab.journal'),
+      icon: JOURNAL_FAB_ICON,
       onPress: onHealthPress,
     },
     {

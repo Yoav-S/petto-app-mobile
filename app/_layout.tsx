@@ -210,9 +210,9 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
         <Stack.Screen name="reminders/add" options={CREATE_SCREEN_OPTIONS} />
         <Stack.Screen name="pets/add" options={CREATE_SCREEN_OPTIONS} />
-        <Stack.Screen name="topics/add-note" options={CREATE_SCREEN_OPTIONS} />
+        <Stack.Screen name="journal/add-note" options={CREATE_SCREEN_OPTIONS} />
         <Stack.Screen
-          name="topics/add"
+          name="journal/add"
           options={({ route }) =>
             (route.params as { id?: string } | undefined)?.id
               ? { animation: stackAnimation }

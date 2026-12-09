@@ -16,7 +16,7 @@ import { LIST_CONTENT_TOP_NUDGE, LIST_TABS_LIST_GAP, PAGE_HORIZONTAL_PADDING, LI
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useHomePanelLayout } from '@/hooks/useHomePanelLayout';
-import { TOPICS_FAB_ICON } from '@/components/home/categoryIcons';
+import { JOURNAL_FAB_ICON } from '@/components/home/categoryIcons';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import EmptyState from '@/components/ui/EmptyState';
@@ -32,7 +32,7 @@ import { t } from '@/i18n';
 import { useActivePet } from '@/store/petStore';
 import { deleteRecord, listRecords } from '@/services/health';
 import { getErrorMessage } from '@/services/errors';
-import type { MedicalRecord } from '@/types/api';
+import type { Journal } from '@/types/api';
 import { useCursorPagination } from '@/hooks/useCursorPagination';
 import { invalidateRecords } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
@@ -69,7 +69,7 @@ export default function HealthScreen() {
     [activePetId],
   );
 
-  const activePagination = useCursorPagination<MedicalRecord>({
+  const activePagination = useCursorPagination<Journal>({
     fetchPage: fetchActivePage,
     enabled: Boolean(activePetId),
     resetKey: activePetId,
@@ -77,7 +77,7 @@ export default function HealthScreen() {
   });
 
   // Both tabs stay mounted and cached so switching never refetches from scratch.
-  const resolvedPagination = useCursorPagination<MedicalRecord>({
+  const resolvedPagination = useCursorPagination<Journal>({
     fetchPage: fetchResolvedPage,
     enabled: Boolean(activePetId),
     resetKey: activePetId,
@@ -119,7 +119,7 @@ export default function HealthScreen() {
 
   React.useEffect(() => {
     if (deletedNote) {
-      toast.show({ message: t('topics.deleted'), aboveFab: true });
+      toast.show({ message: t('journal.deleted'), aboveFab: true });
     }
   }, [deletedNote, toast]);
 
@@ -143,7 +143,7 @@ export default function HealthScreen() {
   }, [loadingMore, refetchAll]);
 
   const setTabItems = useCallback(
-    (tab: TabName, updater: (prev: MedicalRecord[]) => MedicalRecord[]) => {
+    (tab: TabName, updater: (prev: Journal[]) => Journal[]) => {
       if (tab === 'Active') {
         activePagination.setItems(updater);
       } else {
@@ -157,7 +157,7 @@ export default function HealthScreen() {
     if (!activePetId) return;
     setSwipeOpenId(null);
 
-    let removed: MedicalRecord | null = null;
+    let removed: Journal | null = null;
     let fromTab: TabName = 'Active';
     let fromIndex = -1;
 
@@ -180,7 +180,7 @@ export default function HealthScreen() {
     setTabItems(fromTab, (prev) => prev.filter((r) => r.id !== id));
 
     toast.showUndo({
-      message: t('topics.record_deleted'),
+      message: t('journal.record_deleted'),
       aboveFab: true,
       onUndo: () => {
         setTabItems(restoreTab, (prev) => {
@@ -214,11 +214,11 @@ export default function HealthScreen() {
     if (!hasAnyRecords) {
       return (
         <EmptyState
-          title={t('topics.empty_all_title')}
-          subtitle={t('topics.empty_all_subtitle')}
+          title={t('journal.empty_all_title')}
+          subtitle={t('journal.empty_all_subtitle')}
           actionTitle={t('common.add')}
           actionCompact
-          onAction={() => router.push('/topics/add' as never)}
+          onAction={() => router.push('/journal/add' as never)}
         />
       );
     }
@@ -226,8 +226,8 @@ export default function HealthScreen() {
     if (activeTab === 'Active') {
       return (
         <EmptyState
-          title={t('topics.empty_active_only_title')}
-          subtitle={t('topics.empty_active_only_subtitle')}
+          title={t('journal.empty_active_only_title')}
+          subtitle={t('journal.empty_active_only_subtitle')}
         />
       );
     }
@@ -235,16 +235,16 @@ export default function HealthScreen() {
     if (tabPresence.active) {
       return (
         <EmptyState
-          title={t('topics.empty_resolved_with_active_title')}
-          subtitle={t('topics.empty_resolved_with_active_subtitle')}
+          title={t('journal.empty_resolved_with_active_title')}
+          subtitle={t('journal.empty_resolved_with_active_subtitle')}
         />
       );
     }
 
     return (
       <EmptyState
-        title={t('topics.empty_resolved_title')}
-        subtitle={t('topics.empty_resolved_subtitle')}
+        title={t('journal.empty_resolved_title')}
+        subtitle={t('journal.empty_resolved_subtitle')}
       />
     );
   };
@@ -252,19 +252,19 @@ export default function HealthScreen() {
   return (
     <>
       <ListScrollLayout
-        fadeKey={`topics:${activeTab}`}
+        fadeKey={`journal:${activeTab}`}
         contentGap={-LIST_CONTENT_TOP_NUDGE}
         topFade={false}
         bottomFade={false}
         contentBottomPadding={Math.max(0, fabTopInset - HEALTH_LIST_ITEM_GAP + 16)}
         chrome={
           <>
-            <ScreenHeader title={t('topics.title')} fit="wrap" />
+            <ScreenHeader title={t('journal.title')} fit="wrap" />
             <SegmentedControl
               tabs={[...TABS]}
               activeTab={activeTab}
               onTabChange={(tab) => setActiveTab(tab as TabName)}
-              getLabel={(tab) => t(`topics.tab_${tab.toLowerCase()}`)}
+              getLabel={(tab) => t(`journal.tab_${tab.toLowerCase()}`)}
               style={styles.tabs}
             />
           </>
@@ -345,7 +345,7 @@ export default function HealthScreen() {
                         onPress={() => {
                           setSwipeOpenId(null);
                           router.push({
-                            pathname: '/topics/[id]',
+                            pathname: '/journal/[id]',
                             params: { id: item.id, title: item.title },
                           } as never);
                         }}
@@ -354,7 +354,7 @@ export default function HealthScreen() {
                             ? () => {
                                 setSwipeOpenId(null);
                                 router.push({
-                                  pathname: '/topics/edit-note',
+                                  pathname: '/journal/edit-note',
                                   params: {
                                     recordId: item.id,
                                     noteId: item.latest_note_id!,
@@ -401,12 +401,12 @@ export default function HealthScreen() {
           items={[
             {
               key: 'add-health',
-              label: t('topics.add_health'),
-              icon: TOPICS_FAB_ICON,
-              onPress: () => router.push('/topics/add' as never),
+              label: t('journal.add_health'),
+              icon: JOURNAL_FAB_ICON,
+              onPress: () => router.push('/journal/add' as never),
             },
           ]}
-          accessibilityLabel={t('topics.add_health')}
+          accessibilityLabel={t('journal.add_health')}
           bottom={fabBottom}
         />
       ) : null}

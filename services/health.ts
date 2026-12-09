@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from '@/services/api';
 import { getReminder } from '@/services/reminders';
-import type { MedicalRecord, MedicalRecordDetail, HealthNote } from '@/types/api';
+import type { Journal, JournalDetail, JournalNote } from '@/types/api';
 import { invalidateRecords, invalidateReminders } from '@/services/queryClient';
 import {
   buildCursorQuery,
@@ -24,9 +24,9 @@ export function listRecords(
   petId: string,
   status: RecordStatus,
   params?: CursorListParams,
-): Promise<MedicalRecord[]> {
-  return apiGet<MedicalRecord[]>(
-    `/pets/${petId}/medical-records${buildCursorQueryWithBase({ status }, params)}`,
+): Promise<Journal[]> {
+  return apiGet<Journal[]>(
+    `/pets/${petId}/journals${buildCursorQueryWithBase({ status }, params)}`,
   );
 }
 
@@ -34,14 +34,14 @@ export function getRecord(
   petId: string,
   id: string,
   params?: { notes_limit?: number },
-): Promise<MedicalRecordDetail> {
+): Promise<JournalDetail> {
   const search = new URLSearchParams();
   if (params?.notes_limit != null) {
     search.set('notes_limit', String(params.notes_limit));
   }
   const qs = search.toString();
-  return apiGet<MedicalRecordDetail>(
-    `/pets/${petId}/medical-records/${id}${qs ? `?${qs}` : ''}`,
+  return apiGet<JournalDetail>(
+    `/pets/${petId}/journals/${id}${qs ? `?${qs}` : ''}`,
   );
 }
 
@@ -49,17 +49,17 @@ export function listRecordNotes(
   petId: string,
   recordId: string,
   params?: CursorListParams,
-): Promise<HealthNote[]> {
-  return apiGet<HealthNote[]>(
-    `/pets/${petId}/medical-records/${recordId}/notes${buildCursorQuery(params)}`,
+): Promise<JournalNote[]> {
+  return apiGet<JournalNote[]>(
+    `/pets/${petId}/journals/${recordId}/notes${buildCursorQuery(params)}`,
   );
 }
 
 export async function createRecord(
   petId: string,
   input: { title: string; description?: string | null },
-): Promise<MedicalRecord> {
-  const row = await apiPost<MedicalRecord>(`/pets/${petId}/medical-records`, input);
+): Promise<Journal> {
+  const row = await apiPost<Journal>(`/pets/${petId}/journals`, input);
   invalidateRecords(petId);
   return row;
 }
@@ -68,22 +68,22 @@ export async function updateRecord(
   petId: string,
   id: string,
   input: { title?: string; description?: string | null },
-): Promise<MedicalRecord> {
-  const row = await apiPatch<MedicalRecord>(`/pets/${petId}/medical-records/${id}`, input);
+): Promise<Journal> {
+  const row = await apiPatch<Journal>(`/pets/${petId}/journals/${id}`, input);
   invalidateRecords(petId);
   return row;
 }
 
-export async function resolveRecord(petId: string, id: string): Promise<MedicalRecord> {
-  const row = await apiPatch<MedicalRecord>(`/pets/${petId}/medical-records/${id}/status`, {
+export async function resolveRecord(petId: string, id: string): Promise<Journal> {
+  const row = await apiPatch<Journal>(`/pets/${petId}/journals/${id}/status`, {
     status: 'resolved',
   });
   invalidateRecords(petId);
   return row;
 }
 
-export async function reopenRecord(petId: string, id: string): Promise<MedicalRecord> {
-  const row = await apiPatch<MedicalRecord>(`/pets/${petId}/medical-records/${id}/status`, {
+export async function reopenRecord(petId: string, id: string): Promise<Journal> {
+  const row = await apiPatch<Journal>(`/pets/${petId}/journals/${id}/status`, {
     status: 'active',
   });
   invalidateRecords(petId);
@@ -91,7 +91,7 @@ export async function reopenRecord(petId: string, id: string): Promise<MedicalRe
 }
 
 export async function deleteRecord(petId: string, id: string): Promise<void> {
-  await apiDelete(`/pets/${petId}/medical-records/${id}`);
+  await apiDelete(`/pets/${petId}/journals/${id}`);
   invalidateRecords(petId);
   invalidateReminders(petId);
 }
@@ -100,9 +100,9 @@ export async function addNote(
   petId: string,
   recordId: string,
   input: CreateNoteInput,
-): Promise<HealthNote> {
-  const note = await apiPost<HealthNote>(
-    `/pets/${petId}/medical-records/${recordId}/notes`,
+): Promise<JournalNote> {
+  const note = await apiPost<JournalNote>(
+    `/pets/${petId}/journals/${recordId}/notes`,
     input,
   );
   invalidateRecords(petId);
@@ -115,9 +115,9 @@ export async function updateNote(
   recordId: string,
   noteId: string,
   patch: UpdateNoteInput,
-): Promise<HealthNote> {
-  const note = await apiPut<HealthNote>(
-    `/pets/${petId}/medical-records/${recordId}/notes/${noteId}`,
+): Promise<JournalNote> {
+  const note = await apiPut<JournalNote>(
+    `/pets/${petId}/journals/${recordId}/notes/${noteId}`,
     patch,
   );
   invalidateRecords(petId);
@@ -126,7 +126,7 @@ export async function updateNote(
 }
 
 export async function deleteNote(petId: string, recordId: string, noteId: string): Promise<void> {
-  await apiDelete(`/pets/${petId}/medical-records/${recordId}/notes/${noteId}`);
+  await apiDelete(`/pets/${petId}/journals/${recordId}/notes/${noteId}`);
   invalidateRecords(petId);
   invalidateReminders(petId);
 }
@@ -134,8 +134,8 @@ export async function deleteNote(petId: string, recordId: string, noteId: string
 /** Resolve reminder display fields when the list API omits them (older server builds). */
 export async function enrichRecordWithLatestNoteReminder(
   petId: string,
-  record: MedicalRecord,
-): Promise<MedicalRecord> {
+  record: Journal,
+): Promise<Journal> {
   if (record.linked_reminder_date && record.linked_reminder_time) {
     return record;
   }
@@ -194,8 +194,8 @@ export async function enrichRecordWithLatestNoteReminder(
 
 export async function enrichRecordsWithLatestNoteReminders(
   petId: string,
-  records: MedicalRecord[],
-): Promise<MedicalRecord[]> {
+  records: Journal[],
+): Promise<Journal[]> {
   return Promise.all(
     records.map((record) =>
       record.linked_reminder_date && record.linked_reminder_time

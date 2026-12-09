@@ -122,7 +122,7 @@ export default function AddHealthScreen() {
     }
   };
 
-  const screenTitle = isEditing ? t('topics.edit_topic') : t('topics.add_health');
+  const screenTitle = isEditing ? t('journal.edit_entry') : t('journal.add_health');
 
   const header = <VaccineScreenHeader title={screenTitle} icon="close" fit="wrap" />;
 
@@ -144,8 +144,8 @@ export default function AddHealthScreen() {
         {({ paddingTop }) => (
           <View style={[styles.centered, { paddingTop }]}>
             <EmptyState
-              title={t('topics.not_found_title')}
-              subtitle={t('topics.not_found_subtitle')}
+              title={t('journal.not_found_title')}
+              subtitle={t('journal.not_found_subtitle')}
               actionTitle={t('reminders.back')}
               onAction={() => router.back()}
             />
@@ -179,14 +179,14 @@ export default function AddHealthScreen() {
           <HealthRecordFormFields
             name={name}
             onNameChange={setName}
-            namePlaceholder={t('topics.health_name_placeholder')}
+            namePlaceholder={t('journal.health_name_placeholder')}
             nameFocused={nameFocused}
             onNameFocus={() => setNameFocused(true)}
             onNameBlur={() => setNameFocused(false)}
             description={description}
             onDescriptionChange={setDescription}
-            descriptionLabel={t('topics.field_description')}
-            descriptionPlaceholder={t('topics.description_placeholder')}
+            descriptionLabel={t('journal.field_description')}
+            descriptionPlaceholder={t('journal.description_placeholder')}
             descriptionFocused={descriptionFocused}
             onDescriptionFocus={() => setDescriptionFocused(true)}
             onDescriptionBlur={() => setDescriptionFocused(false)}

@@ -32,7 +32,7 @@ import {
 const CARD_SIDE = 20;
 const CARD_GAP = 16;
 /**
- * Handle + title, then the same list insets as reminders/topics:
+ * Handle + title, then the same list insets as reminders/journal:
  * 12pt solid dock below the title (rows tuck under here), then 16pt before
  * the first card so that gap is visible instead of sitting under the header.
  */

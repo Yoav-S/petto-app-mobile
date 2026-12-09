@@ -24,7 +24,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import ListLoadMoreFooter from '@/components/ui/ListLoadMoreFooter';
 import ListFetchBlocker from '@/components/ui/ListFetchBlocker';
-import TopicActionsSheet from '@/components/topics/TopicActionsSheet';
+import JournalActionsSheet from '@/components/journal/JournalActionsSheet';
 import { LIST_PAGE_SIZE } from '@/constants/pagination';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { LIST_CARD_LAST_SHADOW, LIST_TABS_SCROLL_CLEARANCE, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
@@ -59,7 +59,7 @@ import {
   formatNoteSectionDateLabel,
   getNoteLocalDateKey,
 } from '@/utils/calendar';
-import type { MedicalRecordDetail, HealthNote } from '@/types/api';
+import type { JournalDetail, JournalNote } from '@/types/api';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 
 const DESIGN_FOOTER_PAD_TOP = 12;
@@ -82,7 +82,7 @@ const NOTE_CARD = {
 
 type NoteListItem =
   | { type: 'header'; key: string; label: string; isFirst: boolean }
-  | { type: 'note'; note: HealthNote };
+  | { type: 'note'; note: JournalNote };
 
 export default function HealthDetailsScreen() {
   const colors = useColors();
@@ -115,12 +115,12 @@ export default function HealthDetailsScreen() {
     [contentWidth, insets.bottom],
   );
 
-  const [record, setRecord] = useState<MedicalRecordDetail | null>(null);
-  const [notes, setNotes] = useState<HealthNote[]>([]);
+  const [record, setRecord] = useState<JournalDetail | null>(null);
+  const [notes, setNotes] = useState<JournalNote[]>([]);
   const [notesHasMore, setNotesHasMore] = useState(false);
   const [notesLoadingMore, setNotesLoadingMore] = useState(false);
   const notesCursorRef = useRef<string | null>(null);
-  const notesRef = useRef<HealthNote[]>([]);
+  const notesRef = useRef<JournalNote[]>([]);
   const notesLoadingMoreRef = useRef(false);
   const notesGenRef = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -131,10 +131,10 @@ export default function HealthDetailsScreen() {
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [reopening, setReopening] = useState(false);
-  const recordRef = useRef<MedicalRecordDetail | null>(null);
+  const recordRef = useRef<JournalDetail | null>(null);
   recordRef.current = record;
 
-  const applyNotesPage = useCallback((page: HealthNote[], append: boolean) => {
+  const applyNotesPage = useCallback((page: JournalNote[], append: boolean) => {
     const prev = append ? notesRef.current : [];
     const seen = new Set(prev.map((note) => note.id));
     const extra = append ? page.filter((note) => !seen.has(note.id)) : page;
@@ -149,20 +149,20 @@ export default function HealthDetailsScreen() {
     setNotesHasMore(page.length === LIST_PAGE_SIZE);
   }, []);
 
-  const patchNote = useCallback((noteId: string, patch: Partial<HealthNote>) => {
+  const patchNote = useCallback((noteId: string, patch: Partial<JournalNote>) => {
     const next = notesRef.current.map((note) => (note.id === noteId ? { ...note, ...patch } : note));
     notesRef.current = next;
     setNotes(next);
   }, []);
 
-  const [photoNote, setPhotoNote] = useState<HealthNote | null>(null);
-  const [reminderNote, setReminderNote] = useState<HealthNote | null>(null);
+  const [photoNote, setPhotoNote] = useState<JournalNote | null>(null);
+  const [reminderNote, setReminderNote] = useState<JournalNote | null>(null);
   const [reminderDraft, setReminderDraft] = useState<HealthReminderDraft | null>(null);
   const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
   const [noteSaving, setNoteSaving] = useState(false);
 
   const saveNotePhoto = useCallback(
-    async (note: HealthNote, uri: string | null, mime: string | null) => {
+    async (note: JournalNote, uri: string | null, mime: string | null) => {
       if (!activePetId || !recordId) return;
       setNoteSaving(true);
       try {
@@ -203,7 +203,7 @@ export default function HealthDetailsScreen() {
   );
 
   const openReminder = useCallback(
-    async (note: HealthNote) => {
+    async (note: JournalNote) => {
       setPhotoNote(null);
       let draft: HealthReminderDraft | null = note.linked_reminder_date
         ? {
@@ -318,7 +318,7 @@ export default function HealthDetailsScreen() {
       (async () => {
         if (!activePetId || !recordId) {
           if (gen === notesGenRef.current) {
-            setError(t('topics.not_found_subtitle'));
+            setError(t('journal.not_found_subtitle'));
             setLoading(false);
           }
           return;
@@ -360,7 +360,7 @@ export default function HealthDetailsScreen() {
       setRecord(detail);
       applyNotesPage(detail.notes ?? [], false);
       setResolveVisible(false);
-      toast.show({ message: t('topics.resolved_toast') });
+      toast.show({ message: t('journal.resolved_toast') });
     } catch (err) {
       toast.showError(getErrorMessage(err));
     } finally {
@@ -387,12 +387,12 @@ export default function HealthDetailsScreen() {
     if (!activePetId || !recordId) return;
     setDeleteVisible(false);
     toast.showUndo({
-      message: t('topics.record_deleted'),
+      message: t('journal.record_deleted'),
       onUndo: () => {},
       onCommit: async () => {
         try {
           await deleteRecord(activePetId, recordId);
-          router.replace('/topics' as never);
+          router.replace('/journal' as never);
         } catch (err) {
           toast.showError(getErrorMessage(err));
         }
@@ -403,7 +403,7 @@ export default function HealthDetailsScreen() {
   const openNote = useCallback(
     (noteId: string, open?: 'photo' | 'reminder' | 'focus') => {
       router.push({
-        pathname: '/topics/edit-note',
+        pathname: '/journal/edit-note',
         params: {
           recordId: recordId!,
           noteId,
@@ -467,7 +467,7 @@ export default function HealthDetailsScreen() {
           ]}
           onPress={() => openNote(note.id)}
           accessibilityRole="button"
-          accessibilityLabel={t('topics.edit_note')}
+          accessibilityLabel={t('journal.edit_note')}
         >
           {note.photo_url && !failedPhotoIds[note.id] ? (
             <View style={styles.noteImageWrap}>
@@ -515,7 +515,7 @@ export default function HealthDetailsScreen() {
                 }}
                 hitSlop={8}
                 activeOpacity={0.7}
-                accessibilityLabel={t('topics.set_reminder')}
+                accessibilityLabel={t('journal.set_reminder')}
               >
                 <Ionicons name="notifications-outline" size={24} color={colors.secondaryText} />
               </TouchableOpacity>
@@ -528,12 +528,12 @@ export default function HealthDetailsScreen() {
   );
 
   const headerTitle =
-    (record?.title?.trim() || passedTitle || t('topics.title')).trim();
+    (record?.title?.trim() || passedTitle || t('journal.title')).trim();
 
   const menuButton = record ? (
     <HeaderIconButton
       onPress={() => setMenuVisible(true)}
-      accessibilityLabel={t('topics.topic_actions')}
+      accessibilityLabel={t('journal.entry_actions')}
     >
       <Ionicons name="ellipsis-horizontal" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
     </HeaderIconButton>
@@ -560,8 +560,8 @@ export default function HealthDetailsScreen() {
         {({ paddingTop }) => (
           <View style={[styles.centered, { paddingTop }]}>
             <EmptyState
-              title={t('topics.not_found_title')}
-              subtitle={error ?? t('topics.not_found_subtitle')}
+              title={t('journal.not_found_title')}
+              subtitle={error ?? t('journal.not_found_subtitle')}
               actionTitle={t('reminders.back')}
               onAction={() => router.back()}
             />
@@ -609,7 +609,7 @@ export default function HealthDetailsScreen() {
             ListEmptyComponent={
               !loading ? (
                 <Text style={styles.emptyNotes}>
-                  {isActive ? t('topics.no_notes_yet') : t('topics.no_notes_resolved')}
+                  {isActive ? t('journal.no_notes_yet') : t('journal.no_notes_resolved')}
                 </Text>
               ) : null
             }
@@ -644,10 +644,10 @@ export default function HealthDetailsScreen() {
             ]}
             activeOpacity={0.85}
             onPress={() =>
-              router.push({ pathname: '/topics/add-note', params: { recordId: record.id } } as never)
+              router.push({ pathname: '/journal/add-note', params: { recordId: record.id } } as never)
             }
           >
-            <Text style={styles.addText}>{t('topics.add_note')}</Text>
+            <Text style={styles.addText}>{t('journal.add_note')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -669,12 +669,12 @@ export default function HealthDetailsScreen() {
               { minHeight: footerLayout.resolvedTextHeight },
             ]}
           >
-            {t('topics.resolved_banner')}
+            {t('journal.resolved_banner')}
           </Text>
         </View>
       )}
 
-      <TopicActionsSheet
+      <JournalActionsSheet
         visible={menuVisible}
         isResolved={!isActive}
         onClose={() => setMenuVisible(false)}
@@ -682,17 +682,17 @@ export default function HealthDetailsScreen() {
         onReopen={() => {
           void handleReopen();
         }}
-        onEditTopic={() =>
-          router.push({ pathname: '/topics/add', params: { id: record.id } } as never)
+        onEditEntry={() =>
+          router.push({ pathname: '/journal/add', params: { id: record.id } } as never)
         }
-        onRemoveTopic={() => setDeleteVisible(true)}
+        onRemoveEntry={() => setDeleteVisible(true)}
       />
 
       <ConfirmModal
         visible={resolveVisible}
-        title={t('topics.resolve_confirm_title')}
-        message={t('topics.resolve_confirm_body')}
-        confirmText={t('topics.resolve_confirm_button')}
+        title={t('journal.resolve_confirm_title')}
+        message={t('journal.resolve_confirm_body')}
+        confirmText={t('journal.resolve_confirm_button')}
         cancelText={t('common.cancel')}
         variant="primary"
         onCancel={() => {
@@ -705,8 +705,8 @@ export default function HealthDetailsScreen() {
 
       <ConfirmModal
         visible={deleteVisible}
-        title={t('topics.delete_record_confirm_title')}
-        message={t('topics.delete_record_confirm_body')}
+        title={t('journal.delete_record_confirm_title')}
+        message={t('journal.delete_record_confirm_body')}
         confirmText={t('common.delete')}
         onConfirm={handleDeleteRecord}
         onCancel={() => setDeleteVisible(false)}

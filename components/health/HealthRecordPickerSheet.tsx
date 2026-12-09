@@ -13,14 +13,14 @@ import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
-import type { MedicalRecord } from '@/types/api';
+import type { Journal } from '@/types/api';
 import { chevronForwardIcon } from '@/utils/rtl';
 
 interface HealthRecordPickerSheetProps {
   visible: boolean;
-  records: MedicalRecord[];
+  records: Journal[];
   onClose: () => void;
-  onSelect: (record: MedicalRecord) => void;
+  onSelect: (record: Journal) => void;
 }
 
 /** Bottom sheet to pick which health record a new note belongs to. */
@@ -39,7 +39,7 @@ export default function HealthRecordPickerSheet({
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.header}>
             <View style={styles.headerSpacer} />
-            <Text style={styles.title}>{t('topics.pick_record_title')}</Text>
+            <Text style={styles.title}>{t('journal.pick_record_title')}</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
               <Ionicons name="close" size={24} color={colors.primaryText} />
             </HeaderIconButton>
@@ -47,8 +47,8 @@ export default function HealthRecordPickerSheet({
 
           {records.length === 0 ? (
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>{t('topics.pick_record_empty_title')}</Text>
-              <Text style={styles.emptySubtitle}>{t('topics.pick_record_empty_subtitle')}</Text>
+              <Text style={styles.emptyTitle}>{t('journal.pick_record_empty_title')}</Text>
+              <Text style={styles.emptySubtitle}>{t('journal.pick_record_empty_subtitle')}</Text>
             </View>
           ) : (
             <FlatList

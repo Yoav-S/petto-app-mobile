@@ -81,10 +81,10 @@ export default function HealthListItem({
   const hasSubtitle = Boolean(displaySubtitle);
 
   const metaPrefix =
-    metaKind === 'resolved' ? t('topics.resolved_prefix') : t('topics.created_prefix');
+    metaKind === 'resolved' ? t('journal.resolved_prefix') : t('journal.created_prefix');
   const metaLabel = formatHealthDateMeta(metaAt, {
     today: t('common.today'),
-    yesterday: t('topics.created_yesterday'),
+    yesterday: t('journal.created_yesterday'),
     prefix: metaPrefix,
     monthStyle: metaKind === 'resolved' ? 'short' : 'numeric',
   });

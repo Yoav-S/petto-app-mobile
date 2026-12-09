@@ -17,8 +17,8 @@ const CARD_STACK =
   DESIGN_HOME_HALF_CARD_HEIGHT + DESIGN_HOME_CARD_ROW_GAP + DESIGN_HOME_HEALTH_CARD_HEIGHT;
 /** Add button top inside the 450px sheet (375-wide frame, left 299). */
 const SHEET_FAB_TOP = 368;
-/** How far that top sits above the bottom of the 118px Topics card. */
-const FAB_TOPICS_OVERLAP = 32 + 28 + 16 + CARD_STACK - SHEET_FAB_TOP;
+/** How far that top sits above the bottom of the 118px journal card. */
+const FAB_JOURNAL_OVERLAP = 32 + 28 + 16 + CARD_STACK - SHEET_FAB_TOP;
 
 /**
  * Overview cards keep the 375×812 sizes and shrink together only when the
@@ -43,26 +43,26 @@ export function useHomePanelLayout() {
     const budget = Math.max(180, layoutHeight - coverHeight - PANEL_CHROME - bottom);
     const scale = Math.min(structuralScale, budget / CARD_STACK);
     const halfCardHeight = Math.round(DESIGN_HOME_HALF_CARD_HEIGHT * scale);
-    const topicsCardHeight = Math.round(DESIGN_HOME_HEALTH_CARD_HEIGHT * scale);
+    const journalCardHeight = Math.round(DESIGN_HOME_HEALTH_CARD_HEIGHT * scale);
     const fabSize = Math.round(ADD_FAB.size * structuralScale);
-    const topicsTop = coverHeight + PANEL_CHROME + halfCardHeight + DESIGN_HOME_CARD_ROW_GAP;
+    const journalTop = coverHeight + PANEL_CHROME + halfCardHeight + DESIGN_HOME_CARD_ROW_GAP;
     const overlap = Math.round(
-      FAB_TOPICS_OVERLAP * (topicsCardHeight / DESIGN_HOME_HEALTH_CARD_HEIGHT),
+      FAB_JOURNAL_OVERLAP * (journalCardHeight / DESIGN_HOME_HEALTH_CARD_HEIGHT),
     );
     const drop = 16;
     const floor = Math.max(0, bottom - drop);
     const fabTop = Math.min(
-      topicsTop + topicsCardHeight - overlap + drop,
+      journalTop + journalCardHeight - overlap + drop,
       layoutHeight - fabSize - floor,
     );
     const fabBottom = Math.max(floor, layoutHeight - fabTop - fabSize);
-    /** FAB overlap into the card (pad 16) — TopicsWrapDescription adds EXTRA_INSET on top. */
+    /** FAB overlap into the card (pad 16) — JournalWrapDescription adds EXTRA_INSET on top. */
     const secondLineInset = Math.max(0, fabSize - 16);
 
     return {
       cardsBottomInset: bottom,
       halfCardHeight,
-      topicsCardHeight,
+      journalCardHeight,
       cardRowGap: DESIGN_HOME_CARD_ROW_GAP,
       halfCardGap: DESIGN_HOME_HALF_GAP,
       fabBottom,

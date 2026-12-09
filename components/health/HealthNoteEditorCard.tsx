@@ -126,7 +126,7 @@ export default function HealthNoteEditorCard({
               onBlur={onNoteBlur}
               multiline={false}
               numberOfLines={1}
-              placeholder={placeholder ?? t('topics.note_placeholder')}
+              placeholder={placeholder ?? t('journal.note_placeholder')}
               placeholderTextColor={colors.secondaryText}
               textAlignVertical="center"
               submitBehavior="blurAndSubmit"
@@ -142,7 +142,7 @@ export default function HealthNoteEditorCard({
             onFocus={onNoteFocus}
             onBlur={onNoteBlur}
             multiline
-            placeholder={placeholder ?? t('topics.note_placeholder')}
+            placeholder={placeholder ?? t('journal.note_placeholder')}
             placeholderTextColor={colors.secondaryText}
             textAlignVertical="top"
             submitBehavior="blurAndSubmit"
@@ -155,7 +155,7 @@ export default function HealthNoteEditorCard({
             activeOpacity={0.8}
             onPress={onReminderPress}
           >
-            <Text style={styles.reminderLabel}>{t('topics.reminder_label')}</Text>
+            <Text style={styles.reminderLabel}>{t('journal.reminder_label')}</Text>
             <Text style={styles.reminderValue} numberOfLines={1}>
               {reminderValue}
             </Text>
@@ -175,7 +175,7 @@ export default function HealthNoteEditorCard({
             onPress={onReminderPress}
             hitSlop={8}
             activeOpacity={0.7}
-            accessibilityLabel={t('topics.add_reminder')}
+            accessibilityLabel={t('journal.add_reminder')}
           >
             <Ionicons name="notifications-outline" size={24} color={colors.secondaryText} />
           </TouchableOpacity>
