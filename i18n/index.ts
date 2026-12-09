@@ -19,7 +19,11 @@ const locales: Record<string, Translations> = {
   he: he as Translations,
 };
 
-const RTL_LOCALES = ['he', 'ar'];
+export const RTL_LOCALES = ['he', 'ar'] as const;
+
+export function localeIsRTL(locale: AppLocale): boolean {
+  return (RTL_LOCALES as readonly string[]).includes(locale);
+}
 
 function resolveInitialLocale(): AppLocale {
   const device = getLocales()[0]?.languageCode ?? 'en';
@@ -29,27 +33,40 @@ function resolveInitialLocale(): AppLocale {
 }
 
 // `currentLocale` / `isRTL` are live bindings — reassigned by `setActiveLocale`.
-// Because these are `let` exports, consumers importing them read the latest
-// value (the app re-renders via the LocaleProvider on change).
 export let currentLocale: AppLocale = resolveInitialLocale();
-export let isRTL = RTL_LOCALES.includes(currentLocale);
+export let isRTL = localeIsRTL(currentLocale);
 
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(isRTL);
+/** Bumps on every locale change so style hooks can rememoize without a reload. */
+export let localeEpoch = 0;
+
+const localeListeners = new Set<() => void>();
+
+export function subscribeLocale(listener: () => void): () => void {
+  localeListeners.add(listener);
+  return () => {
+    localeListeners.delete(listener);
+  };
+}
 
 /**
- * Switch the active language used by `t()`. The LocaleProvider persists the
- * choice and re-renders the tree so every `t()` call re-evaluates.
- * Note: flipping to/from an RTL language sets the native direction, but full
- * layout mirroring for existing native views only completes on the next app
- * launch (React Native limitation without a native reload).
+ * Layout direction is owned in JS (root View `direction` + locale `isRTL`).
+ * Keep native forceRTL off so LTR↔RTL can flip mid-session without a reload.
+ * Physical left/right stay physical so text helpers map start/end explicitly.
  */
+I18nManager.allowRTL(true);
+I18nManager.swapLeftAndRightInRTL(false);
+if (I18nManager.isRTL) {
+  I18nManager.forceRTL(false);
+}
+
+/** Switch the active language used by `t()`. Layout remirrors via React, no reload. */
 export function setActiveLocale(locale: AppLocale): void {
   if (!locales[locale]) return;
+  if (locale === currentLocale) return;
   currentLocale = locale;
-  isRTL = RTL_LOCALES.includes(locale);
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(isRTL);
+  isRTL = localeIsRTL(locale);
+  localeEpoch += 1;
+  localeListeners.forEach((listener) => listener());
 }
 
 function lookup(source: Translations | undefined, keys: string[]): unknown {
@@ -64,7 +81,6 @@ export function t(key: string, forLocale: AppLocale = currentLocale): string {
   const keys = key.split('.');
   const value = lookup(locales[forLocale], keys);
   if (value != null) return value as string;
-  // Fall back to English for any key missing in the active locale.
   const fallback = lookup(locales.en, keys);
   return (fallback as string) ?? key;
 }

@@ -169,7 +169,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    marginRight: Spacing.sm,
+    marginEnd: Spacing.sm,
     borderWidth: 1,
     borderColor: c.border,
   },
@@ -179,7 +179,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     color: c.primaryText,
   },
   icon: {
-    marginLeft: 4,
+    marginStart: 4,
   },
   grid: {
     width: '100%',

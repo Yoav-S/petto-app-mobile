@@ -266,7 +266,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     credit: {
       position: 'absolute',
-      left: 8,
+      start: 8,
       bottom: 6,
       fontFamily: 'Rubik-Regular',
       fontSize: 9,

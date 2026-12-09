@@ -13,7 +13,7 @@ import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { t, isRTL } from '@/i18n';
+import { t } from '@/i18n';
 
 export function useHealthNoteCardLayout() {
   return useMemo(() => ({
@@ -230,7 +230,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     alignSelf: 'stretch',
   },
   reminderRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
+    // Root View `direction` mirrors row; do not row-reverse again.
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexWrap: 'nowrap',

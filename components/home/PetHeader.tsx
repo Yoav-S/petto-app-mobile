@@ -2,7 +2,7 @@ import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles, useTheme } from '@/context/ThemeContext';
 import { t } from '@/i18n';
 import { formatPetAge } from '@/utils/localeFormat';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { Pencil } from 'lucide-react-native';
 import React, { useEffect, useId, useMemo, useRef } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { chevronBackIcon, readingRTL } from '@/utils/rtl';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useImageStatusBarStyle } from '@/hooks/useImageStatusBarStyle';
@@ -216,11 +217,11 @@ export default function PetHeader({
           onPress={onReturnHome}
           accessibilityLabel={t('profile.return_home')}
         >
-          <MaterialIcons
-            name="chevron-left"
+          <Ionicons
+            name={chevronBackIcon()}
             size={24}
             color={colors.primaryText}
-            style={styles.backIcon}
+            style={[styles.backIcon, readingRTL() ? styles.backIconRtl : null]}
           />
         </HeaderIconButton>
         <HeaderIconButton
@@ -295,13 +296,17 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     zIndex: 4,
   },
   backIcon: {
-    // Material chevron glyph is optically left-heavy inside its box.
-    marginLeft: -1,
+    // Ionicons chevron is optically heavy toward the tip; nudge toward start.
+    marginStart: -1,
     textAlign: 'center',
+  },
+  backIconRtl: {
+    marginStart: 0,
+    marginEnd: -1,
   },
   identity: {
     position: 'absolute',
-    left: PAGE_HORIZONTAL_PADDING,
+    start: PAGE_HORIZONTAL_PADDING,
     bottom: 20,
     gap: 6,
     zIndex: 3,

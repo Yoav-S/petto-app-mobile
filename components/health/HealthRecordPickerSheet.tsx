@@ -14,6 +14,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
 import type { MedicalRecord } from '@/types/api';
+import { chevronForwardIcon } from '@/utils/rtl';
 
 interface HealthRecordPickerSheetProps {
   visible: boolean;
@@ -72,7 +73,7 @@ export default function HealthRecordPickerSheet({
                       </Text>
                     ) : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.secondaryText} />
+                  <Ionicons name={chevronForwardIcon()} size={18} color={colors.secondaryText} />
                 </TouchableOpacity>
               )}
             />

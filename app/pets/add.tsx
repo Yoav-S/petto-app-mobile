@@ -259,7 +259,7 @@ export default function AddPetScreen() {
                   height: layout.photoInner,
                   borderRadius: layout.photoRadius,
                   marginTop: layout.photoInset,
-                  marginLeft: layout.photoInset,
+                  marginStart: layout.photoInset,
                 }}
                 contentFit="cover"
               />

@@ -9,6 +9,7 @@ import { homeCategoryIconBg, HOME_CATEGORY_ICONS } from '@/components/home/categ
 import { t } from '@/i18n';
 import { formatLocaleClock, formatUpcomingCount } from '@/utils/localeFormat';
 import ShrinkToFitText from '@/components/ui/ShrinkToFitText';
+import { chevronForwardIcon } from '@/utils/rtl';
 
 interface RemindersCardProps {
   nextReminder: {
@@ -125,7 +126,7 @@ export default function RemindersCard({
               <Text style={styles.upcoming} numberOfLines={1}>
                 {formatUpcomingCount(upcomingCount)}
               </Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.secondaryText} />
+              <Ionicons name={chevronForwardIcon()} size={16} color={colors.secondaryText} />
             </View>
           ) : null}
         </View>

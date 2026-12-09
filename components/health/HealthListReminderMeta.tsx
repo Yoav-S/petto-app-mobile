@@ -46,8 +46,8 @@ export default function HealthListReminderMeta({
           width: box,
           height: box,
           paddingTop: padTop,
-          paddingLeft: padLeft,
-          marginRight: 4 * scale,
+          paddingStart: padLeft,
+          marginEnd: 4 * scale,
         }}
       >
         <Ionicons name="notifications-outline" size={iconSize} color={colors.secondaryText} />

@@ -1,7 +1,7 @@
-import { I18nManager } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
+import { sideAnimation } from '@/constants/screenAnimations';
 
 export default function BusinessLayout() {
   useLocale();
@@ -12,7 +12,7 @@ export default function BusinessLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
-        animation: I18nManager.isRTL ? 'slide_from_left' : 'slide_from_right',
+        animation: sideAnimation(),
         animationTypeForReplace: 'push',
         gestureEnabled: true,
       }}

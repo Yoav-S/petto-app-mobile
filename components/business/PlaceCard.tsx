@@ -156,7 +156,7 @@ function makeStyles(colors: ThemeColors) {
       zIndex: 20,
       elevation: 20,
       paddingTop: 16,
-      paddingRight: 16,
+      paddingEnd: 16,
       alignItems: 'flex-end',
     },
     distanceBadge: {
@@ -169,15 +169,15 @@ function makeStyles(colors: ThemeColors) {
       gap: 4,
       borderRadius: 10,
       paddingTop: 4,
-      paddingRight: 10,
+      paddingEnd: 10,
       paddingBottom: 4,
-      paddingLeft: 8,
+      paddingStart: 8,
       backgroundColor: '#FFFFFF99',
     },
     distanceBlur: {
       position: 'absolute',
       top: -16,
-      right: -16,
+      end: -16,
       width: 360,
       height: 280,
     },
@@ -257,6 +257,7 @@ function makeStyles(colors: ThemeColors) {
       lineHeight: 16,
       color: colors.secondaryText,
       includeFontPadding: false,
+      textAlign: 'left', // start under doLeftAndRightSwapInRTL
     },
     statusRow: {
       minHeight: 16,

@@ -31,6 +31,7 @@ import { Spacing, type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_PHOTO_STEP, PET_PHOTO_SHEET } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
+import { textAlignStart } from '@/utils/rtl';
 
 export default function PetPhotoOnboardingScreen() {
   const colors = useColors();
@@ -566,13 +567,13 @@ const makeStyles = (c: ThemeColors) =>
     title: {
       fontFamily: 'Rubik-Regular',
       color: c.primaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
       alignSelf: 'stretch',
     },
     subtitle: {
       fontFamily: 'Rubik-Regular',
       color: c.secondaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
       alignSelf: 'stretch',
     },
     addPhotoBtn: {

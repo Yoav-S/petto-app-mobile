@@ -5,6 +5,7 @@ import { HEADER_LAYOUT } from '@/constants/layout';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
 import { estimateTextWidth, wrapTextAtWords } from '@/utils/textWidth';
+import { readingRTL, textStart } from '@/utils/rtl';
 
 /** Kept for callers — titles are always left + full size. */
 export type HeaderTitleFit = 'oneLine' | 'wrap';
@@ -96,6 +97,8 @@ export default function HeaderTitle({
               fontSize: TITLE_MAX,
               height: TITLE_LINE,
               lineHeight: TITLE_LINE,
+              textAlign: textStart(),
+              writingDirection: readingRTL() ? 'rtl' : 'ltr',
             },
           ]}
           numberOfLines={1}
@@ -187,7 +190,6 @@ const makeStyles = (_c: ThemeColors) =>
     title: {
       width: '100%',
       fontFamily: 'Rubik-Regular',
-      textAlign: 'left',
       includeFontPadding: false,
     },
   });

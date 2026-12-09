@@ -140,14 +140,14 @@ const makeStyles = (c: ThemeColors) =>
       justifyContent: 'center',
     },
     body: {
-      marginLeft: 58,
+      marginStart: 58,
       fontFamily: 'Rubik-Regular',
       fontSize: 14,
       lineHeight: 20,
       color: c.primaryText,
     },
     date: {
-      marginLeft: 58,
+      marginStart: 58,
       fontFamily: 'Rubik-Regular',
       fontSize: 12,
       lineHeight: 16,

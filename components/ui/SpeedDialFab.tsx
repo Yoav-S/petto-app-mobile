@@ -156,8 +156,10 @@ export default function SpeedDialFab({
         style={[
           styles.anchor,
           {
-            right: PAGE_HORIZONTAL_PADDING,
+            // Logical `end` mirrors with I18nManager RTL (trailing corner).
+            end: PAGE_HORIZONTAL_PADDING,
             bottom: bottom ?? Math.max(ADD_FAB.bottom * s, 16 + insets.bottom),
+            alignItems: 'flex-end',
           },
           style,
         ]}
@@ -236,7 +238,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     anchor: {
       position: 'absolute',
-      alignItems: 'flex-end',
     },
     menu: {
       alignItems: 'flex-end',

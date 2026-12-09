@@ -742,6 +742,7 @@ function makeStyles(colors: ThemeColors) {
       fontSize: 24,
       lineHeight: 28,
       color: colors.primaryText,
+      textAlign: 'left', // start edge under doLeftAndRightSwapInRTL
     },
     rowTrack: {
       width: '100%',
@@ -794,11 +795,11 @@ function makeStyles(colors: ThemeColors) {
       flexShrink: 0,
     },
     categoryTitle: {
-      marginLeft: 20,
+      marginStart: 20,
     },
     categoryScroll: {
-      paddingLeft: 20,
-      paddingRight: 20,
+      paddingStart: 20,
+      paddingEnd: 20,
       gap: CATEGORY_TILE.gap,
       alignItems: 'flex-start',
       flexGrow: 0,

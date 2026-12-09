@@ -10,6 +10,7 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
 import { SignOutModal } from '@/components/ui/ConfirmModal';
 import ListRowPressable from '@/components/ui/ListRowPressable';
+import { chevronForwardIcon } from '@/utils/rtl';
 
 interface SettingsRow {
   key: string;
@@ -59,7 +60,7 @@ export default function SettingsScreen() {
               {row.key === 'language' ? (
                 <Text style={styles.rowValue}>{languageLabel}</Text>
               ) : null}
-              <Ionicons name="chevron-forward" size={24} color={colors.primaryText} />
+              <Ionicons name={chevronForwardIcon()} size={24} color={colors.primaryText} />
             </View>
           </ListRowPressable>
         ))}

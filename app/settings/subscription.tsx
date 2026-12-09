@@ -411,7 +411,7 @@ const makeStyles = (c: ThemeColors) =>
     badge: {
       position: 'absolute',
       top: -12,
-      right: 16,
+      end: 16,
       zIndex: 2,
       height: 24,
       paddingHorizontal: 12,

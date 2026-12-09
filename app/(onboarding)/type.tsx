@@ -25,6 +25,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_ONBOARDING_HERO, PET_TYPE_STEP } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
 import { playPetSound, warmupPetSounds } from '@/services/petSound';
+import { textAlignStart } from '@/utils/rtl';
 
 export default function PetTypeOnboardingScreen() {
   const colors = useColors();
@@ -262,7 +263,7 @@ const makeStyles = (c: ThemeColors) =>
     title: {
       fontFamily: 'Rubik-Regular',
       color: c.primaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
       alignSelf: 'stretch',
     },
     pickerRow: {

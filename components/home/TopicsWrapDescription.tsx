@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
-import { isRTL } from '@/i18n';
+import { textStart } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
 
 interface TopicsWrapDescriptionProps {
   text: string;
@@ -95,12 +96,13 @@ export default function TopicsWrapDescription({
   fabTop: _fabTop,
   style,
 }: TopicsWrapDescriptionProps) {
+  useLocale();
   const boxRef = useRef<View>(null);
   const [width, setWidth] = useState(0);
   const [first, setFirst] = useState(text);
   const [rest, setRest] = useState('');
   const [secondText, setSecondText] = useState('');
-  const align = isRTL ? 'right' : 'left';
+  const align = textStart();
 
   const secondInset = Math.max(0, secondLineInset) + EXTRA_INSET;
   const firstWidth = width;
@@ -213,11 +215,10 @@ const styles = StyleSheet.create({
     gap: DESC_GAP,
     overflow: 'hidden',
     flexShrink: 0,
-    direction: 'ltr',
   },
   measureWrap: {
     position: 'absolute',
-    left: 0,
+    start: 0,
     top: 0,
     opacity: 0,
   },

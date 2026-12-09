@@ -8,7 +8,7 @@ import { useLocale, useT } from '@/context/LocaleContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
 
-const OPTIONS: AppLocale[] = ['en', 'ro', 'ru'];
+const OPTIONS: AppLocale[] = ['en', 'ro', 'ru', 'he'];
 
 export default function LanguageSettingsScreen() {
   const { locale, setLocale } = useLocale();

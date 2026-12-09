@@ -1,15 +1,18 @@
 import { Stack } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { CREATE_SCREEN_OPTIONS, SIDE_ANIMATION } from '@/constants/screenAnimations';
+import { useLocale } from '@/context/LocaleContext';
+import { CREATE_SCREEN_OPTIONS, sideAnimation } from '@/constants/screenAnimations';
 
 export default function VaccinesLayout() {
+  useLocale();
   const { colors } = useTheme();
+  const stackAnimation = sideAnimation();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.background },
-        animation: SIDE_ANIMATION,
+        animation: stackAnimation,
       }}
     >
       <Stack.Screen
@@ -18,7 +21,7 @@ export default function VaccinesLayout() {
           // Opened from outside, the whole vaccines stack is already presented
           // as the create modal by the root layout.
           navigation.getState().routes[0]?.key === route.key
-            ? { animation: SIDE_ANIMATION }
+            ? { animation: stackAnimation }
             : CREATE_SCREEN_OPTIONS
         }
       />

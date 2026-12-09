@@ -14,6 +14,7 @@ import HeaderTitle, {
   headerTitleNeedsTwoLines,
   TITLE_FROM_ARROW,
 } from '@/components/ui/HeaderTitle';
+import { chevronBackIcon } from '@/utils/rtl';
 
 interface SettingsHeaderProps {
   title: string;
@@ -73,7 +74,7 @@ export default function SettingsHeader({
             onPress={() => router.back()}
             accessibilityLabel={t('petOnboarding.back')}
           >
-            <Ionicons name="chevron-back" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
+            <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
           </HeaderIconButton>
 
           <View

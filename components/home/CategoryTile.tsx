@@ -4,6 +4,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import CategoryLabel from '@/components/home/CategoryLabel';
+import { readingRTL } from '@/utils/rtl';
 
 /** Exact Figma category tile — never shrinks in the horizontal scroller. */
 export const CATEGORY_TILE = {
@@ -28,6 +29,7 @@ type Props = {
 
 export default function CategoryTile({ label, art, onPress, backgroundColor }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const rtl = readingRTL();
 
   return (
     // Outer shell owns the fixed 126×154. Pressable only fills it — so padding
@@ -39,7 +41,12 @@ export default function CategoryTile({ label, art, onPress, backgroundColor }: P
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.hit, pressed ? styles.hitPressed : null]}
+        style={({ pressed }) => [
+          styles.hit,
+          { alignItems: 'flex-start' },
+          rtl ? styles.hitRtl : null,
+          pressed ? styles.hitPressed : null,
+        ]}
       >
         <Image source={art} style={styles.art} contentFit="contain" />
         <View style={styles.labelWrap}>
@@ -75,10 +82,14 @@ const makeStyles = (c: ThemeColors) =>
       height: '100%',
       paddingTop: CATEGORY_TILE.padTop,
       paddingBottom: CATEGORY_TILE.padBottom,
-      paddingLeft: CATEGORY_TILE.padLeft,
-      paddingRight: CATEGORY_TILE.padRight,
+      paddingStart: CATEGORY_TILE.padLeft,
+      paddingEnd: CATEGORY_TILE.padRight,
       justifyContent: 'flex-start',
       gap: CATEGORY_TILE.gap,
+    },
+    /** Keep icon + label hugging the reading start edge inside the tile. */
+    hitRtl: {
+      direction: 'rtl',
     },
     hitPressed: {
       opacity: 0.85,
@@ -88,6 +99,7 @@ const makeStyles = (c: ThemeColors) =>
       height: CATEGORY_TILE.artH,
       flexGrow: 0,
       flexShrink: 0,
+      alignSelf: 'flex-start',
     },
     labelWrap: {
       marginTop: 'auto',

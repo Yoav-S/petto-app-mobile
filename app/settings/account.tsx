@@ -45,6 +45,7 @@ import { HealthFormScreen } from '@/components/health/HealthKeyboardFooter';
 import EditPhotoSheet from '@/components/health/EditPhotoSheet';
 import { OnboardingPhotoAdd } from '@/components/brand/onboarding';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
+import { chevronBackIcon } from '@/utils/rtl';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHOTO_SIZE = 128;
@@ -66,7 +67,7 @@ function MyProfileHeader() {
           onPress={() => router.back()}
           accessibilityLabel={t('petOnboarding.back')}
         >
-          <Ionicons name="chevron-back" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
+          <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
         <Text style={styles.profileTitle} numberOfLines={1}>
           {t('settings.my_profile')}
@@ -566,7 +567,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     photoEdit: {
       position: 'absolute',
-      right: 8,
+      end: 8,
       bottom: 8,
       width: 24,
       height: 24,

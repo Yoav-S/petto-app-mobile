@@ -5,10 +5,12 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { Appearance, type ColorSchemeName } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkColors, lightColors, type ThemeColors } from '@/constants/theme';
+import { localeEpoch, subscribeLocale } from '@/i18n';
 
 const THEME_MODE_KEY = 'petto_theme_mode';
 
@@ -116,5 +118,10 @@ export const useColors = (): ThemeColors => useContext(ThemeContext).colors;
  */
 export function useThemedStyles<T>(factory: (colors: ThemeColors) => T): T {
   const colors = useColors();
-  return useMemo(() => factory(colors), [colors, factory]);
+  const epoch = useSyncExternalStore(
+    subscribeLocale,
+    () => localeEpoch,
+    () => localeEpoch,
+  );
+  return useMemo(() => factory(colors), [colors, factory, epoch]);
 }

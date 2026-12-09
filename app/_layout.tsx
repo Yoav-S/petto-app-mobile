@@ -29,7 +29,7 @@ import { SPLASH_DARK, SPLASH_LIGHT } from '@/constants/splash';
 import { SystemBarsProvider } from '@/context/SystemBarsContext';
 import { useCompactPortraitLock } from '@/hooks/useCompactPortraitLock';
 import AnalyticsConsentPrompt from '@/components/AnalyticsConsentPrompt';
-import { CREATE_SCREEN_OPTIONS, SIDE_ANIMATION } from '@/constants/screenAnimations';
+import { CREATE_SCREEN_OPTIONS, sideAnimation } from '@/constants/screenAnimations';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -58,8 +58,9 @@ function hideNativeSplashOnce() {
 let bootSplashDismissed = false;
 
 function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
-  useLocale();
+  useLocale(); // re-render when language/direction flips
   const { colors, isDark } = useTheme();
+  const stackAnimation = sideAnimation();
   const { user, isLoading, isSyncing, hasPets, hasAccountName, onboardingResume } = useAuth();
   const { resetDraft } = usePetOnboardingDraft();
   const { clearActivePetId } = useActivePet();
@@ -200,7 +201,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: canvas },
-          animation: SIDE_ANIMATION,
+          animation: stackAnimation,
           animationTypeForReplace: 'push',
         }}
       >
@@ -214,7 +215,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
           name="topics/add"
           options={({ route }) =>
             (route.params as { id?: string } | undefined)?.id
-              ? { animation: SIDE_ANIMATION }
+              ? { animation: stackAnimation }
               : CREATE_SCREEN_OPTIONS
           }
         />
@@ -223,7 +224,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
           options={({ route }) =>
             (route.params as { screen?: string } | undefined)?.screen === 'add'
               ? CREATE_SCREEN_OPTIONS
-              : { animation: SIDE_ANIMATION }
+              : { animation: stackAnimation }
           }
         />
       </Stack>

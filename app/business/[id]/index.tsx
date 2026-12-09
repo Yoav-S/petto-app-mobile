@@ -14,8 +14,9 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight, Globe, MapPin, Phone, Send, Star } from 'lucide-react-native';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Globe, MapPin, Phone, Send, Star } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { chevronBackIcon, chevronForwardIcon } from '@/utils/rtl';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { DESIGN_COVER_HEIGHT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
@@ -741,7 +742,7 @@ export default function BusinessScreen() {
                   hitSlop={8}
                 >
                   <Text style={styles.seeAllText}>{t('home.see_all')}</Text>
-                  <ChevronRight size={16} color={colors.primaryText} />
+                  <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -785,7 +786,7 @@ export default function BusinessScreen() {
                   hitSlop={8}
                 >
                   <Text style={styles.seeAllText}>{t('home.see_all')}</Text>
-                  <ChevronRight size={16} color={colors.primaryText} />
+                  <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
                 </TouchableOpacity>
               </View>
               <ScrollView
@@ -953,7 +954,7 @@ export default function BusinessScreen() {
           }}
           accessibilityLabel={t('petOnboarding.back')}
         >
-          <MaterialIcons name="chevron-left" size={24} color={colors.primaryText} />
+          <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
         </HeaderIconButton>
       </View>
 
@@ -970,7 +971,7 @@ export default function BusinessScreen() {
                 onPress={() => setLocationsOpen(false)}
                 accessibilityLabel={t('petOnboarding.back')}
               >
-                <MaterialIcons name="chevron-left" size={24} color={colors.primaryText} />
+                <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
               </HeaderIconButton>
               <Text style={styles.locationsScreenTitle} numberOfLines={1}>
                 {t('business.locations_title')}

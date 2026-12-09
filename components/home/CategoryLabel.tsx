@@ -5,6 +5,7 @@ import { useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { formatPlaceCategoryText } from '@/utils/placeCategoryLabel';
 import { layoutCategoryTileLabel } from '@/utils/textWidth';
+import { textAlignStart } from '@/utils/rtl';
 
 /**
  * Figma category tile type:
@@ -45,6 +46,7 @@ export default function CategoryLabel({
     <Text
       style={[
         styles.label,
+        textAlignStart(),
         {
           fontSize: layout.fontSize,
           minHeight: CATEGORY_LINE_HEIGHT * layout.lines,
@@ -76,7 +78,6 @@ const makeStyles = (c: ThemeColors) =>
       letterSpacing: 0,
       color: c.primaryText,
       includeFontPadding: false,
-      textAlign: 'left',
       textAlignVertical: 'center',
     },
   });

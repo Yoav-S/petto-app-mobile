@@ -1,7 +1,12 @@
-import { I18nManager } from 'react-native';
+import { isRTL } from '@/i18n';
 
 /** Regular navigation: the new screen enters from the side (mirrored in RTL). */
-export const SIDE_ANIMATION = I18nManager.isRTL ? 'slide_from_left' : 'slide_from_right';
+export function sideAnimation(): 'slide_from_left' | 'slide_from_right' {
+  return isRTL ? 'slide_from_left' : 'slide_from_right';
+}
+
+/** @deprecated Prefer sideAnimation() so locale flips update mid-session. */
+export const SIDE_ANIMATION = sideAnimation();
 
 /**
  * Create screens (add reminder / vaccine / topic / note / pet) slide up from

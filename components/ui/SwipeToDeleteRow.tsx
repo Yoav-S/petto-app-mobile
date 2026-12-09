@@ -13,7 +13,9 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { Trash2 } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
-import { t, isRTL } from '@/i18n';
+import { t } from '@/i18n';
+import { readingRTL } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
 import {
   subscribeSwipeListScroll,
 } from '@/components/ui/swipeListScroll';
@@ -74,6 +76,7 @@ export default function SwipeToDeleteRow({
   onOpenChange,
   rowBottomGap = DEFAULT_ROW_BOTTOM_GAP,
 }: SwipeToDeleteRowProps) {
+  useLocale();
   const colors = useColors();
   const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -82,7 +85,7 @@ export default function SwipeToDeleteRow({
   /** Only gates touches; flipped after the settle animation, never mid-drag. */
   const [locked, setLocked] = useState(false);
   const wash = useRef(new Animated.Value(0)).current;
-  const rtl = isRTL;
+  const rtl = readingRTL();
 
   const washTarget = useRef(0);
 

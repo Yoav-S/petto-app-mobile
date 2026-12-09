@@ -24,6 +24,7 @@ import { useToast } from '@/context/ToastContext';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
+import { chevronBackIcon } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 const SUBMIT_BUTTON_HEIGHT = 48;
@@ -90,7 +91,7 @@ export default function WriteReviewSheet({
               accessibilityLabel={t('petOnboarding.back')}
             >
               <Ionicons
-                name="chevron-back"
+                name={chevronBackIcon()}
                 size={HEADER_ICON_BTN.iconSize}
                 color={colors.primaryText}
               />

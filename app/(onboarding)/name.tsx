@@ -28,6 +28,7 @@ import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_NAME_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
+import { textAlignStart } from '@/utils/rtl';
 
 const PET_NAME_REGEX = /^[\p{L}]+$/u;
 
@@ -287,13 +288,13 @@ const makeStyles = (c: ThemeColors) =>
     title: {
       fontFamily: 'Rubik-Regular',
       color: c.primaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
       alignSelf: 'stretch',
     },
     subtitle: {
       fontFamily: 'Rubik-Regular',
       color: c.secondaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
       alignSelf: 'stretch',
     },
     input: {
@@ -307,7 +308,7 @@ const makeStyles = (c: ThemeColors) =>
         backgroundColor: c.surface,
         paddingHorizontal: 16,
         height: undefined,
-        textAlign: 'left',
+        ...textAlignStart(),
       }),
     },
     footer: {

@@ -14,7 +14,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
-import { isRTL } from '@/i18n';
+import { textEnd, textStart } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
 import { ADD_FAB } from '@/components/ui/SpeedDialFab';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 
@@ -61,6 +62,7 @@ function ToastChip({
   onAction?: () => void;
   width: number;
 }) {
+  useLocale();
   const styles = useThemedStyles(makeStyles);
   const translateY = useSharedValue(24);
   const opacity = useSharedValue(0);
@@ -91,7 +93,8 @@ function ToastChip({
             paddingVertical: TOAST.padV,
             paddingHorizontal: TOAST.padH,
             gap: TOAST.gap,
-            flexDirection: isRTL ? 'row-reverse' : 'row',
+            // Root View `direction` already mirrors row; keep row here.
+            flexDirection: 'row',
           },
         ]}
       >
@@ -101,7 +104,7 @@ function ToastChip({
             {
               maxWidth: actionText ? TOAST.messageMaxWidth : undefined,
               flex: 1,
-              textAlign: isRTL ? 'right' : 'left',
+              textAlign: textStart(),
             },
           ]}
         >
@@ -117,7 +120,7 @@ function ToastChip({
             accessibilityLabel={actionText}
             style={{ minWidth: TOAST.actionMinWidth }}
           >
-            <Text style={[styles.actionText, { textAlign: isRTL ? 'left' : 'right' }]}>
+            <Text style={[styles.actionText, { textAlign: textEnd() }]}>
               {actionText}
             </Text>
           </TouchableOpacity>

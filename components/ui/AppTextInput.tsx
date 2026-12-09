@@ -5,6 +5,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { dismissKeyboard } from '@/components/ui/keyboardUtils';
+import { readingRTL, textStart } from '@/utils/rtl';
 
 function isNumericOnlyKeyboard(
   keyboardType?: KeyboardTypeOptions,
@@ -43,6 +44,8 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
   const numericOnly = isNumericOnlyKeyboard(keyboardType, inputMode);
   const isMultiline = Boolean(multiline);
 
+  const rtl = readingRTL();
+
   return (
     <TextInput
       ref={ref}
@@ -50,6 +53,8 @@ const AppTextInput = forwardRef<TextInput, TextInputProps>(function AppTextInput
       multiline={isMultiline}
       keyboardType={keyboardType}
       inputMode={inputMode}
+      writingDirection={rest.writingDirection ?? (rtl ? 'rtl' : 'ltr')}
+      textAlign={rest.textAlign ?? textStart()}
       returnKeyType={numericOnly ? returnKeyType : (returnKeyType ?? 'done')}
       enterKeyHint={numericOnly ? enterKeyHint : (enterKeyHint ?? 'done')}
       blurOnSubmit={numericOnly ? blurOnSubmit : (blurOnSubmit ?? true)}

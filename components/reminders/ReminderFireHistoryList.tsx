@@ -32,6 +32,7 @@ import {
   formatDisplayDate,
   todayIsoDate,
 } from '@/utils/calendar';
+import { textAlignStart } from '@/utils/rtl';
 
 const SLOP = 8;
 /** Any slide past this commits. The sheet no longer waits for the halfway point. */
@@ -470,7 +471,7 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 24,
       lineHeight: 28,
       color: c.primaryText,
-      textAlign: 'left',
+      ...textAlignStart(),
     },
     scroll: {
       flex: 1,
@@ -497,7 +498,7 @@ const makeRowStyles = (c: ThemeColors) =>
       borderRadius: 24,
       paddingTop: 7,
       paddingBottom: 7,
-      paddingRight: 16,
+      paddingEnd: 16,
       backgroundColor: c.background,
       overflow: 'hidden',
     },
@@ -513,7 +514,7 @@ const makeRowStyles = (c: ThemeColors) =>
       gap: 6,
     },
     contentInset: {
-      marginLeft: 16,
+      marginStart: 16,
     },
     line: {
       height: 20,

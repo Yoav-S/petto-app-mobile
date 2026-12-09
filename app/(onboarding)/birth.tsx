@@ -32,6 +32,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_BIRTH_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
 import { formatDisplayDateLong, parseIsoDate } from '@/utils/calendar';
+import { textAlignStart } from '@/utils/rtl';
 
 function formatDisplayDate(iso: string): string {
   return formatDisplayDateLong(iso) || iso;
@@ -329,13 +330,13 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   title: {
     fontFamily: 'Rubik-Regular',
     color: c.primaryText,
-    textAlign: 'left',
+    ...textAlignStart(),
     alignSelf: 'stretch',
   },
   subtitle: {
     fontFamily: 'Rubik-Regular',
     color: c.secondaryText,
-    textAlign: 'left',
+    ...textAlignStart(),
     alignSelf: 'stretch',
   },
   selectBtn: {
@@ -347,7 +348,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   selectBtnText: {
     fontFamily: 'Rubik-Regular',
-    textAlign: 'left',
+    ...textAlignStart(),
   },
   footer: {
     alignItems: 'center',

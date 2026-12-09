@@ -55,6 +55,7 @@ import {
   reminderCategoryIconFor,
   type ReminderCategory,
 } from '@/utils/reminderCategory';
+import { textAlignStart } from '@/utils/rtl';
 
 interface ReminderFormLayout {
   formTop: number;
@@ -665,7 +666,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontSize: 16,
     lineHeight: 20,
     height: 20,
-    textAlign: 'left',
+    ...textAlignStart(),
   },
   recentTitle: {
     width: '100%',

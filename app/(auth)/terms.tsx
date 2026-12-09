@@ -28,6 +28,7 @@ import {
 } from '@/constants/legalContent';
 import { LegalBlocks } from '@/components/settings/LegalScreen';
 import ListScrollLayout from '@/components/ui/ListScrollLayout';
+import { chevronBackIcon } from '@/utils/rtl';
 
 type Tab = 'terms' | 'privacy';
 
@@ -89,7 +90,7 @@ export default function TermsScreen() {
               accessibilityLabel={t('petOnboarding.back')}
             >
               <Ionicons
-                name="chevron-back"
+                name={chevronBackIcon()}
                 size={HEADER_ICON_BTN.iconSize}
                 color={colors.primaryText}
               />

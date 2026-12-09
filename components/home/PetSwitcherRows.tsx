@@ -105,7 +105,7 @@ const makeStyles = (c: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
-      marginRight: 12,
+      marginEnd: 12,
     },
     avatar: {
       width: 56,

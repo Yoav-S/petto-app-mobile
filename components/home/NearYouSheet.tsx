@@ -537,7 +537,7 @@ const makeStyles = (colors: ThemeColors) =>
     },
     closeHit: {
       position: 'absolute',
-      right: 20,
+      end: 20,
       top: 26,
       zIndex: 3,
     },
@@ -550,7 +550,7 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.primaryText,
     },
     titleWithClose: {
-      paddingRight: 62,
+      paddingEnd: 62,
     },
     list: {
       flex: 1,

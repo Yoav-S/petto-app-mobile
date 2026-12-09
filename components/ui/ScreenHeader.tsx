@@ -14,6 +14,7 @@ import HeaderTitle, {
   TITLE_FROM_ARROW,
   type HeaderTitleFit,
 } from '@/components/ui/HeaderTitle';
+import { chevronBackIcon } from '@/utils/rtl';
 
 interface ScreenHeaderProps {
   title: string;
@@ -66,7 +67,7 @@ export default function ScreenHeader({
       >
         <HeaderIconButton onPress={onBack ?? (() => router.back())}>
           <Ionicons
-            name={icon === 'close' ? 'close' : 'chevron-back'}
+            name={icon === 'close' ? 'close' : chevronBackIcon()}
             size={HEADER_ICON_BTN.iconSize}
             color={colors.primaryText}
           />

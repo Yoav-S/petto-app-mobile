@@ -432,7 +432,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontSize: 16,
     color: c.primaryText,
     flex: 1,
-    marginRight: Spacing.md,
+    marginEnd: Spacing.md,
   },
   dateRowValue: {
     fontFamily: 'Rubik-Regular',

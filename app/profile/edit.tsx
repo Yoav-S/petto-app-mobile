@@ -50,6 +50,7 @@ import PetPhotoImage from '@/components/ui/PetPhotoImage';
 import { HEADER_LAYOUT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { chevronBackIcon } from '@/utils/rtl';
 
 const PHOTO_DESIGN = { size: 128, radius: 22 } as const;
 const PHOTO_EDIT_BTN = {
@@ -57,7 +58,8 @@ const PHOTO_EDIT_BTN = {
   radius: 6,
   padding: 4,
   top: 92,
-  left: 92,
+  /** Trailing inset (was left:92 on 128 → 12 from the end edge). */
+  end: 12,
   borderWidth: 1,
   iconSize: 13.33,
   iconStroke: 1,
@@ -118,7 +120,7 @@ export default function EditProfileScreen() {
   const photoRadius = Math.round(PHOTO_DESIGN.radius * (photoSize / PHOTO_DESIGN.size));
   const photoEditScale = photoSize / PHOTO_DESIGN.size;
   const photoEditTop = Math.round(PHOTO_EDIT_BTN.top * photoEditScale);
-  const photoEditLeft = Math.round(PHOTO_EDIT_BTN.left * photoEditScale);
+  const photoEditEnd = Math.round(PHOTO_EDIT_BTN.end * photoEditScale);
   const photoEditSize = Math.max(20, Math.round(PHOTO_EDIT_BTN.size * photoEditScale));
   const photoEditRadius = Math.max(4, Math.round(PHOTO_EDIT_BTN.radius * photoEditScale));
   const photoEditPad = Math.max(3, Math.round(PHOTO_EDIT_BTN.padding * photoEditScale));
@@ -358,7 +360,7 @@ export default function EditProfileScreen() {
             onPress={() => router.back()}
             accessibilityLabel={t('petOnboarding.back')}
           >
-            <Ionicons name="chevron-back" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
+            <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
           </HeaderIconButton>
           <HeaderTitle hasTrailing={false}>{t('profile.edit.title')}</HeaderTitle>
         </View>
@@ -401,7 +403,7 @@ export default function EditProfileScreen() {
                   styles.photoEditBtn,
                   {
                     top: photoEditTop,
-                    left: photoEditLeft,
+                    end: photoEditEnd,
                     width: photoEditSize,
                     height: photoEditSize,
                     borderRadius: photoEditRadius,
