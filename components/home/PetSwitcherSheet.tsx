@@ -110,7 +110,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     closeBtn: {
       position: 'absolute',
-      right: 0,
+      end: 0,
     },
     listBlock: {
       gap: 16,

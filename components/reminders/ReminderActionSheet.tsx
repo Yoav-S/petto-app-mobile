@@ -22,6 +22,7 @@ import {
   type ReminderCategory,
 } from '@/utils/reminderCategory';
 import { formatSheetClockTime } from '@/components/reminders/reminderFormShared';
+import { textEnd } from '@/utils/rtl';
 
 interface ReminderActionSheetProps {
   visible: boolean;
@@ -254,7 +255,7 @@ const makeStyles = (c: ThemeColors) =>
       fontFamily: 'Rubik-Regular',
       fontSize: 24,
       lineHeight: 28,
-      textAlign: 'right',
+      textAlign: textEnd(),
       color: c.primaryText,
     },
     cardSubtitle: {

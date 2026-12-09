@@ -26,9 +26,10 @@ import { t } from '@/i18n';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { PET_NAME_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
-import { textAlignStart } from '@/utils/rtl';
+import { textStart } from '@/utils/rtl';
 
 const PET_NAME_REGEX = /^[\p{L}]+$/u;
 
@@ -38,6 +39,8 @@ function isValidPetName(name: string): boolean {
 }
 
 export default function PetNameOnboardingScreen() {
+  useLocale();
+
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -199,7 +202,7 @@ export default function PetNameOnboardingScreen() {
                 autoCorrect={false}
                 keyboardType="default"
                 textContentType="name"
-                textAlign="left"
+                textAlign={textStart()}
                 textAlignVertical="center"
               />
             </View>

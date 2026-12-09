@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type FlatList } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View, type FlatList } from 'react-native';
+import { usePreventRemove } from '@react-navigation/native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -17,6 +18,7 @@ import { X } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { LIST_CONTENT_TOP_NUDGE, LIST_TABS_SCROLL_CLEARANCE } from '@/constants/layout';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import PlaceCard from '@/components/business/PlaceCard';
 import { PlaceCardSkeletons } from '@/components/business/PlaceCardSkeleton';
@@ -93,6 +95,7 @@ export default function NearYouSheet({
   restoreOpen = false,
 }: NearYouSheetProps) {
   const colors = useColors();
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const onExpandedChangeRef = useRef(onExpandedChange);
   onExpandedChangeRef.current = onExpandedChange;
@@ -307,9 +310,27 @@ export default function NearYouSheet({
     };
   }, [finishChrome, grabDy, grabOrigin, grabPeak, height, listPanOn, listRef, maxHeight, opened, pressLocked, releasePresses, restingHeight, scrollY, startX, startY]);
 
-  const closeSheet = () => {
+  const closeSheet = useCallback(() => {
     runOnUI(collapseOnUI)();
-  };
+  }, [collapseOnUI]);
+  const closeSheetRef = useRef(closeSheet);
+  closeSheetRef.current = closeSheet;
+
+  // Device back / gesture back must match the X button: collapse the sheet and
+  // clear remembered open state, without popping the home route.
+  const sheetExpanded = showClose || blockBehind;
+  usePreventRemove(sheetExpanded, () => {
+    closeSheetRef.current();
+  });
+
+  useEffect(() => {
+    if (!sheetExpanded) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeSheetRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [sheetExpanded]);
 
   useEffect(() => {
     if (!restoreOpen || frameHeight <= 0 || maxHeight.value < 1) return;
@@ -464,14 +485,28 @@ export default function NearYouSheet({
             </GestureDetector>
             <GestureDetector gesture={titlePan}>
               <View collapsable={false}>
-                <Text style={[styles.title, showClose && styles.titleWithClose]} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.title,
+                    isRTL ? styles.titleRtl : styles.titleLtr,
+                    showClose ? (isRTL ? styles.titleWithCloseRtl : styles.titleWithCloseLtr) : null,
+                  ]}
+                  numberOfLines={1}
+                >
                   {t('home.near_you')}
                 </Text>
               </View>
             </GestureDetector>
           </View>
         </Animated.View>
-        <Animated.View style={[styles.closeHit, closeStyle]} pointerEvents={showClose ? 'auto' : 'none'}>
+        <Animated.View
+          style={[
+            styles.closeHit,
+            isRTL ? styles.closeHitRtl : styles.closeHitLtr,
+            closeStyle,
+          ]}
+          pointerEvents={showClose ? 'auto' : 'none'}
+        >
           <HeaderIconButton
             onPress={closeSheet}
             accessibilityLabel={t('home.close_list')}
@@ -537,11 +572,19 @@ const makeStyles = (colors: ThemeColors) =>
     },
     closeHit: {
       position: 'absolute',
-      end: 20,
       top: 26,
       zIndex: 3,
     },
+    closeHitLtr: {
+      right: 20,
+    },
+    closeHitRtl: {
+      left: 20,
+    },
     title: {
+      // Isolate from root RTL so physical textAlign sticks (same as home titles).
+      direction: 'ltr',
+      width: '100%',
       height: HEADER_TITLE,
       paddingHorizontal: 20,
       fontFamily: 'Rubik-Regular',
@@ -549,8 +592,19 @@ const makeStyles = (colors: ThemeColors) =>
       lineHeight: 28,
       color: colors.primaryText,
     },
-    titleWithClose: {
-      paddingEnd: 62,
+    titleLtr: {
+      textAlign: 'left',
+      writingDirection: 'ltr',
+    },
+    titleRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
+    },
+    titleWithCloseLtr: {
+      paddingRight: 62,
+    },
+    titleWithCloseRtl: {
+      paddingLeft: 62,
     },
     list: {
       flex: 1,

@@ -14,7 +14,8 @@ import HeaderTitle, {
   TITLE_FROM_ARROW,
   type HeaderTitleFit,
 } from '@/components/ui/HeaderTitle';
-import { chevronBackIcon } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
 
 interface ScreenHeaderProps {
   title: string;
@@ -23,7 +24,7 @@ interface ScreenHeaderProps {
   onBack?: () => void;
   /** Optional trailing control (e.g. ⋮ menu). */
   right?: React.ReactNode;
-  /** Kept for callers — titles always left-align and wrap only when needed. */
+  /** Titles hug the start edge and wrap only when needed. */
   fit?: HeaderTitleFit;
 }
 
@@ -37,6 +38,7 @@ export default function ScreenHeader({
   fit = 'wrap',
 }: ScreenHeaderProps) {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const layout = useHeaderLayout();
@@ -55,12 +57,12 @@ export default function ScreenHeader({
       <View
         style={[
           styles.container,
+          headerRowDirection(isRTL),
           {
             minHeight: rowMinHeight,
             paddingHorizontal: layout.paddingHorizontal,
             paddingVertical: layout.paddingVertical,
             gap: TITLE_FROM_ARROW,
-            // Two-line titles: pin the first line to the arrow, don't center the block.
             alignItems: twoLines ? 'flex-start' : 'center',
           },
         ]}
@@ -107,7 +109,6 @@ const makeStyles = (c: ThemeColors) =>
       overflow: 'visible',
     },
     container: {
-      flexDirection: 'row',
       alignItems: 'center',
       overflow: 'visible',
     },

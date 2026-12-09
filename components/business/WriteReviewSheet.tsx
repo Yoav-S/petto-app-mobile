@@ -24,7 +24,8 @@ import { useToast } from '@/context/ToastContext';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
-import { chevronBackIcon } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 const SUBMIT_BUTTON_HEIGHT = 48;
@@ -43,6 +44,7 @@ export default function WriteReviewSheet({
   onClose,
   onSaved,
 }: WriteReviewSheetProps) {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -83,9 +85,9 @@ export default function WriteReviewSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.screen}>
+      <View style={[styles.screen, { direction: isRTL ? 'rtl' : 'ltr' }]}>
         <View style={[styles.headerCard, { paddingTop: headerTop }]}>
-          <View style={styles.headerRow}>
+          <View style={[styles.headerRow, headerRowDirection(isRTL)]}>
             <HeaderIconButton
               onPress={onClose}
               accessibilityLabel={t('petOnboarding.back')}
@@ -193,7 +195,6 @@ const makeStyles = (c: ThemeColors) =>
       overflow: 'visible',
     },
     headerRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       minHeight: HEADER_LAYOUT.height,
       paddingVertical: HEADER_LAYOUT.paddingVertical,

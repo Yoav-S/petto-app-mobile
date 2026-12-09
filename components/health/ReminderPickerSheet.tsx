@@ -22,6 +22,7 @@ import {
   repeatToggleLabel,
 } from '@/components/reminders/reminderFormShared';
 import { t } from '@/i18n';
+import { textEnd } from '@/utils/rtl';
 import { parseAlert, type AlertOption, type RepeatOption } from '@/services/reminders';
 import type { HealthReminderDraft } from '@/services/healthReminder';
 import {
@@ -340,7 +341,7 @@ const makeStyles = (c: ThemeColors) =>
       lineHeight: 20,
       color: c.primaryText,
       flexShrink: 1,
-      textAlign: 'right',
+      textAlign: textEnd(),
     },
     rowMuted: {
       fontFamily: 'Rubik-Regular',
@@ -348,7 +349,7 @@ const makeStyles = (c: ThemeColors) =>
       lineHeight: 20,
       color: c.secondaryText,
       flexShrink: 1,
-      textAlign: 'right',
+      textAlign: textEnd(),
     },
     saveButton: {
       ...PRIMARY_BUTTON,

@@ -1,8 +1,9 @@
 import React from 'react';
+import { Text, View } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
-import { SvgXml } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/context/ThemeContext';
-import photoAddXml from './photo-addXml';
+import { useLocale, useT } from '@/context/LocaleContext';
 
 type Props = {
   width: number;
@@ -71,9 +72,89 @@ export function OnboardingDefaultPetPhoto(props: Props) {
   );
 }
 
-/** Square photo-picker placeholder — in-app add pet. */
-export function OnboardingPhotoAdd(props: Props) {
-  return <SvgXml xml={photoAddXml} width={props.width} height={props.height} />;
+/** Design frame 157 — label band under the camera glyph. */
+const FRAME = 157;
+const LABEL_PAD_X = 10;
+
+/**
+ * Square photo-picker placeholder — in-app add pet / account.
+ * Camera chrome is fixed SVG; label is live i18n text (EN/HE/RO/RU).
+ */
+export function OnboardingPhotoAdd({ width, height }: Props) {
+  const { locale, isRTL } = useLocale();
+  const t = useT();
+  const label = t('pets.add_photo');
+  const scale = width / FRAME;
+  const fontSize = Math.max(9, Math.round((label.length > 14 ? 9.5 : 11) * scale));
+  const padX = LABEL_PAD_X * scale;
+
+  return (
+    <View style={{ width, height }}>
+      <Svg width={width} height={height} viewBox={`0 0 ${FRAME} ${FRAME}`}>
+        <Rect
+          x={0.5}
+          y={0.5}
+          width={156}
+          height={156}
+          rx={22}
+          fill="white"
+          stroke="#1F2937"
+          strokeLinecap="round"
+        />
+        <Rect x={7.5} y={7.5} width={142} height={142} rx={22} fill="#F6F7F9" />
+        <Path
+          d="M101.75 74.25L93.7778 66.2778C92.8089 65.3092 91.495 64.7651 90.125 64.7651C88.755 64.7651 87.4411 65.3092 86.4722 66.2778L63 89.75M60.4167 43.25H96.5833C99.4368 43.25 101.75 45.5632 101.75 48.4167V84.5833C101.75 87.4368 99.4368 89.75 96.5833 89.75H60.4167C57.5632 89.75 55.25 87.4368 55.25 84.5833V48.4167C55.25 45.5632 57.5632 43.25 60.4167 43.25ZM75.9167 58.75C75.9167 61.6035 73.6035 63.9167 70.75 63.9167C67.8965 63.9167 65.5833 61.6035 65.5833 58.75C65.5833 55.8965 67.8965 53.5833 70.75 53.5833C73.6035 53.5833 75.9167 55.8965 75.9167 58.75Z"
+          stroke="#1F2937"
+          strokeWidth={2.21429}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <G>
+          <Rect x={93} y={81.5} width={16} height={16} rx={4} fill="white" />
+          <Path
+            d="M97.5 89.5H104.5M101 86V93"
+            stroke="#1F2937"
+            strokeWidth={0.753348}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </G>
+      </Svg>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: padX,
+          right: padX,
+          top: 104 * scale,
+          bottom: 14 * scale,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text
+          key={locale}
+          style={{
+            width: '100%',
+            textAlign: 'center',
+            fontFamily: 'Rubik-Regular',
+            fontSize,
+            lineHeight: fontSize + 3,
+            color: '#6B7280',
+            writingDirection: isRTL ? 'rtl' : 'ltr',
+          }}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          allowFontScaling={false}
+        >
+          {label}
+        </Text>
+      </View>
+    </View>
+  );
 }
 
 /** Dog type tile — day/night art follows theme. */

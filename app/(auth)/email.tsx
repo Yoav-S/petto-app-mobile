@@ -31,11 +31,14 @@ import {
   SINGLE_LINE_FIELD,
 } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { textAlignStart } from '@/utils/rtl';
 
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function EmailAuthScreen() {
+  useLocale();
   const router = useRouter();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -185,11 +188,13 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     lineHeight: 32,
     color: c.primaryText,
     marginBottom: Spacing.sm,
+    ...textAlignStart(),
   },
   subtitle: {
     ...FIELD_LABEL_TEXT,
     color: c.secondaryText,
     marginBottom: 22,
+    ...textAlignStart(),
   },
   /** Label + field measures 76: 20 label, 8 gap, 48 field. */
   fieldGroup: {

@@ -31,8 +31,11 @@ import {
   SINGLE_LINE_FIELD,
 } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { textAlignStart } from '@/utils/rtl';
 
 export default function YourNameScreen() {
+  useLocale();
   const router = useRouter();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -169,11 +172,13 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     lineHeight: 32,
     color: c.primaryText,
     marginBottom: Spacing.sm,
+    ...textAlignStart(),
   },
   subtitle: {
     ...FIELD_LABEL_TEXT,
     color: c.secondaryText,
     marginBottom: 22,
+    ...textAlignStart(),
   },
   inputWrap: {
     flexDirection: 'row',

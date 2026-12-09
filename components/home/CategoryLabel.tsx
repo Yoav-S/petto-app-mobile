@@ -5,7 +5,6 @@ import { useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { formatPlaceCategoryText } from '@/utils/placeCategoryLabel';
 import { layoutCategoryTileLabel } from '@/utils/textWidth';
-import { textAlignStart } from '@/utils/rtl';
 
 /**
  * Figma category tile type:
@@ -16,6 +15,8 @@ import { textAlignStart } from '@/utils/rtl';
  * - 1 word → one line
  * - 2 words → one line when it fits, else split
  * - 3+ words → first word on top, remaining on bottom
+ *
+ * Tile shell is direction:'ltr' — use physical textAlign (right in Hebrew).
  */
 const CATEGORY_LINE_HEIGHT = 20;
 /** Matches CategoryTile: width 126 − padLeft 12 − padRight 0. */
@@ -30,7 +31,7 @@ export default function CategoryLabel({
   maxWidth?: number;
   style?: TextStyle;
 }) {
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const maxFontSize = locale === 'ru' || locale === 'ro' ? 14 : 16;
   const label = useMemo(
@@ -46,10 +47,14 @@ export default function CategoryLabel({
     <Text
       style={[
         styles.label,
-        textAlignStart(),
         {
           fontSize: layout.fontSize,
           minHeight: CATEGORY_LINE_HEIGHT * layout.lines,
+          alignSelf: 'stretch',
+          width: '100%',
+          maxWidth,
+          textAlign: isRTL ? 'right' : 'left',
+          writingDirection: isRTL ? 'rtl' : 'ltr',
         },
         style,
       ]}
@@ -69,8 +74,6 @@ export default function CategoryLabel({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     label: {
-      alignSelf: 'stretch',
-      width: '100%',
       margin: 0,
       padding: 0,
       fontFamily: 'Rubik-Medium',

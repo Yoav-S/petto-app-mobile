@@ -16,7 +16,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Globe, MapPin, Phone, Send, Star } from 'lucide-react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { chevronBackIcon, chevronForwardIcon } from '@/utils/rtl';
+import { chevronBackIcon, chevronForwardIcon, headerRowDirection, modalDirection } from '@/utils/rtl';
+import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
+import { useLocale } from '@/context/LocaleContext';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { DESIGN_COVER_HEIGHT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
@@ -257,6 +259,7 @@ export default function BusinessScreen() {
     origin?: string;
   }>();
   const router = useRouter();
+  const { isRTL } = useLocale();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const { isDark } = useTheme();
@@ -730,11 +733,13 @@ export default function BusinessScreen() {
 
         {place && locationCards.length > 1 ? (
           <View style={styles.locationsCard}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>{t('business.locations_title')}</Text>
+            <View style={[styles.sectionHead, headerRowDirection(isRTL)]}>
+              <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+                {t('business.locations_title')}
+              </Text>
               {locationsNeedPager ? (
                 <TouchableOpacity
-                  style={styles.seeAll}
+                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
                   onPress={() => {
                     setLocationsCloseInstant(false);
                     setLocationsOpen(true);
@@ -773,10 +778,12 @@ export default function BusinessScreen() {
             </View>
           ) : (
             <View style={styles.reviewsFilled}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>{t('business.reviews')}</Text>
+              <View style={[styles.sectionHead, headerRowDirection(isRTL)]}>
+                <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+                  {t('business.reviews')}
+                </Text>
                 <TouchableOpacity
-                  style={styles.seeAll}
+                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
                   onPress={() =>
                     router.push({
                       pathname: '/business/[id]/reviews',
@@ -867,7 +874,9 @@ export default function BusinessScreen() {
 
         {place && (contactPhones.length || website || instagram) ? (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>{t('business.contact')}</Text>
+            <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+              {t('business.contact')}
+            </Text>
             <View style={styles.contactList}>
               {contactPhones.map((phone) => (
                 <Pressable
@@ -965,18 +974,17 @@ export default function BusinessScreen() {
           animationType={locationsCloseInstant ? 'none' : 'slide'}
           onRequestClose={() => setLocationsOpen(false)}
         >
-          <View style={[styles.locationsScreen, { paddingTop: insets.top }]}>
-            <View style={styles.locationsScreenHead}>
+          <View style={[styles.locationsScreen, modalDirection(isRTL), { paddingTop: insets.top }]}>
+            <View style={[styles.locationsScreenHead, headerRowDirection(isRTL)]}>
               <HeaderIconButton
                 onPress={() => setLocationsOpen(false)}
                 accessibilityLabel={t('petOnboarding.back')}
               >
                 <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
               </HeaderIconButton>
-              <Text style={styles.locationsScreenTitle} numberOfLines={1}>
-                {t('business.locations_title')}
-              </Text>
-              <View style={styles.locationsScreenHeadSpacer} />
+              <View style={styles.locationsScreenTitleSlot}>
+                <HeaderTitle hasTrailing={false}>{t('business.locations_title')}</HeaderTitle>
+              </View>
             </View>
             <ScrollView
               style={styles.scroll}
@@ -1008,7 +1016,7 @@ export default function BusinessScreen() {
           animationType="fade"
           onRequestClose={() => setPhotoOpen(false)}
         >
-          <View style={styles.photoModal}>
+          <View style={[styles.photoModal, modalDirection(isRTL)]}>
             <Image source={{ uri: image }} style={styles.photoFull} contentFit="contain" />
             <View style={[styles.photoClose, { top: insets.top + 8 }]}>
               <HeaderIconButton
@@ -1214,24 +1222,15 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.background,
     },
     locationsScreenHead: {
-      flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
       paddingBottom: 8,
       minHeight: 44,
-      gap: 8,
+      gap: TITLE_FROM_ARROW,
     },
-    locationsScreenTitle: {
+    locationsScreenTitleSlot: {
       flex: 1,
-      fontFamily: 'Rubik-Medium',
-      fontSize: 16,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: c.primaryText,
-    },
-    locationsScreenHeadSpacer: {
-      width: HEADER_ICON_BTN.size,
-      height: HEADER_ICON_BTN.size,
+      minWidth: 0,
     },
     locationsScreenList: {
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
@@ -1528,21 +1527,33 @@ const makeStyles = (c: ThemeColors) =>
     },
     sectionHead: {
       minHeight: 28,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 10,
     },
     sectionTitle: {
+      flexShrink: 1,
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 24,
       lineHeight: 28,
       color: c.primaryText,
+      direction: 'ltr',
+      textAlign: 'left',
+      writingDirection: 'ltr',
+    },
+    sectionTitleRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
     },
     seeAll: {
       flexDirection: 'row',
       alignItems: 'center',
+      flexShrink: 0,
       gap: 6,
+    },
+    seeAllRtl: {
+      flexDirection: 'row-reverse',
     },
     seeAllText: {
       fontFamily: 'Rubik-Medium',
@@ -1638,8 +1649,8 @@ const makeStyles = (c: ThemeColors) =>
       gap: 4,
       paddingTop: 4,
       paddingBottom: 4,
-      paddingLeft: 8,
-      paddingRight: 10,
+      paddingStart: 8,
+      paddingEnd: 10,
     },
     distanceText: {
       fontFamily: 'Rubik-Medium',
@@ -1766,7 +1777,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     photoClose: {
       position: 'absolute',
-      right: PAGE_HORIZONTAL_PADDING,
+      end: PAGE_HORIZONTAL_PADDING,
       zIndex: 2,
     },
   });

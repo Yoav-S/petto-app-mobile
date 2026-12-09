@@ -618,7 +618,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   expandButton: {
     position: 'absolute',
     top: Spacing.sm,
-    right: Spacing.sm,
+    end: Spacing.sm,
     width: 32,
     height: 32,
     borderRadius: 8,

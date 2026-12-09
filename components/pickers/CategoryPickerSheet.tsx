@@ -176,7 +176,7 @@ const makeStyles = (c: ThemeColors) =>
     divider: {
       position: 'absolute',
       left: 0,
-      right: 0,
+      end: 0,
       bottom: 0,
       height: StyleSheet.hairlineWidth,
       backgroundColor: c.border,

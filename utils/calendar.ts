@@ -1,4 +1,4 @@
-import { t } from '@/i18n';
+import { t, isRTL } from '@/i18n';
 
 export const MONTH_KEYS = [
   'jan',
@@ -15,7 +15,20 @@ export const MONTH_KEYS = [
   'dec',
 ] as const;
 
-export const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+/** Monday-first (LTR locales / Figma). */
+export const WEEKDAY_KEYS_MON = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+/** Sunday-first (Hebrew / Israel). */
+export const WEEKDAY_KEYS_SUN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/** @deprecated Prefer weekdayKeysForLocale() — kept for callers that expect Mon→Sun. */
+export const WEEKDAY_KEYS = WEEKDAY_KEYS_MON;
+
+export type WeekdayKey = (typeof WEEKDAY_KEYS_MON)[number];
+
+/** Active weekday header order for the current UI locale. */
+export function weekdayKeysForLocale(rtl: boolean = isRTL): readonly WeekdayKey[] {
+  return rtl ? WEEKDAY_KEYS_SUN : WEEKDAY_KEYS_MON;
+}
 
 export interface CalendarCell {
   date: Date;
@@ -25,10 +38,21 @@ export interface CalendarCell {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function getCalendarCells(year: number, month: number): CalendarCell[] {
+/**
+ * Month grid. Hebrew uses Sunday-first (Israel); other locales Monday-first (Figma).
+ * `weekStartsOn`: 0 = Sunday, 1 = Monday.
+ */
+export function getCalendarCells(
+  year: number,
+  month: number,
+  weekStartsOn: 0 | 1 = isRTL ? 0 : 1,
+): CalendarCell[] {
   const firstOfMonth = new Date(year, month, 1);
-  // Figma calendars start on Monday (Mo … Su). getDay() is Sunday=0.
-  const startWeekday = (firstOfMonth.getDay() + 6) % 7;
+  // getDay() is Sunday=0 … Saturday=6.
+  const startWeekday =
+    weekStartsOn === 0
+      ? firstOfMonth.getDay()
+      : (firstOfMonth.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 

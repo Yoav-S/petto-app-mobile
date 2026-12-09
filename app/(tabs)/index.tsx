@@ -41,6 +41,7 @@ import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
 import type { BusinessCategory } from '@/services/places';
 import type { Pet } from '@/types/api';
+import { useLocale } from '@/context/LocaleContext';
 
 /** Greeting switches at these local hours. */
 const MORNING_HOUR = 5;
@@ -132,6 +133,7 @@ function greetingKey(now = new Date()): string {
 }
 
 export default function DiscoverHomeScreen() {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const { isDark } = useTheme();
   const colors = useColors();
@@ -479,22 +481,31 @@ export default function DiscoverHomeScreen() {
     <View style={styles.scrollStack}>
       <View style={styles.welcomeCard}>
         <View style={styles.petsBlock}>
-          <Text style={[styles.sectionTitle, styles.petTitle]}>{t('home.my_pets')}</Text>
+          <Text
+            style={[
+              styles.sectionTitle,
+              styles.petTitle,
+              isRTL ? styles.sectionTitleRtl : null,
+            ]}
+          >
+            {t('home.my_pets')}
+          </Text>
           <View
-            style={styles.rowTrack}
+            style={[styles.rowTrack, isRTL ? styles.rowTrackRtl : styles.rowTrackLtr]}
             onLayout={(event) => {
               const next = Math.round(event.nativeEvent.layout.width);
               setPetsTrack((current) => (current === next ? current : next));
             }}
           >
           <ScrollView
+            key={isRTL ? 'pets-rtl' : 'pets-ltr'}
             horizontal
             nestedScrollEnabled
             showsHorizontalScrollIndicator={false}
             decelerationRate="fast"
             snapToOffsets={petSnaps}
             disableIntervalMomentum
-            style={styles.petScroll}
+            style={styles.rowScroll}
             contentContainerStyle={styles.petScrollContent}
           >
             <TouchableOpacity
@@ -535,22 +546,31 @@ export default function DiscoverHomeScreen() {
       </View>
 
       <View style={styles.categoriesCard}>
-        <Text style={[styles.sectionTitle, styles.categoryTitle]}>{t('home.categories')}</Text>
+        <Text
+          style={[
+            styles.sectionTitle,
+            styles.categoryTitle,
+            isRTL ? styles.sectionTitleRtl : null,
+          ]}
+        >
+          {t('home.categories')}
+        </Text>
         <View
-          style={styles.rowTrack}
+          style={[styles.rowTrack, isRTL ? styles.rowTrackRtl : styles.rowTrackLtr]}
           onLayout={(event) => {
             const next = Math.round(event.nativeEvent.layout.width);
             setCategoryTrack((current) => (current === next ? current : next));
           }}
         >
         <ScrollView
+          key={isRTL ? 'categories-rtl' : 'categories-ltr'}
           horizontal
           nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
           decelerationRate="fast"
           snapToOffsets={categorySnaps}
           disableIntervalMomentum
-          style={styles.petScroll}
+          style={styles.rowScroll}
           contentContainerStyle={styles.categoryScroll}
         >
           {CATEGORIES.map((category) => (
@@ -608,6 +628,9 @@ export default function DiscoverHomeScreen() {
               onExpandedChange={(open) => {
                 setNearOpen(open);
                 rememberNearYouOpen(open);
+                // Clear restore after an explicit close (X or device back) so a
+                // layout pass cannot re-expand a sheet the user already shut.
+                if (!open) setRestoreNearOpen(false);
               }}
               frameHeight={frameHeight}
               places={places}
@@ -738,16 +761,32 @@ function makeStyles(colors: ThemeColors) {
       gap: 16,
     },
     sectionTitle: {
+      // Isolate from root `direction: rtl` so physical textAlign works
+      // (same pattern as ScreenHeader / HeaderTitle).
+      direction: 'ltr',
+      alignSelf: 'stretch',
+      width: '100%',
       fontFamily: 'Rubik-Regular',
       fontSize: 24,
       lineHeight: 28,
       color: colors.primaryText,
-      textAlign: 'left', // start edge under doLeftAndRightSwapInRTL
+      textAlign: 'left',
+      writingDirection: 'ltr',
+    },
+    sectionTitleRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
     },
     rowTrack: {
       width: '100%',
     },
-    petScroll: {
+    rowTrackLtr: {
+      direction: 'ltr',
+    },
+    rowTrackRtl: {
+      direction: 'rtl',
+    },
+    rowScroll: {
       width: '100%',
       flexGrow: 0,
     },
@@ -795,11 +834,12 @@ function makeStyles(colors: ThemeColors) {
       flexShrink: 0,
     },
     categoryTitle: {
-      marginStart: 20,
+      marginLeft: 20,
+      marginRight: 20,
     },
     categoryScroll: {
-      paddingStart: 20,
-      paddingEnd: 20,
+      paddingLeft: 20,
+      paddingRight: 20,
       gap: CATEGORY_TILE.gap,
       alignItems: 'flex-start',
       flexGrow: 0,

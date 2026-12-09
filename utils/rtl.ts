@@ -1,4 +1,4 @@
-import { type FlexAlignType, type TextStyle } from 'react-native';
+import { type FlexAlignType, type TextStyle, type ViewStyle } from 'react-native';
 import { isRTL } from '@/i18n';
 import type { ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,6 +42,23 @@ export function textAlignStart(): Pick<TextStyle, 'textAlign' | 'writingDirectio
     textAlign: textStart(),
     writingDirection: readingRTL() ? 'rtl' : 'ltr',
   };
+}
+
+/**
+ * Header back+title row. Forces physical LTR container + row-reverse in Hebrew
+ * so the control and title both sit on the right (root `direction: rtl` alone
+ * leaves title text on the far left).
+ */
+export function headerRowDirection(rtl: boolean = readingRTL()): ViewStyle {
+  return {
+    direction: 'ltr',
+    flexDirection: rtl ? 'row-reverse' : 'row',
+  };
+}
+
+/** Root `direction` for RN Modal trees (they do not inherit LocaleProvider). */
+export function modalDirection(rtl: boolean = readingRTL()): ViewStyle {
+  return { direction: rtl ? 'rtl' : 'ltr' };
 }
 
 /**

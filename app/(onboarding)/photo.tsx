@@ -29,11 +29,13 @@ import { goToPreviousOnboardingStep } from '@/utils/onboardingRoute';
 import { t } from '@/i18n';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { PET_PHOTO_STEP, PET_PHOTO_SHEET } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
 import { textAlignStart } from '@/utils/rtl';
 
 export default function PetPhotoOnboardingScreen() {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -66,18 +68,26 @@ export default function PetPhotoOnboardingScreen() {
   const hasPhoto = Boolean(photoUri);
   // Dog with no user pick → show bundled default in the polaroid frame.
   const showDefaultDog = !hasPhoto && draft.type === 'dog';
-  /** Polaroid slot inside the illustration — follows the hero as it scales. */
+  /** Polaroid slot — mirrors to the reading start edge in Hebrew. */
+  const photoW = Math.round(PET_PHOTO_STEP.userPhotoWidth * heroScale);
+  const photoH = Math.round(PET_PHOTO_STEP.userPhotoHeight * heroScale);
+  const photoTop = Math.round(PET_PHOTO_STEP.userPhotoTop * heroScale);
+  const photoLeftLtr = Math.round(PET_PHOTO_STEP.userPhotoLeft * heroScale);
   const photoSlot = {
-    width: Math.round(PET_PHOTO_STEP.userPhotoWidth * heroScale),
-    height: Math.round(PET_PHOTO_STEP.userPhotoHeight * heroScale),
-    top: Math.round(PET_PHOTO_STEP.userPhotoTop * heroScale),
-    left: Math.round(PET_PHOTO_STEP.userPhotoLeft * heroScale),
+    width: photoW,
+    height: photoH,
+    top: photoTop,
+    left: isRTL ? heroW - photoLeftLtr - photoW : photoLeftLtr,
   };
+  const maskW = Math.round(PET_PHOTO_STEP.maskWidth * heroScale);
+  const maskH = Math.round(PET_PHOTO_STEP.maskHeight * heroScale);
+  const maskTop = Math.round(PET_PHOTO_STEP.maskTop * heroScale);
+  const maskLeftLtr = Math.round(PET_PHOTO_STEP.maskLeft * heroScale);
   const maskSlot = {
-    width: Math.round(PET_PHOTO_STEP.maskWidth * heroScale),
-    height: Math.round(PET_PHOTO_STEP.maskHeight * heroScale),
-    top: Math.round(PET_PHOTO_STEP.maskTop * heroScale),
-    left: Math.round(PET_PHOTO_STEP.maskLeft * heroScale),
+    width: maskW,
+    height: maskH,
+    top: maskTop,
+    left: isRTL ? heroW - maskLeftLtr - maskW : maskLeftLtr,
   };
 
   const closeSheet = () => setSheetVisible(false);
@@ -229,7 +239,14 @@ export default function PetPhotoOnboardingScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('petOnboarding.photo_add_a11y')}
             >
-              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  // Mirror the fridge/polaroid art so the frame sits on the start edge.
+                  isRTL ? { transform: [{ scaleX: -1 }] } : null,
+                ]}
+                pointerEvents="none"
+              >
                 <OnboardingPhotoEmpty width={heroW} height={heroH} />
               </View>
               {hasPhoto ? (
@@ -267,6 +284,7 @@ export default function PetPhotoOnboardingScreen() {
                     left: maskSlot.left,
                     zIndex: 3,
                     elevation: 3,
+                    ...(isRTL ? { transform: [{ scaleX: -1 }] } : null),
                   }}
                   pointerEvents="none"
                 >

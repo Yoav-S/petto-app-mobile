@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
-import { useT } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 import { HEADER_LAYOUT } from '@/constants/layout';
 import { useHeaderTopPadding } from '@/utils/headerLayout';
 import HeaderIconButton, {
@@ -14,7 +14,7 @@ import HeaderTitle, {
   headerTitleNeedsTwoLines,
   TITLE_FROM_ARROW,
 } from '@/components/ui/HeaderTitle';
-import { chevronBackIcon } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
 
 interface SettingsHeaderProps {
   title: string;
@@ -29,7 +29,7 @@ const TITLE_LINE = 28;
 
 /**
  * Settings-style header. Owns top inset like ScreenHeader.
- * Titles are left-aligned, 16px from the arrow, full line width.
+ * Back + title cluster on the start edge (right in Hebrew).
  */
 export default function SettingsHeader({
   title,
@@ -38,6 +38,7 @@ export default function SettingsHeader({
   roundedBottom = 22,
 }: SettingsHeaderProps) {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -63,9 +64,9 @@ export default function SettingsHeader({
         <View
           style={[
             styles.header,
+            headerRowDirection(isRTL),
             {
               minHeight: rowMinHeight,
-              // Two-line titles: keep the first line level with the back arrow.
               alignItems: twoLines ? 'flex-start' : 'center',
             },
           ]}
@@ -99,7 +100,6 @@ const makeStyles = (c: ThemeColors) =>
       overflow: 'visible',
     },
     header: {
-      flexDirection: 'row',
       paddingHorizontal: HEADER_LAYOUT.paddingHorizontal,
       paddingVertical: HEADER_LAYOUT.paddingVertical,
       gap: TITLE_FROM_ARROW,

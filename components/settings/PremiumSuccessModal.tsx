@@ -13,6 +13,8 @@ import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useSettledModalVisible } from '@/components/ui/BottomSheetModal';
+import { useLocale } from '@/context/LocaleContext';
+import { modalDirection } from '@/utils/rtl';
 import { t } from '@/i18n';
 
 interface PremiumSuccessModalProps {
@@ -28,6 +30,7 @@ const BENEFIT_KEYS = [
 export default function PremiumSuccessModal({ visible, onClose }: PremiumSuccessModalProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
   const presented = useSettledModalVisible(visible);
 
   if (!presented) return null;
@@ -40,7 +43,7 @@ export default function PremiumSuccessModal({ visible, onClose }: PremiumSuccess
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, modalDirection(isRTL)]}>
           <TouchableWithoutFeedback>
             <View style={styles.card}>
               <View style={styles.iconWrap}>

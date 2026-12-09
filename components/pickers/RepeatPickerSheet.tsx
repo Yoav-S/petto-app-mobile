@@ -144,7 +144,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   dividerLine: {
     position: 'absolute',
     left: 0,
-    right: 0,
+    end: 0,
     top: 0,
     height: 0,
     borderTopWidth: 1,

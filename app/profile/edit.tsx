@@ -50,7 +50,8 @@ import PetPhotoImage from '@/components/ui/PetPhotoImage';
 import { HEADER_LAYOUT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import { chevronBackIcon } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
 
 const PHOTO_DESIGN = { size: 128, radius: 22 } as const;
 const PHOTO_EDIT_BTN = {
@@ -98,6 +99,7 @@ function snapshotFromPet(pet: Pet): ProfileSnapshot {
 
 export default function EditProfileScreen() {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
@@ -355,14 +357,16 @@ export default function EditProfileScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <View style={[styles.headerCard, { paddingTop: headerTopPadding }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, headerRowDirection(isRTL)]}>
           <HeaderIconButton
             onPress={() => router.back()}
             accessibilityLabel={t('petOnboarding.back')}
           >
             <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
           </HeaderIconButton>
-          <HeaderTitle hasTrailing={false}>{t('profile.edit.title')}</HeaderTitle>
+          <View style={styles.headerTitleSlot}>
+            <HeaderTitle hasTrailing={false}>{t('profile.edit.title')}</HeaderTitle>
+          </View>
         </View>
       </View>
 
@@ -575,11 +579,14 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   header: {
     minHeight: 44,
-    flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: PAGE_HORIZONTAL_PADDING,
     paddingVertical: 6,
     gap: 16,
+  },
+  headerTitleSlot: {
+    flex: 1,
+    minWidth: 0,
   },
   centered: {
     flex: 1,

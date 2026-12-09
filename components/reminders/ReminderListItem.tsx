@@ -5,6 +5,7 @@ import { LIST_CARD_LAST_SHADOW } from '@/constants/layout';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import CardBottomFadeOverlay from '@/components/ui/CardBottomFadeOverlay';
+import { textEnd } from '@/utils/rtl';
 
 const CARD_PAD_V = 22;
 const STACK_GAP = 10;
@@ -203,7 +204,7 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.primaryText,
-      textAlign: 'right',
+      textAlign: textEnd(),
       flexShrink: 0,
     },
     day: {
@@ -211,7 +212,7 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
-      textAlign: 'right',
+      textAlign: textEnd(),
       flexShrink: 0,
     },
   });

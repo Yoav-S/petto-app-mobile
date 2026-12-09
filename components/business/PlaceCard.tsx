@@ -10,6 +10,7 @@ import { formatKm, formatRating } from '@/utils/localeFormat';
 import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
 import { placeHoursStatus } from '@/services/placeHours';
 import type { BusinessPlace } from '@/services/places';
+import { textAlignStart } from '@/utils/rtl';
 
 /** Figma image is 335×278 on a 375-wide screen. The card width follows the device; the height keeps this ratio. */
 const BUSINESS_IMAGE_RATIO = 335 / 278;
@@ -257,7 +258,7 @@ function makeStyles(colors: ThemeColors) {
       lineHeight: 16,
       color: colors.secondaryText,
       includeFontPadding: false,
-      textAlign: 'left', // start under doLeftAndRightSwapInRTL
+      ...textAlignStart(),
     },
     statusRow: {
       minHeight: 16,

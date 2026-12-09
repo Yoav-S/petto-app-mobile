@@ -13,7 +13,8 @@ import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSettledModalVisible } from '@/components/ui/BottomSheetModal';
-import { useT } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
+import { modalDirection } from '@/utils/rtl';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -144,6 +145,7 @@ export default function ConfirmModal({
   visible,
   ...dialogProps
 }: ConfirmModalProps) {
+  const { isRTL } = useLocale();
   const presented = useSettledModalVisible(visible);
 
   if (!presented) return null;
@@ -155,7 +157,9 @@ export default function ConfirmModal({
       animationType="fade"
       onRequestClose={dialogProps.onCancel}
     >
-      <ConfirmDialogSurface {...dialogProps} />
+      <View style={[{ flex: 1 }, modalDirection(isRTL)]}>
+        <ConfirmDialogSurface {...dialogProps} />
+      </View>
     </Modal>
   );
 }

@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import {
   getCalendarCells,
@@ -18,7 +19,7 @@ import {
   isSameDay,
   MONTH_KEYS,
   toIsoDate,
-  WEEKDAY_KEYS,
+  weekdayKeysForLocale,
   type CalendarCell,
 } from '@/utils/calendar';
 
@@ -61,9 +62,12 @@ export default function CalendarPickerCore({
   minDate,
   resetKey,
 }: CalendarPickerCoreProps) {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const now = useMemo(() => new Date(), []);
+  const weekdayKeys = useMemo(() => weekdayKeysForLocale(isRTL), [isRTL]);
+  const weekStartsOn = isRTL ? (0 as const) : (1 as const);
 
   const [mode, setMode] = useState<CalendarPickerMode>('day');
   const [viewYear, setViewYear] = useState(value?.getFullYear() ?? now.getFullYear());
@@ -78,7 +82,10 @@ export default function CalendarPickerCore({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
-  const cells = useMemo(() => getCalendarCells(viewYear, viewMonth), [viewYear, viewMonth]);
+  const cells = useMemo(
+    () => getCalendarCells(viewYear, viewMonth, weekStartsOn),
+    [viewYear, viewMonth, weekStartsOn],
+  );
   const years = useMemo(
     () =>
       getYearOptions(
@@ -193,7 +200,7 @@ export default function CalendarPickerCore({
   const renderDays = () => (
     <View style={styles.daysBlock}>
       <View style={styles.weekdayRow}>
-        {WEEKDAY_KEYS.map((key) => (
+        {weekdayKeys.map((key) => (
           <Text key={key} style={styles.weekday}>
             {t(`petOnboarding.weekday_${key}`)}
           </Text>

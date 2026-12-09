@@ -45,7 +45,9 @@ import { HealthFormScreen } from '@/components/health/HealthKeyboardFooter';
 import EditPhotoSheet from '@/components/health/EditPhotoSheet';
 import { OnboardingPhotoAdd } from '@/components/brand/onboarding';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
-import { chevronBackIcon } from '@/utils/rtl';
+import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronBackIcon, headerRowDirection, modalDirection } from '@/utils/rtl';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHOTO_SIZE = 128;
@@ -56,23 +58,23 @@ const PROFILE_HEADER_BOTTOM = 22;
 
 function MyProfileHeader() {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={[styles.profileHeader, { paddingTop: insets.top + PROFILE_HEADER_GAP }]}>
-      <View style={styles.profileTitleRow}>
+      <View style={[styles.profileTitleRow, headerRowDirection(isRTL)]}>
         <HeaderIconButton
           onPress={() => router.back()}
           accessibilityLabel={t('petOnboarding.back')}
         >
           <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
-        <Text style={styles.profileTitle} numberOfLines={1}>
-          {t('settings.my_profile')}
-        </Text>
-        <View style={styles.profileTitleSpacer} />
+        <View style={styles.profileTitleSlot}>
+          <HeaderTitle hasTrailing={false}>{t('settings.my_profile')}</HeaderTitle>
+        </View>
       </View>
     </View>
   );
@@ -464,7 +466,7 @@ export default function AccountSettingsScreen() {
         onRequestClose={cancelEmailChange}
       >
         <KeyboardAvoidingView
-          style={styles.otpBackdrop}
+          style={[styles.otpBackdrop, modalDirection(isRTL)]}
           behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
         >
           <Pressable
@@ -526,22 +528,13 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 4,
     },
     profileTitleRow: {
-      height: PROFILE_HEADER_ROW,
-      flexDirection: 'row',
+      minHeight: PROFILE_HEADER_ROW,
       alignItems: 'center',
-      justifyContent: 'space-between',
+      gap: TITLE_FROM_ARROW,
     },
-    profileTitle: {
+    profileTitleSlot: {
       flex: 1,
-      textAlign: 'center',
-      fontFamily: 'Rubik-Regular',
-      fontSize: 24,
-      lineHeight: 28,
-      color: c.primaryText,
-    },
-    profileTitleSpacer: {
-      width: HEADER_ICON_BTN.size,
-      height: HEADER_ICON_BTN.size,
+      minWidth: 0,
     },
     form: {
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,

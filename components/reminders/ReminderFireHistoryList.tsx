@@ -21,6 +21,7 @@ import ScrollFadeBand from '@/components/ui/ScrollFadeBand';
 import { categoryLabel } from '@/components/pickers/CategoryPickerSheet';
 import { formatSheetClockTime } from '@/components/reminders/reminderFormShared';
 import { t } from '@/i18n';
+import { textEnd } from '@/utils/rtl';
 import type { Reminder } from '@/types/api';
 import {
   REMINDER_CATEGORIES,
@@ -537,7 +538,7 @@ const makeRowStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.primaryText,
-      textAlign: 'right',
+      textAlign: textEnd(),
     },
     desc: {
       flex: 1,
@@ -553,6 +554,6 @@ const makeRowStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
-      textAlign: 'right',
+      textAlign: textEnd(),
     },
   });

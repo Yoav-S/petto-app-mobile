@@ -42,6 +42,8 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 const HEADER_GAP = 10;
 const HEADER_ROW = 32;
@@ -49,20 +51,23 @@ const HEADER_BOTTOM = 22;
 
 function AddPetHeader() {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + HEADER_GAP }]}>
-      <View style={styles.headerRow}>
+      <View style={[styles.headerRow, headerRowDirection(isRTL)]}>
         <HeaderIconButton
           onPress={() => router.back()}
           accessibilityLabel={t('common.close')}
         >
           <Ionicons name="close" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
-        <HeaderTitle hasTrailing={false}>{t('pets.add_title')}</HeaderTitle>
+        <View style={styles.headerTitleSlot}>
+          <HeaderTitle hasTrailing={false}>{t('pets.add_title')}</HeaderTitle>
+        </View>
       </View>
     </View>
   );
@@ -426,9 +431,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     headerRow: {
       minHeight: HEADER_ROW,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
+    },
+    headerTitleSlot: {
+      flex: 1,
+      minWidth: 0,
     },
     safeArea: {
       flex: 1,

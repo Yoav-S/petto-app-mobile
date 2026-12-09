@@ -3,11 +3,11 @@ import { Text, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { HEADER_LAYOUT } from '@/constants/layout';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
 import { estimateTextWidth, wrapTextAtWords } from '@/utils/textWidth';
-import { readingRTL, textStart } from '@/utils/rtl';
 
-/** Kept for callers — titles are always left + full size. */
+/** Kept for callers — titles hug the start edge (right in Hebrew) at full size. */
 export type HeaderTitleFit = 'oneLine' | 'wrap';
 
 interface HeaderTitleProps {
@@ -53,7 +53,7 @@ export function headerTitleNeedsTwoLines(
 
 /**
  * Cross-app header title:
- * - Always left-aligned
+ * - Aligned to the reading start edge (left in LTR, right in Hebrew)
  * - 16px from the back arrow (via parent gap)
  * - Full 24px — never shrinks for short titles
  * - Uses the full line; wraps at a space only when needed so no word is cut
@@ -63,6 +63,7 @@ export default function HeaderTitle({
   fit: _fit = 'wrap',
   hasTrailing = false,
 }: HeaderTitleProps) {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { width: windowWidth } = useWindowDimensions();
@@ -80,6 +81,10 @@ export default function HeaderTitle({
     [layout.display],
   );
 
+  // Physical align — headers use direction:'ltr' + row-reverse, so 'right'
+  // always means next to the back control in Hebrew.
+  const textAlign = isRTL ? ('right' as const) : ('left' as const);
+
   return (
     <View
       style={[
@@ -89,7 +94,7 @@ export default function HeaderTitle({
     >
       {rows.map((row, index) => (
         <Text
-          key={`${index}-${row}`}
+          key={`${index}-${row}-${isRTL ? 'rtl' : 'ltr'}`}
           style={[
             styles.title,
             {
@@ -97,8 +102,8 @@ export default function HeaderTitle({
               fontSize: TITLE_MAX,
               height: TITLE_LINE,
               lineHeight: TITLE_LINE,
-              textAlign: textStart(),
-              writingDirection: readingRTL() ? 'rtl' : 'ltr',
+              textAlign,
+              writingDirection: isRTL ? 'rtl' : 'ltr',
             },
           ]}
           numberOfLines={1}
