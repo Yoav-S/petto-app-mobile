@@ -8,10 +8,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { LIST_CARD_LAST_SHADOW } from '@/constants/layout';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import CardBottomFadeOverlay from '@/components/ui/CardBottomFadeOverlay';
 import ListRowPressable from '@/components/ui/ListRowPressable';
 import { t } from '@/i18n';
 import { formatHealthDateMeta, truncatePreviewText } from '@/utils/calendar';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export const HEALTH_LIST_CARD_WIDTH = '100%';
 export const HEALTH_LIST_ITEM_GAP = 4;
@@ -73,8 +75,11 @@ export default function HealthListItem({
   onLongPress,
   onReminderPress,
 }: HealthListItemProps) {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const rowDir = headerRowDirection(isRTL);
+  const copyAlign = textAlignStart();
 
   const displayTitle = truncatePreviewText(title, TITLE_CHARS);
   const displaySubtitle = subtitle?.trim() ?? '';
@@ -91,14 +96,19 @@ export default function HealthListItem({
 
   return (
     <ListRowPressable
-      style={[styles.card, last ? styles.cardLast : null]}
+      style={[styles.card, styles.shellLtr, last ? styles.cardLast : null]}
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={!onPress}
     >
+      {/* LTR shell + one reverse — title/copy on start; bell on end (both platforms). */}
       <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, styles.rowMain]} numberOfLines={1} ellipsizeMode="tail">
+        <View style={[styles.titleRow, rowDir]}>
+          <Text
+            style={[styles.title, styles.rowMain, copyAlign]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {displayTitle}
           </Text>
           {hasReminder ? (
@@ -117,7 +127,7 @@ export default function HealthListItem({
 
         {hasSubtitle ? (
           <Text
-            style={styles.subtitle}
+            style={[styles.subtitle, copyAlign]}
             numberOfLines={SUBTITLE_MAX_LINES}
             ellipsizeMode="tail"
           >
@@ -126,7 +136,7 @@ export default function HealthListItem({
         ) : null}
 
         {metaLabel ? (
-          <Text style={styles.meta} numberOfLines={1} ellipsizeMode="tail">
+          <Text style={[styles.meta, copyAlign]} numberOfLines={1} ellipsizeMode="tail">
             {metaLabel}
           </Text>
         ) : null}
@@ -162,6 +172,9 @@ const makeStyles = (c: ThemeColors) =>
       boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
       elevation: 3,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     cardLast: {
       ...LIST_CARD_LAST_SHADOW,
     },
@@ -171,7 +184,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     titleRow: {
       width: '100%',
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,

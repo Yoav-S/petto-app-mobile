@@ -5,14 +5,18 @@ import { Star } from 'lucide-react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import type { PlaceReview } from '@/services/places';
 import { postedLabel } from '@/utils/reviewPosted';
 import { formatRating } from '@/utils/localeFormat';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export { postedLabel };
 
 const PREVIEW_LINES = 5;
+/** Avatar 42 + gap 16 — indent body/date past the avatar column. */
+const AVATAR_INDENT = 58;
 
 interface ReviewListCardProps {
   review: PlaceReview;
@@ -28,29 +32,36 @@ export default function ReviewListCard({
   onMenuPress,
   expanded = false,
 }: ReviewListCardProps) {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const body = review.comment?.trim() ?? '';
+  const copyAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
+  const indent = isRTL
+    ? { marginRight: AVATAR_INDENT, marginLeft: 0 }
+    : { marginLeft: AVATAR_INDENT, marginRight: 0 };
 
   return (
     <Pressable
-      style={styles.card}
+      style={[styles.card, styles.shellLtr]}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
     >
-      <View style={styles.top}>
+      {/* LTR shell + one reverse — avatar/name on start, ⋮ on end. */}
+      <View style={[styles.top, rowDir]}>
         {review.author_photo ? (
           <Image source={{ uri: review.author_photo }} style={styles.avatar} contentFit="cover" />
         ) : (
           <View style={styles.avatar} />
         )}
-        <View style={styles.identity}>
+        <View style={[styles.identity, rowDir]}>
           <View style={styles.person}>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={[styles.name, copyAlign]} numberOfLines={1}>
               {review.author_name || t('business.pet_parent')}
             </Text>
-            <View style={styles.rating}>
+            <View style={[styles.rating, isRTL ? styles.alignStartRtl : null]}>
               <Star size={12} color={colors.primaryText} fill={colors.primaryText} />
               <Text style={styles.ratingText}>{formatRating(review.rating)}</Text>
             </View>
@@ -70,14 +81,14 @@ export default function ReviewListCard({
       </View>
       {body ? (
         <Text
-          style={styles.body}
+          style={[styles.body, copyAlign, indent]}
           numberOfLines={expanded ? undefined : PREVIEW_LINES}
           ellipsizeMode="tail"
         >
           {body}
         </Text>
       ) : null}
-      <Text style={styles.date}>{postedLabel(review.created_at)}</Text>
+      <Text style={[styles.date, copyAlign, indent]}>{postedLabel(review.created_at)}</Text>
     </Pressable>
   );
 }
@@ -92,8 +103,10 @@ const makeStyles = (c: ThemeColors) =>
       paddingHorizontal: 20,
       gap: 10,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     top: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
     },
@@ -105,7 +118,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     identity: {
       flex: 1,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 10,
@@ -125,6 +137,10 @@ const makeStyles = (c: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
+      alignSelf: 'flex-start',
+    },
+    alignStartRtl: {
+      alignSelf: 'flex-end',
     },
     ratingText: {
       fontFamily: 'Rubik-Medium',
@@ -138,16 +154,15 @@ const makeStyles = (c: ThemeColors) =>
       height: 24,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
     body: {
-      marginStart: 58,
       fontFamily: 'Rubik-Regular',
       fontSize: 14,
       lineHeight: 20,
       color: c.primaryText,
     },
     date: {
-      marginStart: 58,
       fontFamily: 'Rubik-Regular',
       fontSize: 12,
       lineHeight: 16,

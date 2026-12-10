@@ -17,7 +17,9 @@ import HeaderScrollLayout from '@/components/ui/HeaderScrollLayout';
 import { useFocusEffect } from '@react-navigation/native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { useToast } from '@/context/ToastContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
 import EmptyState from '@/components/ui/EmptyState';
@@ -85,8 +87,11 @@ type NoteListItem =
   | { type: 'note'; note: JournalNote };
 
 export default function HealthDetailsScreen() {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const copyAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   const toast = useToast();
   const router = useRouter();
   const { id, title: titleParam } = useLocalSearchParams<{ id: string; title?: string }>();
@@ -447,6 +452,7 @@ export default function HealthDetailsScreen() {
           <Text
             style={[
               styles.dateHeader,
+              copyAlign,
               item.isFirst ? styles.dateHeaderFirst : null,
             ]}
           >
@@ -462,6 +468,7 @@ export default function HealthDetailsScreen() {
         <ListRowPressable
           style={[
             styles.noteCard,
+            styles.shellLtr,
             followedByNote ? styles.noteCardSameDay : null,
             index === noteListItems.length - 1 ? styles.noteCardLast : null,
           ]}
@@ -484,7 +491,7 @@ export default function HealthDetailsScreen() {
             </View>
           ) : null}
           {note.text.trim() ? (
-            <Text style={styles.noteText} numberOfLines={3}>
+            <Text style={[styles.noteText, copyAlign]} numberOfLines={3}>
               {note.text.trim()}
             </Text>
           ) : null}
@@ -493,11 +500,12 @@ export default function HealthDetailsScreen() {
               <HealthReminderLine
                 date={note.linked_reminder_date}
                 time={note.linked_reminder_time}
+                style={copyAlign}
               />
             </View>
           ) : null}
           {canEdit ? (
-            <View style={styles.iconRow}>
+            <View style={[styles.iconRow, rowDir]}>
               <TouchableOpacity
                 onPress={() => {
                   setReminderNote(null);
@@ -524,7 +532,17 @@ export default function HealthDetailsScreen() {
         </ListRowPressable>
       );
     },
-    [colors.secondaryText, failedPhotoIds, noteListItems, openNote, openReminder, record?.status, styles],
+    [
+      colors.secondaryText,
+      copyAlign,
+      failedPhotoIds,
+      noteListItems,
+      openNote,
+      openReminder,
+      record?.status,
+      rowDir,
+      styles,
+    ],
   );
 
   const headerTitle =
@@ -792,6 +810,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     alignSelf: 'center',
     maxWidth: 300,
   },
+  shellLtr: {
+    direction: 'ltr',
+  },
   noteCard: {
     width: '100%',
     alignSelf: 'stretch',
@@ -840,7 +861,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     minHeight: 20,
   },
   iconRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     height: 24,
     gap: 16,

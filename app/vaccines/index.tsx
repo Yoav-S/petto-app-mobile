@@ -29,12 +29,14 @@ import ListLoadMoreFooter from '@/components/ui/ListLoadMoreFooter';
 import ListFetchBlocker from '@/components/ui/ListFetchBlocker';
 import { t } from '@/i18n';
 import { useActivePet } from '@/store/petStore';
+import { useLocale } from '@/context/LocaleContext';
 import { getErrorMessage } from '@/services/errors';
 import { formatDisplayDateLong } from '@/utils/calendar';
 import { deleteVaccination, listVaccinations } from '@/services/vaccines';
 import { invalidateVaccinations } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
 import { useCursorPagination } from '@/hooks/useCursorPagination';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import type { Vaccination } from '@/types/api';
 
 
@@ -63,10 +65,13 @@ function VaccineThumbnail({ uri }: { uri?: string | null }) {
 
 export default function VaccinesScreen() {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { activePetId } = useActivePet();
   const { fabBottom, fabTopInset } = useHomePanelLayout();
+  const rowDir = headerRowDirection(isRTL);
+  const copyAlign = textAlignStart();
 
   const fetchPage = useCallback(
     async (params: { limit: number; cursor?: string }) => {
@@ -226,26 +231,49 @@ export default function VaccinesScreen() {
             onDelete={() => handleDeleteVaccine(item.id)}
           >
             <ListRowPressable
-              style={[styles.card, index === items.length - 1 ? styles.cardLast : null]}
+              style={[
+                styles.card,
+                rowDir,
+                index === items.length - 1 ? styles.cardLast : null,
+              ]}
               onPress={() => {
                 setSwipeOpenId(null);
                 router.push(`/vaccines/${item.id}` as never);
               }}
             >
               <VaccineThumbnail uri={item.photo_url} />
-              <View style={styles.cardBody}>
-                <Text style={styles.cardTitle} numberOfLines={1}>
+              {/* LTR shell + one reverse — title/חוסן near thumb (start); בתוקף on end. */}
+              <View style={[styles.cardBody, styles.shellLtr]}>
+                <Text style={[styles.cardTitle, copyAlign]} numberOfLines={1}>
                   {item.name}
                 </Text>
-                <View style={styles.datesRow}>
-                  <View style={styles.dateCol}>
-                    <Text style={styles.dateLabel}>{t('vaccines.vaccinated_on')}</Text>
-                    <Text style={styles.dateValue}>{formatDisplayDateLong(item.date)}</Text>
+                <View style={[styles.datesRow, rowDir]}>
+                  <View style={[styles.dateCol, isRTL ? styles.colAlignEnd : null]}>
+                    <Text style={[styles.dateLabel, copyAlign]}>
+                      {t('vaccines.vaccinated_on')}
+                    </Text>
+                    <Text style={[styles.dateValue, copyAlign]}>
+                      {formatDisplayDateLong(item.date)}
+                    </Text>
                   </View>
                   {item.next_date ? (
-                    <View style={[styles.dateCol, styles.dateColRight]}>
-                      <Text style={styles.dateLabel}>{t('vaccines.valid_until')}</Text>
-                      <Text style={styles.dateValue}>{formatDisplayDateLong(item.next_date)}</Text>
+                    <View style={[styles.dateCol, isRTL ? styles.colAlignStart : styles.colAlignEnd]}>
+                      <Text
+                        style={[
+                          styles.dateLabel,
+                          isRTL ? styles.textLeft : styles.textRight,
+                        ]}
+                      >
+                        {t('vaccines.valid_until')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.dateValue,
+                          isRTL ? styles.textLeft : styles.textRight,
+                        ]}
+                      >
+                        {formatDisplayDateLong(item.next_date)}
+                      </Text>
                     </View>
                   ) : null}
                 </View>
@@ -357,7 +385,6 @@ const makeStyles = (c: ThemeColors) =>
       paddingLeft: 20,
       paddingRight: 20,
       gap: 10,
-      flexDirection: 'row',
       alignItems: 'flex-start',
       overflow: 'hidden',
       shadowColor: '#2D2D2A',
@@ -369,6 +396,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     cardLast: {
       ...LIST_CARD_LAST_SHADOW,
+    },
+    shellLtr: {
+      direction: 'ltr',
     },
     thumb: {
       width: 48,
@@ -397,14 +427,25 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     datesRow: {
-      flexDirection: 'row',
       justifyContent: 'space-between',
     },
     dateCol: {
       flex: 1,
     },
-    dateColRight: {
+    colAlignStart: {
+      alignItems: 'flex-start',
+    },
+    colAlignEnd: {
       alignItems: 'flex-end',
+    },
+    /** Valid-until column sits on the end edge (left in HE). */
+    textLeft: {
+      textAlign: 'left',
+      writingDirection: 'rtl',
+    },
+    textRight: {
+      textAlign: 'right',
+      writingDirection: 'ltr',
     },
     dateLabel: {
       fontFamily: 'Rubik-Regular',

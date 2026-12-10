@@ -94,7 +94,7 @@ export function formatUpcomingCount(count: number): string {
   return `${count} ${t('home.remindersCard.upcoming')}`;
 }
 
-type RelativeUnit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month';
+type RelativeUnit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
 
 const RO_RELATIVE: Record<RelativeUnit, { one: string; few: string }> = {
   second: { one: 'o secundă', few: 'secunde' },
@@ -103,6 +103,7 @@ const RO_RELATIVE: Record<RelativeUnit, { one: string; few: string }> = {
   day: { one: 'o zi', few: 'zile' },
   week: { one: 'o săptămână', few: 'săptămâni' },
   month: { one: 'o lună', few: 'luni' },
+  year: { one: 'un an', few: 'ani' },
 };
 
 const EN_RELATIVE: Record<RelativeUnit, { one: string; many: string }> = {
@@ -112,6 +113,7 @@ const EN_RELATIVE: Record<RelativeUnit, { one: string; many: string }> = {
   day: { one: 'business.day_ago', many: 'business.days_ago' },
   week: { one: 'business.week_ago', many: 'business.weeks_ago' },
   month: { one: 'business.month_ago', many: 'business.months_ago' },
+  year: { one: 'business.year_ago', many: 'business.years_ago' },
 };
 
 const RU_RELATIVE: Record<RelativeUnit, { one: string; few: string; many: string }> = {
@@ -121,10 +123,48 @@ const RU_RELATIVE: Record<RelativeUnit, { one: string; few: string; many: string
   day: { one: 'день назад', few: 'дня назад', many: 'дней назад' },
   week: { one: 'неделю назад', few: 'недели назад', many: 'недель назад' },
   month: { one: 'месяц назад', few: 'месяца назад', many: 'месяцев назад' },
+  year: { one: 'год назад', few: 'года назад', many: 'лет назад' },
 };
 
-/** Relative time: EN "3 hours ago", RO "acum 3 ore", RU "3 часа назад". */
+/** Hebrew 3–10 agree with noun gender (שלושה חודשים / שלוש שנים). */
+const HE_NUM_M = ['', '', '', 'שלושה', 'ארבעה', 'חמישה', 'שישה', 'שבעה', 'שמונה', 'תשעה', 'עשרה'] as const;
+const HE_NUM_F = ['', '', '', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע', 'עשר'] as const;
+
+type HeRelative = {
+  gender: 'm' | 'f';
+  /** Full phrase: לפני חודש */
+  one: string;
+  /** Full phrase: לפני חודשיים */
+  dual: string;
+  /** Plural noun only: חודשים → לפני שלושה חודשים */
+  many: string;
+};
+
+const HE_RELATIVE: Record<RelativeUnit, HeRelative> = {
+  second: { gender: 'f', one: 'לפני שנייה', dual: 'לפני שתי שניות', many: 'שניות' },
+  minute: { gender: 'f', one: 'לפני דקה', dual: 'לפני שתי דקות', many: 'דקות' },
+  hour: { gender: 'f', one: 'לפני שעה', dual: 'לפני שעתיים', many: 'שעות' },
+  day: { gender: 'm', one: 'לפני יום', dual: 'לפני יומיים', many: 'ימים' },
+  week: { gender: 'm', one: 'לפני שבוע', dual: 'לפני שבועיים', many: 'שבועות' },
+  month: { gender: 'm', one: 'לפני חודש', dual: 'לפני חודשיים', many: 'חודשים' },
+  year: { gender: 'f', one: 'לפני שנה', dual: 'לפני שנתיים', many: 'שנים' },
+};
+
+function formatHeAgo(count: number, unit: RelativeUnit): string {
+  const n = Math.max(1, Math.floor(count));
+  const forms = HE_RELATIVE[unit];
+  if (n === 1) return forms.one;
+  if (n === 2) return forms.dual;
+  const words = forms.gender === 'm' ? HE_NUM_M : HE_NUM_F;
+  if (n >= 3 && n <= 10) return `לפני ${words[n]} ${forms.many}`;
+  return `לפני ${n} ${forms.many}`;
+}
+
+/** Relative time: EN "3 hours ago", HE "לפני שלושה חודשים", RO "acum 3 ore". */
 export function formatRelativeAgo(count: number, unit: RelativeUnit): string {
+  if (currentLocale === 'he') {
+    return formatHeAgo(count, unit);
+  }
   if (currentLocale === 'ro') {
     const words = RO_RELATIVE[unit];
     return `acum ${formatRoUnit(count, words.one, words.few)}`;

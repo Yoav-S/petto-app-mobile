@@ -92,6 +92,7 @@ type Draft = {
 
 export default function AccountSettingsScreen() {
   const navigation = useNavigation();
+  const { isRTL } = useLocale();
   const { user, signOut, markAccountName, markAccountPhoto } = useAuth();
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();

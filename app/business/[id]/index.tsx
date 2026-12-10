@@ -16,7 +16,13 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Globe, MapPin, Phone, Send, Star } from 'lucide-react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { chevronBackIcon, chevronForwardIcon, headerRowDirection, modalDirection } from '@/utils/rtl';
+import {
+  chevronBackIcon,
+  chevronForwardIcon,
+  headerRowDirection,
+  modalDirection,
+  textAlignStart,
+} from '@/utils/rtl';
 import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
 import { useLocale } from '@/context/LocaleContext';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
@@ -260,6 +266,8 @@ export default function BusinessScreen() {
   }>();
   const router = useRouter();
   const { isRTL } = useLocale();
+  const copyAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const { isDark } = useTheme();
@@ -802,8 +810,9 @@ export default function BusinessScreen() {
                 contentContainerStyle={styles.reviewRow}
               >
                 {previewReviews.map((review) => (
-                  <View key={review.id} style={styles.reviewCard}>
-                    <View style={styles.reviewHead}>
+                  <View key={review.id} style={[styles.reviewCard, styles.shellLtr]}>
+                    {/* LTR shell + row-reverse once — avatar/name on start, ⋮ on end (both platforms). */}
+                    <View style={[styles.reviewHead, rowDir]}>
                       {review.author_photo ? (
                         <Image
                           source={{ uri: review.author_photo }}
@@ -813,11 +822,10 @@ export default function BusinessScreen() {
                       ) : (
                         <View style={styles.reviewAvatar} />
                       )}
-                      {/* One text column: starts with name, ends at the ⋮ edge */}
                       <View style={styles.reviewCopy}>
                         <View style={styles.reviewIdentity}>
-                          <View style={styles.reviewNameRow}>
-                            <Text style={styles.reviewName} numberOfLines={1}>
+                          <View style={[styles.reviewNameRow, rowDir]}>
+                            <Text style={[styles.reviewName, copyAlign]} numberOfLines={1}>
                               {review.author_name || t('business.pet_parent')}
                             </Text>
                             <Pressable
@@ -834,7 +842,12 @@ export default function BusinessScreen() {
                               />
                             </Pressable>
                           </View>
-                          <View style={styles.reviewRating}>
+                          <View
+                            style={[
+                              styles.reviewRating,
+                              isRTL ? styles.alignStartRtl : null,
+                            ]}
+                          >
                             <Star
                               size={12}
                               color={isDark ? colors.brand : '#004741'}
@@ -852,14 +865,14 @@ export default function BusinessScreen() {
                         </View>
                         {review.comment ? (
                           <Text
-                            style={styles.reviewBody}
+                            style={[styles.reviewBody, copyAlign]}
                             numberOfLines={3}
                             ellipsizeMode="tail"
                           >
                             {review.comment}
                           </Text>
                         ) : null}
-                        <Text style={styles.reviewDate}>
+                        <Text style={[styles.reviewDate, copyAlign]}>
                           {postedLabel(review.created_at)}
                         </Text>
                       </View>
@@ -881,17 +894,30 @@ export default function BusinessScreen() {
               {contactPhones.map((phone) => (
                 <Pressable
                   key={phone}
-                  style={styles.contactRow}
+                  style={[
+                    styles.contactRow,
+                    rowDir,
+                    isRTL ? styles.contactRowRtl : null,
+                  ]}
                   onPress={() => showPhones([phone])}
                   accessibilityRole="button"
                 >
                   <Phone size={24} color={colors.primaryText} />
-                  <Text style={styles.contactValue} numberOfLines={1}>{phone}</Text>
+                  <Text
+                    style={[styles.contactValue, isRTL ? styles.contactValueRtl : null]}
+                    numberOfLines={1}
+                  >
+                    {phone}
+                  </Text>
                 </Pressable>
               ))}
               {website ? (
                 <Pressable
-                  style={styles.contactRow}
+                  style={[
+                    styles.contactRow,
+                    rowDir,
+                    isRTL ? styles.contactRowRtl : null,
+                  ]}
                   onPress={() => {
                     if (place?.id && trackedLocationId) {
                       trackPlaceEvent(place.id, trackedLocationId, 'website');
@@ -901,12 +927,21 @@ export default function BusinessScreen() {
                   accessibilityRole="button"
                 >
                   <Globe size={24} color={colors.primaryText} />
-                  <Text style={styles.contactValue} numberOfLines={1}>{website}</Text>
+                  <Text
+                    style={[styles.contactValue, isRTL ? styles.contactValueRtl : null]}
+                    numberOfLines={1}
+                  >
+                    {website}
+                  </Text>
                 </Pressable>
               ) : null}
               {instagram ? (
                 <Pressable
-                  style={styles.contactRow}
+                  style={[
+                    styles.contactRow,
+                    rowDir,
+                    isRTL ? styles.contactRowRtl : null,
+                  ]}
                   onPress={() => {
                     if (place?.id && trackedLocationId) {
                       trackPlaceEvent(place.id, trackedLocationId, 'instagram');
@@ -916,7 +951,12 @@ export default function BusinessScreen() {
                   accessibilityRole="button"
                 >
                   <Ionicons name="logo-instagram" size={24} color={colors.primaryText} />
-                  <Text style={styles.contactValue} numberOfLines={1}>{instagram}</Text>
+                  <Text
+                    style={[styles.contactValue, isRTL ? styles.contactValueRtl : null]}
+                    numberOfLines={1}
+                  >
+                    {instagram}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -1564,6 +1604,9 @@ const makeStyles = (c: ThemeColors) =>
     reviewRow: {
       gap: 6,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     reviewCard: {
       width: 313,
       borderRadius: 24,
@@ -1574,7 +1617,6 @@ const makeStyles = (c: ThemeColors) =>
       gap: 6,
     },
     reviewHead: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
       gap: REVIEW_HEAD_GAP,
     },
@@ -1594,7 +1636,6 @@ const makeStyles = (c: ThemeColors) =>
       gap: 2,
     },
     reviewNameRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: REVIEW_NAME_GAP,
       minHeight: 20,
@@ -1614,13 +1655,16 @@ const makeStyles = (c: ThemeColors) =>
       justifyContent: 'center',
       flexShrink: 0,
     },
-    /** Figma: 32×16, gap 4 — no chip background. */
+    /** Figma: 32×16, gap 4 — no chip background. Score stays LTR; group mirrors. */
     reviewRating: {
-      width: 32,
       height: 16,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
+      alignSelf: 'flex-start',
+    },
+    alignStartRtl: {
+      alignSelf: 'flex-end',
     },
     reviewRatingText: {
       fontFamily: 'Rubik-Medium',
@@ -1674,9 +1718,12 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
+      justifyContent: 'flex-start',
+    },
+    contactRowRtl: {
+      justifyContent: 'flex-end',
     },
     contactValue: {
       flex: 1,
@@ -1684,6 +1731,12 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 16,
       lineHeight: 24,
       color: c.primaryText,
+    },
+    contactValueRtl: {
+      flexGrow: 0,
+      flexShrink: 1,
+      writingDirection: 'ltr',
+      textAlign: 'left',
     },
     hoursList: {
       gap: 6,

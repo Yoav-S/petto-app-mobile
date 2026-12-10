@@ -350,7 +350,7 @@ export default function HomeScreen() {
                       <Text style={[styles.tabText, selected && styles.tabTextOn]}>
                         {tab === 'overview'
                           ? t('profile.tab_overview')
-                          : t('profile.tab_about')}
+                          : t('profile.tab_details')}
                       </Text>
                     </View>
                   </TouchableOpacity>

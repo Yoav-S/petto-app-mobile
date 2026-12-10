@@ -9,6 +9,9 @@ import {
 } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
+
 interface SegmentedControlProps {
   tabs: string[];
   activeTab: string;
@@ -33,11 +36,20 @@ export default function SegmentedControl({
   getLabel,
   style,
 }: SegmentedControlProps) {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const rowDir = headerRowDirection(isRTL);
 
   return (
-    <View style={[styles.row, style]}>
+    <View
+      style={[
+        styles.row,
+        rowDir,
+        { alignSelf: isRTL ? 'flex-end' : 'flex-start' },
+        style,
+      ]}
+    >
       {tabs.map((tab) => {
         const isActive = activeTab === tab;
         return (
@@ -69,9 +81,7 @@ export default function SegmentedControl({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     row: {
-      flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'flex-start',
       height: 28,
       gap: 8,
     },
