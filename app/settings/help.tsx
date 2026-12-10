@@ -6,15 +6,18 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale, useT } from '@/context/LocaleContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 /** Users write here; Cloudflare forwards to pettoservices@gmail.com. */
 const SUPPORT_EMAIL = 'support@ragly.cloud';
 
 export default function HelpSettingsScreen() {
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
 
   const handleEmailPress = async () => {
     const subject = encodeURIComponent(t('settings.support_email_subject'));
@@ -38,10 +41,11 @@ export default function HelpSettingsScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.card}>
-        <View style={styles.block}>
-          <Text style={styles.label}>{t('settings.contact_support')}</Text>
+        {/* LTR shell + physical start align — avoids iOS LTR / Android double-flip. */}
+        <View style={[styles.block, styles.shellLtr]}>
+          <Text style={[styles.label, labelAlign]}>{t('settings.contact_support')}</Text>
           <TouchableOpacity
-            style={styles.emailRow}
+            style={[styles.emailRow, rowDir]}
             onPress={handleEmailPress}
             activeOpacity={0.7}
             accessibilityRole="button"
@@ -71,6 +75,9 @@ const makeStyles = (c: ThemeColors) =>
       paddingBottom: 22,
       paddingLeft: 20,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     block: {
       gap: 6,
     },
@@ -79,6 +86,7 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
+      width: '100%',
     },
     emailRow: {
       height: 56,
@@ -86,7 +94,6 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
     },
@@ -96,5 +103,8 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 16,
       lineHeight: 24,
       color: c.primaryText,
+      // Address is Latin — keep LTR glyphs even in Hebrew UI.
+      writingDirection: 'ltr',
+      textAlign: 'left',
     },
   });

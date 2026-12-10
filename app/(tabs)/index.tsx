@@ -42,6 +42,7 @@ import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
 import type { BusinessCategory } from '@/services/places';
 import type { Pet } from '@/types/api';
 import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 /** Greeting switches at these local hours. */
 const MORNING_HOUR = 5;
@@ -416,8 +417,9 @@ export default function DiscoverHomeScreen() {
       style={[styles.greetingBar, { paddingTop: insets.top + 10, paddingBottom: 8 }]}
       pointerEvents={nearOpen ? 'none' : 'auto'}
     >
-      <View style={styles.welcomeRow}>
-        <View style={styles.greeting}>
+      {/* Explicit LTR + row-reverse — root direction alone is unreliable on iOS. */}
+      <View style={[styles.welcomeRow, headerRowDirection(isRTL)]}>
+        <View style={[styles.greeting, headerRowDirection(isRTL)]}>
           <TouchableOpacity
             style={styles.avatar}
             disabled={nearOpen}
@@ -438,9 +440,14 @@ export default function DiscoverHomeScreen() {
             )}
           </TouchableOpacity>
           <View style={styles.greetingCopy}>
-            <Text style={styles.greetingLine}>{t(greetingKey())}</Text>
+            <Text style={[styles.greetingLine, isRTL ? styles.greetingCopyRtl : null]}>
+              {t(greetingKey())}
+            </Text>
             {accountName ? (
-              <Text style={styles.nameLine} numberOfLines={1}>
+              <Text
+                style={[styles.nameLine, isRTL ? styles.greetingCopyRtl : null]}
+                numberOfLines={1}
+              >
                 {`${accountName} !`}
               </Text>
             ) : null}
@@ -708,20 +715,24 @@ function makeStyles(colors: ThemeColors) {
     },
     welcomeRow: {
       height: 46,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 12,
     },
     greeting: {
       flex: 1,
       minWidth: 0,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
     },
     greetingCopy: {
-      flex: 1,
+      flexShrink: 1,
+      minWidth: 0,
       gap: 2,
+    },
+    greetingCopyRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
     },
     avatar: {
       width: GREETING_AVATAR,

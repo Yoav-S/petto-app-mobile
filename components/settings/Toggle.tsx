@@ -42,7 +42,9 @@ export default function Toggle({ value, onValueChange, disabled = false }: Toggl
       hitSlop={8}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
-      style={disabled && styles.disabled}
+      // Keep thumb travel physical LTR — root RTL flips layout start and
+      // pushes translateX outside the track on both iOS and Android.
+      style={[styles.shell, disabled && styles.disabled]}
     >
       <Animated.View style={[styles.track, { backgroundColor: trackColor }]}>
         <Animated.View style={[styles.thumb, { transform: [{ translateX }] }]} />
@@ -52,6 +54,9 @@ export default function Toggle({ value, onValueChange, disabled = false }: Toggl
 }
 
 const styles = StyleSheet.create({
+  shell: {
+    direction: 'ltr',
+  },
   track: {
     width: TRACK_WIDTH,
     height: TRACK_HEIGHT,

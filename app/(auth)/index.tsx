@@ -17,6 +17,7 @@ import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles, useTheme } from '@/context/ThemeContext';
 import { useThemedStatusBar } from '@/context/SystemBarsContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { useLocale } from '@/context/LocaleContext';
 
 const LOGO = RAGLY_WORDMARK;
 const CARD = {
@@ -29,11 +30,13 @@ const CARD = {
 export default function OnboardingWelcomeScreen() {
   const router = useRouter();
   const { isDark } = useTheme();
+  const { isRTL } = useLocale();
   useThemedStatusBar();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { contentWidth, height } = useResponsiveLayout();
+  const legalDir = { writingDirection: (isRTL ? 'rtl' : 'ltr') as 'rtl' | 'ltr' };
 
   const layout = useMemo(() => {
     const sidePad = Math.max(insets.left, insets.right, PAGE_HORIZONTAL_PADDING);
@@ -182,6 +185,7 @@ export default function OnboardingWelcomeScreen() {
               <Text
                 style={[
                   styles.legal,
+                  legalDir,
                   { fontSize: layout.legalFont, lineHeight: layout.legalLine },
                 ]}
               >
@@ -189,6 +193,7 @@ export default function OnboardingWelcomeScreen() {
                 <Text
                   style={[
                     styles.legalLink,
+                    legalDir,
                     {
                       fontSize: layout.legalLinkFont,
                       lineHeight: layout.legalLinkLine,
@@ -202,6 +207,7 @@ export default function OnboardingWelcomeScreen() {
                 <Text
                   style={[
                     styles.legalLink,
+                    legalDir,
                     {
                       fontSize: layout.legalLinkFont,
                       lineHeight: layout.legalLinkLine,

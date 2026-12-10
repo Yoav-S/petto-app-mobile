@@ -45,9 +45,9 @@ export function textAlignStart(): Pick<TextStyle, 'textAlign' | 'writingDirectio
 }
 
 /**
- * Header back+title row. Forces physical LTR container + row-reverse in Hebrew
- * so the control and title both sit on the right (root `direction: rtl` alone
- * leaves title text on the far left).
+ * Horizontal row that must match on iOS and Android.
+ * Forces physical LTR + row-reverse in Hebrew — do not rely on root
+ * `direction: rtl` alone (iOS often leaves rows LTR or splits flexGrow children).
  */
 export function headerRowDirection(rtl: boolean = readingRTL()): ViewStyle {
   return {

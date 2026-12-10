@@ -72,20 +72,22 @@ export function OnboardingDefaultPetPhoto(props: Props) {
   );
 }
 
-/** Design frame 157 — label band under the camera glyph. */
+/** Design frame 157 — label sits under the camera glyph. */
 const FRAME = 157;
+/** Figma label: Rubik Regular 14 / 20 — fixed on every platform, never scaled. */
+const LABEL_FONT = 14;
+const LABEL_LINE = 20;
 const LABEL_PAD_X = 10;
 
 /**
  * Square photo-picker placeholder — in-app add pet / account.
- * Camera chrome is fixed SVG; label is live i18n text (EN/HE/RO/RU).
+ * Camera chrome scales with the tile; label typography stays 14/20 everywhere.
  */
 export function OnboardingPhotoAdd({ width, height }: Props) {
   const { locale, isRTL } = useLocale();
   const t = useT();
   const label = t('pets.add_photo');
   const scale = width / FRAME;
-  const fontSize = Math.max(9, Math.round((label.length > 14 ? 9.5 : 11) * scale));
   const padX = LABEL_PAD_X * scale;
 
   return (
@@ -128,9 +130,9 @@ export function OnboardingPhotoAdd({ width, height }: Props) {
           position: 'absolute',
           left: padX,
           right: padX,
-          top: 104 * scale,
-          bottom: 14 * scale,
-          alignItems: 'center',
+          // Room for fixed 14/20 — same band on iOS and Android.
+          top: Math.min(96 * scale, height - LABEL_LINE - 10),
+          bottom: 10,
           justifyContent: 'center',
         }}
       >
@@ -138,17 +140,17 @@ export function OnboardingPhotoAdd({ width, height }: Props) {
           key={locale}
           style={{
             width: '100%',
-            textAlign: 'center',
             fontFamily: 'Rubik-Regular',
-            fontSize,
-            lineHeight: fontSize + 3,
+            fontSize: LABEL_FONT,
+            lineHeight: LABEL_LINE,
+            letterSpacing: 0,
             color: '#6B7280',
+            textAlign: 'center',
             writingDirection: isRTL ? 'rtl' : 'ltr',
           }}
           numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
           allowFontScaling={false}
+          maxFontSizeMultiplier={1}
         >
           {label}
         </Text>

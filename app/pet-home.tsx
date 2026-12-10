@@ -35,6 +35,8 @@ import PetProfilePanel from '@/components/home/PetProfilePanel';
 import PetSwitcherSheet from '@/components/home/PetSwitcherSheet';
 import { SignOutModal } from '@/components/ui/ConfirmModal';
 import { pushDirect } from '@/utils/navigation';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 const blurModule = requireOptionalNativeModule('ExpoBlurView')
   ? (require('expo-blur') as { BlurView?: React.ComponentType<BlurViewProps>; default?: React.ComponentType<BlurViewProps> })
@@ -128,10 +130,12 @@ function pickLatestHealthRecord(records: Journal[]): Journal | null {
 export default function HomeScreen() {
   const styles = useThemedStyles(makeStyles);
   const { isDark } = useTheme();
+  const { isRTL } = useLocale();
   const { halfCardHeight, journalCardHeight, cardRowGap, halfCardGap, fabBottom } = useHomePanelLayout();
   const router = useRouter();
   const { user, isLoading: authLoading, syncError, retryBackendSync, isSyncing, signOut } = useAuth();
   const { activePetId, setActivePetId } = useActivePet();
+  const cardsRowDir = headerRowDirection(isRTL);
 
   const [fabOpen, setFabOpen] = useState(false);
   const [switchVisible, setSwitchVisible] = useState(false);
@@ -359,7 +363,7 @@ export default function HomeScreen() {
               </View>
             ) : (
               <View style={[styles.cardsGrid, { gap: cardRowGap }]} pointerEvents="auto">
-                <View style={[styles.row, { height: halfCardHeight, gap: halfCardGap }]}>
+                <View style={[styles.row, cardsRowDir, { height: halfCardHeight, gap: halfCardGap }]}>
                   <VaccinesCard
                     latestVaccine={
                       latestVaccine
@@ -557,7 +561,6 @@ const makeStyles = (c: ThemeColors) =>
       overflow: 'visible',
     },
     row: {
-      flexDirection: 'row',
       alignItems: 'stretch',
       overflow: 'visible',
     },

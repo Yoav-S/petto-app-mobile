@@ -85,7 +85,8 @@ export default function WriteReviewSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={[styles.screen, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+      {/* Always physical LTR shell — Hebrew uses row-reverse + textAlign right (iOS-safe). */}
+      <View style={[styles.screen, styles.screenLtr]}>
         <View style={[styles.headerCard, { paddingTop: headerTop }]}>
           <View style={[styles.headerRow, headerRowDirection(isRTL)]}>
             <HeaderIconButton
@@ -111,8 +112,26 @@ export default function WriteReviewSheet({
         >
           <View style={styles.formCard}>
             <View style={styles.experience}>
-              <Text style={styles.label}>{t('business.experience')}</Text>
-              <View style={styles.scores}>
+              {/* flex-end pack — textAlign alone is flaky inside iOS Modals. */}
+              <View
+                style={[
+                  styles.labelRow,
+                  { alignItems: isRTL ? 'flex-end' : 'flex-start' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      textAlign: isRTL ? 'right' : 'left',
+                      writingDirection: isRTL ? 'rtl' : 'ltr',
+                    },
+                  ]}
+                >
+                  {t('business.experience')}
+                </Text>
+              </View>
+              <View style={[styles.scores, headerRowDirection(isRTL)]}>
                 {SCORES.map((score) => {
                   const selected = rating === score;
                   return (
@@ -134,7 +153,24 @@ export default function WriteReviewSheet({
             </View>
 
             <View style={styles.descriptionField}>
-              <Text style={styles.label}>{t('business.tell_us')}</Text>
+              <View
+                style={[
+                  styles.labelRow,
+                  { alignItems: isRTL ? 'flex-end' : 'flex-start' },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      textAlign: isRTL ? 'right' : 'left',
+                      writingDirection: isRTL ? 'rtl' : 'ltr',
+                    },
+                  ]}
+                >
+                  {t('business.tell_us')}
+                </Text>
+              </View>
               <View style={styles.descriptionInputShell}>
                 <AppTextInput
                   value={comment}
@@ -142,6 +178,7 @@ export default function WriteReviewSheet({
                   placeholder={t('business.how_it_was')}
                   placeholderTextColor={colors.secondaryText}
                   style={styles.descriptionInput}
+                  textAlign={isRTL ? 'right' : 'left'}
                   multiline={false}
                   numberOfLines={1}
                   maxLength={1000}
@@ -178,6 +215,9 @@ const makeStyles = (c: ThemeColors) =>
     screen: {
       flex: 1,
       backgroundColor: c.background,
+    },
+    screenLtr: {
+      direction: 'ltr',
     },
     headerCard: {
       width: '100%',
@@ -223,6 +263,11 @@ const makeStyles = (c: ThemeColors) =>
       gap: 16,
       flexShrink: 0,
     },
+    labelRow: {
+      direction: 'ltr',
+      width: '100%',
+      alignSelf: 'stretch',
+    },
     label: {
       fontFamily: 'Rubik-Medium',
       fontSize: 16,
@@ -230,10 +275,9 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     scores: {
-      flexDirection: 'row',
       flexWrap: 'nowrap',
       gap: 10,
-      alignSelf: 'flex-start',
+      alignSelf: 'stretch',
     },
     score: {
       width: 42,

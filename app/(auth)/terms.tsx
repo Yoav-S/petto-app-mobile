@@ -28,7 +28,8 @@ import {
 } from '@/constants/legalContent';
 import { LegalBlocks } from '@/components/settings/LegalScreen';
 import ListScrollLayout from '@/components/ui/ListScrollLayout';
-import { chevronBackIcon } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronBackIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 type Tab = 'terms' | 'privacy';
 
@@ -53,11 +54,14 @@ function formatUpdated(iso: string): string {
 
 export default function TermsScreen() {
   const router = useRouter();
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   useThemedStatusBar();
   const [tab, setTab] = useState<Tab>('terms');
+  const align = textAlignStart();
+  const tabBarDir = headerRowDirection(isRTL);
 
   const blocks = useMemo(
     () => (tab === 'terms' ? termsOfServiceBlocks() : privacyPolicyBlocks()),
@@ -97,7 +101,7 @@ export default function TermsScreen() {
             </HeaderIconButton>
           </View>
 
-          <View style={styles.tabBar}>
+          <View style={[styles.tabBar, tabBarDir]}>
             {TABS.map(({ key, labelKey }) => {
               const active = tab === key;
               return (
@@ -135,13 +139,15 @@ export default function TermsScreen() {
           onLayout={scrollMetricsProps.onLayout}
           onContentSizeChange={scrollMetricsProps.onContentSizeChange}
         >
-          <Text style={styles.docTitle}>
-            {tab === 'privacy' ? t('settings.privacy') : t('settings.terms')}
-          </Text>
-          <Text style={styles.updated}>
-            {t('settings.last_updated')}: {formatUpdated(LEGAL_LAST_UPDATED_ISO)}
-          </Text>
-          <LegalBlocks blocks={blocks} />
+          <View style={styles.shellLtr}>
+            <Text style={[styles.docTitle, align]}>
+              {tab === 'privacy' ? t('settings.privacy') : t('settings.terms')}
+            </Text>
+            <Text style={[styles.updated, align]}>
+              {t('settings.last_updated')}: {formatUpdated(LEGAL_LAST_UPDATED_ISO)}
+            </Text>
+            <LegalBlocks blocks={blocks} />
+          </View>
         </ScrollView>
       )}
     </ListScrollLayout>
@@ -160,15 +166,17 @@ const makeStyles = (c: ThemeColors) =>
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
       paddingBottom: LEGAL_TAB_BAR.backRowGap,
     },
-    tabBar: {
-      flexDirection: 'row',
-    },
+    tabBar: {},
     tab: {
       flex: 1,
       height: LEGAL_TAB_BAR.rowHeight,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 12,
+    },
+    shellLtr: {
+      direction: 'ltr',
+      gap: 8,
     },
     /** Active half matches the page so it reads as the open tab. */
     tabActive: {

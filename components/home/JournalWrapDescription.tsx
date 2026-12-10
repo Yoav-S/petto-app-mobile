@@ -196,7 +196,9 @@ export default function JournalWrapDescription({
             styles.line,
             {
               width: secondWidth || '100%',
-              alignSelf: 'flex-start',
+              // Physical LTR parent: HE short line sits on the right (start);
+              // inset clears the FAB on the end edge.
+              alignSelf: align === 'right' ? 'flex-end' : 'flex-start',
               textAlign: align,
             },
           ]}

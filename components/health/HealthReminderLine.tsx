@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, StyleSheet, TextStyle } from 'react-native';
+import { Text, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import { t, currentLocale } from '@/i18n';
@@ -8,7 +8,7 @@ import { formatHealthReminderValue } from '@/utils/calendar';
 interface HealthReminderLineProps {
   date?: string | null;
   time?: string | null;
-  style?: TextStyle;
+  style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   showLabel?: boolean;
   compact?: boolean;

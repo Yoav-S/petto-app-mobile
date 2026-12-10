@@ -7,6 +7,7 @@ import { makeHomeCardTypography } from '@/components/home/homeCardTypography';
 import { homeCategoryIconBg, HOME_CATEGORY_ICONS } from '@/components/home/categoryIcons';
 import { t } from '@/i18n';
 import ShrinkToFitText from '@/components/ui/ShrinkToFitText';
+import { useLocale } from '@/context/LocaleContext';
 
 interface VaccinesCardProps {
   latestVaccine: {
@@ -38,9 +39,13 @@ function CategoryIcon() {
 }
 
 export default function VaccinesCard({ latestVaccine, loading, onPress }: VaccinesCardProps) {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const homeCardTypography = useThemedStyles(makeHomeCardTypography);
   const fadeAnim = useRef(new Animated.Value(0.4)).current;
+  const textAlign = isRTL ? ('right' as const) : ('left' as const);
+  const writingDirection = isRTL ? ('rtl' as const) : ('ltr' as const);
+  const copyAlign = { textAlign, writingDirection };
 
   useEffect(() => {
     if (loading) {
@@ -70,14 +75,20 @@ export default function VaccinesCard({ latestVaccine, loading, onPress }: Vaccin
           <Animated.View style={[styles.skeletonLine, { width: '60%', opacity: fadeAnim }]} />
         </View>
       ) : (
-        <View style={styles.contentContainer}>
-          <View style={styles.iconTitleBlock}>
+        <View style={[styles.contentContainer, styles.shellLtr]}>
+          <View
+            style={[
+              styles.iconTitleBlock,
+              { alignItems: isRTL ? 'flex-end' : 'flex-start' },
+            ]}
+          >
             <CategoryIcon />
             <ShrinkToFitText
               maxFontSize={16}
               minFontSize={12}
               lineHeight={20}
               maxLines={1}
+              textAlign={textAlign}
               style={[homeCardTypography.title, styles.cardTitle]}
             >
               {t('home.vaccinesCard.title')}
@@ -92,14 +103,18 @@ export default function VaccinesCard({ latestVaccine, loading, onPress }: Vaccin
           >
             {latestVaccine ? (
               <>
-                <Text style={homeCardTypography.subtitle} numberOfLines={1} ellipsizeMode="tail">
+                <Text
+                  style={[homeCardTypography.subtitle, copyAlign]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
                   {latestVaccine.name}
                 </Text>
-                <Text style={homeCardTypography.meta} numberOfLines={1}>
+                <Text style={[homeCardTypography.meta, copyAlign]} numberOfLines={1}>
                   {t('home.vaccinesCard.last')} {formatDate(latestVaccine.date)}
                 </Text>
                 {latestVaccine.next_date ? (
-                  <Text style={homeCardTypography.meta} numberOfLines={1}>
+                  <Text style={[homeCardTypography.meta, copyAlign]} numberOfLines={1}>
                     {t('home.vaccinesCard.next')} {formatDate(latestVaccine.next_date)}
                   </Text>
                 ) : null}
@@ -153,6 +168,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flex: 1,
     gap: 10,
     minWidth: 0,
+  },
+  shellLtr: {
+    direction: 'ltr',
   },
   iconTitleBlock: {
     width: '100%',

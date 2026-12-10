@@ -9,7 +9,8 @@ import { homeCategoryIconBg, HOME_CATEGORY_ICONS } from '@/components/home/categ
 import { t } from '@/i18n';
 import { formatLocaleClock, formatUpcomingCount } from '@/utils/localeFormat';
 import ShrinkToFitText from '@/components/ui/ShrinkToFitText';
-import { chevronForwardIcon } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { chevronForwardIcon, headerRowDirection } from '@/utils/rtl';
 
 interface RemindersCardProps {
   nextReminder: {
@@ -40,10 +41,15 @@ export default function RemindersCard({
   loading,
   onPress,
 }: RemindersCardProps) {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const homeCardTypography = useThemedStyles(makeHomeCardTypography);
   const fadeAnim = useRef(new Animated.Value(0.4)).current;
+  const textAlign = isRTL ? ('right' as const) : ('left' as const);
+  const writingDirection = isRTL ? ('rtl' as const) : ('ltr' as const);
+  const copyAlign = { textAlign, writingDirection };
+  const footerDir = headerRowDirection(isRTL);
 
   useEffect(() => {
     if (loading) {
@@ -77,14 +83,20 @@ export default function RemindersCard({
           <Animated.View style={[styles.skeletonLine, { width: '60%', opacity: fadeAnim }]} />
         </View>
       ) : (
-        <View style={styles.contentContainer}>
-          <View style={styles.iconTitleBlock}>
+        <View style={[styles.contentContainer, styles.shellLtr]}>
+          <View
+            style={[
+              styles.iconTitleBlock,
+              { alignItems: isRTL ? 'flex-end' : 'flex-start' },
+            ]}
+          >
             <CategoryIcon />
             <ShrinkToFitText
               maxFontSize={16}
               minFontSize={12}
               lineHeight={20}
               maxLines={1}
+              textAlign={textAlign}
               style={[homeCardTypography.title, styles.cardTitle]}
             >
               {t('home.remindersCard.title')}
@@ -99,10 +111,14 @@ export default function RemindersCard({
           >
             {nextReminder ? (
               <>
-                <Text style={homeCardTypography.subtitle} numberOfLines={1} ellipsizeMode="tail">
+                <Text
+                  style={[homeCardTypography.subtitle, copyAlign]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
                   {nextReminder.title}
                 </Text>
-                <Text style={homeCardTypography.meta} numberOfLines={1}>
+                <Text style={[homeCardTypography.meta, copyAlign]} numberOfLines={1}>
                   {formatTime(nextReminder.scheduled_at)}
                 </Text>
               </>
@@ -122,8 +138,8 @@ export default function RemindersCard({
           </View>
 
           {upcomingCount > 0 ? (
-            <View style={styles.footer}>
-              <Text style={styles.upcoming} numberOfLines={1}>
+            <View style={[styles.footer, footerDir]}>
+              <Text style={[styles.upcoming, copyAlign]} numberOfLines={1}>
                 {formatUpcomingCount(upcomingCount)}
               </Text>
               <Ionicons name={chevronForwardIcon()} size={16} color={colors.secondaryText} />
@@ -169,6 +185,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     gap: 10,
     minWidth: 0,
   },
+  shellLtr: {
+    direction: 'ltr',
+  },
   iconTitleBlock: {
     width: '100%',
     gap: 10,
@@ -187,7 +206,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   footer: {
     marginTop: 'auto',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,

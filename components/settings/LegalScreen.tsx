@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t, currentLocale } from '@/i18n';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import ListScrollLayout from '@/components/ui/ListScrollLayout';
@@ -11,6 +12,7 @@ import {
   DOCUMENT_SCROLL_END_CLEARANCE,
   PAGE_HORIZONTAL_PADDING,
 } from '@/constants/layout';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export type LegalBlock = {
   type: 'heading' | 'subheading' | 'body' | 'bullet';
@@ -19,27 +21,43 @@ export type LegalBlock = {
 
 /** Document body shared by the settings screens and the welcome terms screen. */
 export function LegalBlocks({ blocks }: { blocks: LegalBlock[] }) {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeBlockStyles);
+  const align = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
+
   return (
-    <View>
+    // Physical LTR shell + start align — iOS gets one mirror; Android is not double-flipped.
+    <View style={styles.shellLtr}>
       {blocks.map((block, index) => {
         const afterList = index > 0 && blocks[index - 1].type === 'bullet' && block.type !== 'bullet';
         if (block.type === 'heading') {
-          return <Text key={index} style={styles.heading}>{block.text}</Text>;
+          return (
+            <Text key={index} style={[styles.heading, align]}>
+              {block.text}
+            </Text>
+          );
         }
         if (block.type === 'subheading') {
-          return <Text key={index} style={styles.subheading}>{block.text}</Text>;
+          return (
+            <Text key={index} style={[styles.subheading, align]}>
+              {block.text}
+            </Text>
+          );
         }
         if (block.type === 'bullet') {
           return (
-            <View key={index} style={styles.bulletRow}>
-              <Text style={styles.bulletDot}>{'\u2022'}</Text>
-              <Text style={[styles.paragraph, styles.bulletText]}>{block.text}</Text>
+            <View key={index} style={[styles.bulletRow, rowDir]}>
+              <Text style={[styles.bulletDot, align]}>{'\u2022'}</Text>
+              <Text style={[styles.paragraph, styles.bulletText, align]}>{block.text}</Text>
             </View>
           );
         }
         return (
-          <Text key={index} style={[styles.paragraph, styles.body, afterList && styles.afterList]}>
+          <Text
+            key={index}
+            style={[styles.paragraph, styles.body, afterList && styles.afterList, align]}
+          >
             {block.text}
           </Text>
         );
@@ -69,6 +87,7 @@ export default function LegalScreen({ title, lastUpdatedISO, blocks }: LegalScre
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const align = textAlignStart();
   // No bottom fade cover — last lines stay readable to the screen edge.
   // Extra end pad so you can scroll the final paragraph fully into view.
   const endPad = DOCUMENT_SCROLL_END_CLEARANCE + Math.max(insets.bottom, 16);
@@ -95,7 +114,7 @@ export default function LegalScreen({ title, lastUpdatedISO, blocks }: LegalScre
         <View style={styles.sheet}>
           <ScrollView
             style={styles.scroll}
-            contentContainerStyle={[styles.scrollContent, { paddingTop, paddingBottom }]}
+            contentContainerStyle={[styles.scrollContent, styles.shellLtr, { paddingTop, paddingBottom }]}
             showsVerticalScrollIndicator={false}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
@@ -103,8 +122,8 @@ export default function LegalScreen({ title, lastUpdatedISO, blocks }: LegalScre
             onLayout={scrollMetricsProps.onLayout}
             onContentSizeChange={scrollMetricsProps.onContentSizeChange}
           >
-          <Text style={styles.docTitle}>{title}</Text>
-          <Text style={styles.updated}>
+          <Text style={[styles.docTitle, align]}>{title}</Text>
+          <Text style={[styles.updated, align]}>
             {t('settings.last_updated')}: {formatUpdated(lastUpdatedISO)}
           </Text>
           <LegalBlocks blocks={blocks} />
@@ -135,6 +154,9 @@ const makeStyles = (c: ThemeColors) =>
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
       gap: 8,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     docTitle: {
       fontFamily: 'Rubik-Medium',
       fontSize: 16,
@@ -152,6 +174,9 @@ const makeStyles = (c: ThemeColors) =>
 
 const makeBlockStyles = (c: ThemeColors) =>
   StyleSheet.create({
+    shellLtr: {
+      direction: 'ltr',
+    },
     heading: {
       fontFamily: 'Rubik-Medium',
       fontSize: 16,
@@ -173,7 +198,6 @@ const makeBlockStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 22,
       color: c.primaryText,
-      textAlign: 'auto',
     },
     body: {
       marginBottom: 10,
@@ -182,10 +206,9 @@ const makeBlockStyles = (c: ThemeColors) =>
       marginTop: 6,
     },
     bulletRow: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
       marginBottom: 4,
-      paddingStart: 4,
+      paddingLeft: 4,
     },
     bulletDot: {
       fontFamily: 'Rubik-Regular',

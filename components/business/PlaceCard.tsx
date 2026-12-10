@@ -10,7 +10,8 @@ import { formatKm, formatRating } from '@/utils/localeFormat';
 import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
 import { placeHoursStatus } from '@/services/placeHours';
 import type { BusinessPlace } from '@/services/places';
-import { textAlignStart } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 /** Figma image is 335×278 on a 375-wide screen. The card width follows the device; the height keeps this ratio. */
 const BUSINESS_IMAGE_RATIO = 335 / 278;
@@ -23,9 +24,11 @@ export default function PlaceCard({
   onPress: () => void;
   last?: boolean;
 }) {
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const status = placeHoursStatus(place);
   const categories = place.categories?.length ? place.categories : [place.category];
+  const rowDir = headerRowDirection(isRTL);
 
   return (
     <View style={styles.placeCard} collapsable={false}>
@@ -49,8 +52,11 @@ export default function PlaceCard({
           </View>
         )}
         {place.distance_km != null ? (
-          <View style={styles.distanceSlot} pointerEvents="none">
-            <View style={styles.distanceBadge}>
+          <View
+            style={[styles.distanceSlot, rowDir, isRTL ? styles.distanceSlotRtl : null]}
+            pointerEvents="none"
+          >
+            <View style={[styles.distanceBadge, rowDir]}>
               {place.image ? (
                 <Image
                   source={{ uri: place.image }}
@@ -69,7 +75,7 @@ export default function PlaceCard({
         ) : null}
       </View>
       <View style={styles.item}>
-        <View style={styles.chipRow}>
+        <View style={[styles.chipRow, rowDir]}>
           {categories.map((category) => (
             <View key={category} style={styles.categoryChip}>
               <Text style={styles.categoryChipText} numberOfLines={1} ellipsizeMode="clip">
@@ -78,25 +84,31 @@ export default function PlaceCard({
             </View>
           ))}
         </View>
-        <View style={styles.titleRow}>
-          <Text style={styles.placeName} numberOfLines={1}>
+        <View style={[styles.titleRow, rowDir]}>
+          <Text
+            style={[styles.placeName, isRTL ? styles.placeNameRtl : null]}
+            numberOfLines={1}
+          >
             {place.name}
           </Text>
           {typeof place.rating === 'number' ? (
-            <View style={styles.ratingChip}>
+            <View style={[styles.ratingChip, rowDir]}>
               <Star size={12} color="#F6F7F9" fill="#F6F7F9" />
               <Text style={styles.ratingText}>{formatRating(place.rating)}</Text>
             </View>
           ) : null}
         </View>
         {status ? (
-          <View style={styles.statusRow}>
+          <View style={[styles.statusRow, rowDir]}>
             <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>
               {status.label}
             </Text>
             <View style={[styles.statusDot, { backgroundColor: status.color }]} />
             {status.detail ? (
-              <Text style={styles.statusDetail} numberOfLines={2}>
+              <Text
+                style={[styles.statusDetail, isRTL ? styles.statusDetailRtl : null]}
+                numberOfLines={2}
+              >
                 {status.detail}
               </Text>
             ) : null}
@@ -157,28 +169,33 @@ function makeStyles(colors: ThemeColors) {
       zIndex: 20,
       elevation: 20,
       paddingTop: 16,
-      paddingEnd: 16,
+      paddingRight: 16,
+      // direction+row from headerRowDirection; pack badge to the physical end (right in LTR).
       alignItems: 'flex-end',
+    },
+    distanceSlotRtl: {
+      paddingRight: 0,
+      paddingLeft: 16,
+      alignItems: 'flex-start',
     },
     distanceBadge: {
       flexGrow: 0,
       flexShrink: 0,
       overflow: 'hidden',
-      flexDirection: 'row',
       alignItems: 'center',
       height: 32,
       gap: 4,
       borderRadius: 10,
       paddingTop: 4,
-      paddingEnd: 10,
+      paddingRight: 10,
       paddingBottom: 4,
-      paddingStart: 8,
+      paddingLeft: 8,
       backgroundColor: '#FFFFFF99',
     },
     distanceBlur: {
       position: 'absolute',
       top: -16,
-      end: -16,
+      right: -16,
       width: 360,
       height: 280,
     },
@@ -206,7 +223,6 @@ function makeStyles(colors: ThemeColors) {
     titleRow: {
       width: '100%',
       minHeight: 26,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
@@ -219,9 +235,12 @@ function makeStyles(colors: ThemeColors) {
       color: colors.primaryText,
       includeFontPadding: false,
     },
+    placeNameRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
+    },
     ratingChip: {
       height: 20,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
       borderRadius: 6,
@@ -237,7 +256,6 @@ function makeStyles(colors: ThemeColors) {
     },
     chipRow: {
       minHeight: 16,
-      flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 6,
@@ -261,8 +279,10 @@ function makeStyles(colors: ThemeColors) {
       ...textAlignStart(),
     },
     statusRow: {
+      // Full width + row-reverse packs פתוח · detail on the physical right (iOS + Android).
+      // No flexGrow on detail — that was spreading them apart on iOS.
+      width: '100%',
       minHeight: 16,
-      flexDirection: 'row',
       flexWrap: 'nowrap',
       alignItems: 'center',
       columnGap: 6,
@@ -278,17 +298,21 @@ function makeStyles(colors: ThemeColors) {
       width: 6,
       height: 6,
       borderRadius: 3,
+      flexShrink: 0,
     },
     statusDetail: {
-      flexGrow: 1,
       flexShrink: 1,
-      flexBasis: 120,
+      flexGrow: 0,
       minWidth: 0,
       fontFamily: 'Rubik-Medium',
       fontSize: 12,
       lineHeight: 16,
       color: colors.secondaryText,
       includeFontPadding: false,
+    },
+    statusDetailRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
     },
   });
 }
