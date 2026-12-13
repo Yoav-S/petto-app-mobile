@@ -36,7 +36,7 @@ const CARD_SIDE = 20;
 const CARD_GAP = 16;
 /** Same ratio as PlaceCard — used to park the Map pill on the photo. */
 const BUSINESS_IMAGE_RATIO = 335 / 278;
-const MAP_PILL_HEIGHT = 44;
+const MAP_PILL_HEIGHT = 40;
 /**
  * Handle + title, then the same list insets as reminders/journal:
  * 12pt solid dock below the title (rows tuck under here), then 16pt before
@@ -571,22 +571,28 @@ const makeStyles = (colors: ThemeColors) =>
       alignItems: 'center',
     },
     mapPill: {
+      minWidth: 90,
       height: MAP_PILL_HEIGHT,
-      borderRadius: MAP_PILL_HEIGHT / 2,
-      paddingHorizontal: 20,
+      borderRadius: 12,
+      paddingTop: 8,
+      paddingRight: 16,
+      paddingBottom: 8,
+      paddingLeft: 16,
       alignItems: 'center',
-      gap: 8,
+      justifyContent: 'center',
+      gap: 6,
       backgroundColor: colors.button.primaryBg,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.18,
-      shadowRadius: 14,
-      elevation: 10,
+      shadowColor: '#1F1F1F',
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0x0f / 255,
+      shadowRadius: 8,
+      boxShadow: '0px 3px 8px 0px #1F1F1F0F',
+      elevation: 4,
     },
     mapPillText: {
       fontFamily: 'Rubik-Medium',
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: 14,
+      lineHeight: 18,
       color: colors.button.primaryText,
       includeFontPadding: false,
     },
