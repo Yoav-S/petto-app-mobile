@@ -30,6 +30,8 @@ export interface BusinessPlace {
   address?: string;
   location_count?: number;
   location_id?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface BusinessPlacePage {
@@ -149,6 +151,20 @@ export function rememberNearbyCoords(coords: NearbyCoords): void {
   lastNearbyCoords = coords;
 }
 
+let pickedBranch: { businessId: string; locationId: string } | null = null;
+
+/** Branch chosen on a business's map, applied by its detail screen when it is shown again. */
+export function rememberPickedBranch(businessId: string, locationId: string): void {
+  pickedBranch = { businessId, locationId };
+}
+
+export function takePickedBranch(businessId: string): string | null {
+  if (pickedBranch?.businessId !== businessId) return null;
+  const { locationId } = pickedBranch;
+  pickedBranch = null;
+  return locationId;
+}
+
 let nearYouOpen = false;
 
 export function rememberNearYouOpen(open: boolean): void {
@@ -179,9 +195,13 @@ export function listPlaces(options: {
   longitude?: number;
   offset?: number;
   category?: BusinessCategory;
+  /** Name, description, address or city. */
+  query?: string;
+  limit?: number;
 }): Promise<BusinessPlacePage> {
+  const limit = options.limit ?? PAGE_SIZE;
   const params = new URLSearchParams({
-    limit: String(PAGE_SIZE),
+    limit: String(limit),
     offset: String(options.offset ?? 0),
   });
   if (options.latitude != null && options.longitude != null) {
@@ -189,11 +209,13 @@ export function listPlaces(options: {
     params.set('longitude', String(options.longitude));
   }
   if (options.category) params.set('category', options.category);
+  const query = options.query?.trim();
+  if (query) params.set('q', query);
   return apiGet<BusinessPlace[] | BusinessPlacePage>(
     `/businesses/nearby?${params.toString()}`,
   ).then((data) => {
     if (Array.isArray(data)) {
-      return { items: data, has_more: data.length >= PAGE_SIZE };
+      return { items: data, has_more: data.length >= limit };
     }
     return { items: data.items ?? [], has_more: Boolean(data.has_more) };
   });

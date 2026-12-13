@@ -43,6 +43,8 @@ import { getErrorMessage } from '@/services/errors';
 import WriteReviewSheet from '@/components/business/WriteReviewSheet';
 import ReviewActionsSheet from '@/components/business/ReviewActionsSheet';
 import BusinessDetailSkeleton from '@/components/business/BusinessDetailSkeleton';
+import BusinessLocationsMap from '@/components/business/BusinessLocationsMap';
+import { branchPoint } from '@/utils/mapGeo';
 import { openSystemDirections, openSystemPhones } from '@/services/systemApps';
 import { postedLabel } from '@/utils/reviewPosted';
 import { formatKm, formatRating } from '@/utils/localeFormat';
@@ -57,6 +59,7 @@ import {
   rememberPlaceDetail,
   rememberPlaceReview,
   reportPlaceReview,
+  takePickedBranch,
   trackPlaceEvent,
   upsertOwnReview,
   type BusinessCategory,
@@ -210,17 +213,24 @@ function OtherLocationRow({
   onPress,
   onPressAddress,
   raised = false,
+  selected = false,
 }: {
   branch: PlaceLocation;
   onPress: () => void;
   onPressAddress?: () => void;
   raised?: boolean;
+  selected?: boolean;
 }) {
   const styles = useThemedStyles(makeStyles);
   const skipRow = useRef(false);
   return (
     <ListRowPressable
-      style={[styles.locationCard, raised ? styles.locationCardRaised : null]}
+      style={[
+        styles.locationCard,
+        raised ? styles.locationCardRaised : null,
+        selected ? styles.locationCardSelected : null,
+      ]}
+      accessibilityState={{ selected }}
       onPress={() => {
         if (skipRow.current) {
           skipRow.current = false;
@@ -559,6 +569,36 @@ export default function BusinessScreen() {
     [branches, locationCards, locationsOpen, params, place, router],
   );
 
+  const hasMappedBranch = locationCards.some((branch) => branchPoint(branch) != null);
+
+  /** Pins on the inline map swap the branch without leaving or reloading the screen. */
+  const switchBranchInPlace = (branchId: string) => {
+    if (branchId === currentBranch?.id) return;
+    const branch = locationCards.find((row) => row.id === branchId);
+    router.setParams({
+      locationId: branchId,
+      distance: branch?.distance_km != null ? String(branch.distance_km) : '',
+    });
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!params.id) return;
+      const picked = takePickedBranch(params.id);
+      if (picked && picked !== (params.locationId || '')) {
+        router.setParams({ locationId: picked, distance: '' });
+      }
+    }, [params.id, params.locationId, router]),
+  );
+
+  const openBusinessMap = () => {
+    if (!place) return;
+    router.push({
+      pathname: '/map',
+      params: { businessId: place.id, locationId: currentBranch?.id ?? '' },
+    } as never);
+  };
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -739,13 +779,46 @@ export default function BusinessScreen() {
           </View>
         ) : null}
 
-        {place && locationCards.length > 1 ? (
+        {place && (locationCards.length > 1 || hasMappedBranch) ? (
           <View style={styles.locationsCard}>
-            <View style={[styles.sectionHead, headerRowDirection(isRTL)]}>
+            <View style={[styles.sectionHead, rowDir]}>
               <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
                 {t('business.locations_title')}
               </Text>
-              {locationsNeedPager ? (
+              {hasMappedBranch ? (
+                <TouchableOpacity
+                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
+                  onPress={openBusinessMap}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.seeAllText}>{t('map.view_map')}</Text>
+                  <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            {hasMappedBranch ? (
+              <BusinessLocationsMap
+                branches={locationCards}
+                selectedId={currentBranch?.id ?? null}
+                onSelect={locationCards.length > 1 ? (branch) => switchBranchInPlace(branch.id) : undefined}
+              />
+            ) : null}
+            {locationCards.length > 1 ? (
+              <View style={styles.locationsList}>
+                {previewLocations.map((branch) => (
+                  <OtherLocationRow
+                    key={branch.id}
+                    branch={branch}
+                    selected={branch.id === currentBranch?.id}
+                    onPress={() => selectBranch(branch.id)}
+                    onPressAddress={() => showMaps(branch)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {locationsNeedPager ? (
+              <View style={rowDir}>
                 <TouchableOpacity
                   style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
                   onPress={() => {
@@ -757,18 +830,8 @@ export default function BusinessScreen() {
                   <Text style={styles.seeAllText}>{t('home.see_all')}</Text>
                   <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
                 </TouchableOpacity>
-              ) : null}
-            </View>
-            <View style={styles.locationsList}>
-              {previewLocations.map((branch) => (
-                <OtherLocationRow
-                  key={branch.id}
-                  branch={branch}
-                  onPress={() => selectBranch(branch.id)}
-                  onPressAddress={() => showMaps(branch)}
-                />
-              ))}
-            </View>
+              </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -1355,6 +1418,10 @@ const makeStyles = (c: ThemeColors) =>
     },
     locationCardRaised: {
       backgroundColor: c.surface,
+    },
+    locationCardSelected: {
+      borderWidth: 1,
+      borderColor: c.brand,
     },
     locationBody: {
       gap: 8,

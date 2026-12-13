@@ -29,7 +29,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { PET_NAME_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
-import { textStart } from '@/utils/rtl';
+import { textAlignStart, textStart } from '@/utils/rtl';
 
 const PET_NAME_REGEX = /^[\p{L}]+$/u;
 

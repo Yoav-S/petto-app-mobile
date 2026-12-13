@@ -94,6 +94,22 @@ export function formatUpcomingCount(count: number): string {
   return `${count} ${t('home.remindersCard.upcoming')}`;
 }
 
+/** Map result count: "116 places" / "116 de locuri" / "116 мест" / "116 מקומות". */
+export function formatPlaceCount(count: number): string {
+  if (currentLocale === 'ro') return formatRoUnit(count, '1 loc', 'locuri');
+  if (currentLocale === 'ru') return formatRuUnit(count, 'место', 'места', 'мест');
+  if (currentLocale === 'he') return count === 1 ? 'מקום אחד' : `${count} מקומות`;
+  return `${count} ${t(count === 1 ? 'map.place' : 'map.places')}`;
+}
+
+/** Branch count on the business map: "3 locations". */
+export function formatLocationCount(count: number): string {
+  if (currentLocale === 'ro') return formatRoUnit(count, '1 locație', 'locații');
+  if (currentLocale === 'ru') return formatRuUnit(count, 'филиал', 'филиала', 'филиалов');
+  if (currentLocale === 'he') return count === 1 ? 'סניף אחד' : `${count} סניפים`;
+  return `${count} ${t(count === 1 ? 'map.location' : 'map.locations')}`;
+}
+
 type RelativeUnit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
 
 const RO_RELATIVE: Record<RelativeUnit, { one: string; few: string }> = {

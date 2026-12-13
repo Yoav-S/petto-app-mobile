@@ -48,6 +48,8 @@ const HEADER_DOCK = HEADER_HANDLE + HEADER_TITLE + LIST_UNDERLAP;
 const GREETING_PAD_TOP = 10;
 const GREETING_ROW = 46;
 const LOAD_MORE_PX = 480;
+/** Home's floating Map pill (44 tall, 16 above the safe area) must not cover the last card. */
+const MAP_PILL_CLEARANCE = 60;
 const SLOP = 8;
 /** Any slide past this commits. The sheet no longer waits for the halfway point. */
 const NUDGE = 4;
@@ -458,12 +460,12 @@ export default function NearYouSheet({
               ListFooterComponent={
                 loadingMore ? (
                 <View
-                  style={[styles.card, cardFrame, { paddingBottom: bottomInset + 22 }]}
+                  style={[styles.card, cardFrame, { paddingBottom: bottomInset + 22 + MAP_PILL_CLEARANCE }]}
                 >
                   <PlaceCardSkeletons count={1} />
                 </View>
                 ) : (
-                  <View style={{ height: bottomInset + 22 }} />
+                  <View style={{ height: bottomInset + 22 + MAP_PILL_CLEARANCE }} />
                 )
               }
               renderItem={renderPlace}
