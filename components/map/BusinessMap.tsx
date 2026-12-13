@@ -47,6 +47,7 @@ function BranchMarker({
       coordinate={point}
       anchor={{ x: 0.5, y: 1 }}
       tracksViewChanges={tracking}
+      style={{ width: 52, height: 56 }}
       zIndex={selected ? 10 : 1}
       onPress={onPress}
     >

@@ -113,13 +113,15 @@ function PlaceMarker({
   selected: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [tracking, loaded] = useMarkerTracking(selected, item.image);
   if (!Maps) return null;
   return (
     <Maps.Marker
       coordinate={item.point}
-      anchor={{ x: 0.5, y: 1 }}
+      anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={tracking}
+      style={styles.placeMarker}
       zIndex={selected ? 10 : 1}
       onPress={(event) => {
         event.stopPropagation?.();
@@ -132,12 +134,14 @@ function PlaceMarker({
 }
 
 function ClusterMarker({ center, count, onPress }: { center: LatLng; count: number; onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const [tracking] = useMarkerTracking(count);
   if (!Maps) return null;
   return (
     <Maps.Marker
       coordinate={center}
       tracksViewChanges={tracking}
+      style={styles.clusterMarker}
       onPress={(event) => {
         event.stopPropagation?.();
         onPress();
@@ -580,6 +584,14 @@ function makeStyles(c: ThemeColors) {
     screen: {
       flex: 1,
       backgroundColor: c.background,
+    },
+    placeMarker: {
+      width: 56,
+      height: 56,
+    },
+    clusterMarker: {
+      width: 48,
+      height: 48,
     },
     mapFallback: {
       alignItems: 'center',

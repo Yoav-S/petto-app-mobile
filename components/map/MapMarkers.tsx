@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { MapPin } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -21,8 +20,12 @@ export function useMarkerTracking(...deps: unknown[]): [boolean, () => void] {
   return [tracking, () => setTimeout(() => setTracking(false), 250)];
 }
 
-const THUMB = 44;
-const THUMB_SELECTED = 56;
+/** Figma business marker: 44×44, r10, p3, #FAFBFC. Width/height must be explicit or Android snapshots a quarter. */
+const MARKER = 44;
+const MARKER_PAD = 3;
+const MARKER_PHOTO = MARKER - MARKER_PAD * 2;
+/** Room for the Figma shadow so the native snapshot is not clipped. */
+const MARKER_SHADOW = 6;
 
 export function PlaceMarkerView({
   image,
@@ -34,34 +37,28 @@ export function PlaceMarkerView({
   onImageLoad?: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const size = selected ? THUMB_SELECTED : THUMB;
   return (
-    <View style={styles.markerWrap} collapsable={false}>
-      <View
-        style={[
-          styles.thumbFrame,
-          { width: size, height: size, borderRadius: size / 3 },
-          selected ? styles.thumbFrameSelected : null,
-        ]}
-      >
+    <View
+      style={[styles.placeHit, { width: MARKER + MARKER_SHADOW * 2, height: MARKER + MARKER_SHADOW * 2 }]}
+      collapsable={false}
+    >
+      <View style={[styles.placeFrame, selected ? styles.placeFrameSelected : null]} collapsable={false}>
         {image ? (
           <Image
             source={{ uri: image }}
-            style={styles.thumb}
-            contentFit="cover"
-            cachePolicy="memory-disk"
+            style={styles.placePhoto}
+            resizeMode="cover"
             onLoad={onImageLoad}
           />
         ) : (
           <Image
             source={require('@/assets/images/business-photo-placeholder.png')}
-            style={styles.thumbPlaceholder}
-            contentFit="contain"
+            style={styles.placePlaceholder}
+            resizeMode="contain"
             onLoad={onImageLoad}
           />
         )}
       </View>
-      <View style={[styles.tail, selected ? styles.tailSelected : null]} />
     </View>
   );
 }
@@ -99,24 +96,37 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 4,
       paddingTop: 4,
     },
-    thumbFrame: {
-      overflow: 'hidden',
-      borderWidth: 3,
-      borderColor: c.surface,
-      backgroundColor: c.background,
+    placeHit: {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    thumbFrameSelected: {
+    placeFrame: {
+      width: MARKER,
+      height: MARKER,
+      borderRadius: 10,
+      padding: MARKER_PAD,
+      backgroundColor: '#FAFBFC',
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000000',
+      shadowOffset: { width: 1, height: 3 },
+      shadowOpacity: 0x1a / 255,
+      shadowRadius: 5,
+      elevation: 3,
+    },
+    placeFrameSelected: {
+      borderWidth: 2,
       borderColor: c.brand,
+      padding: MARKER_PAD - 1,
     },
-    thumb: {
-      width: '100%',
-      height: '100%',
+    placePhoto: {
+      width: MARKER_PHOTO,
+      height: MARKER_PHOTO,
+      borderRadius: 7,
     },
-    thumbPlaceholder: {
-      width: '60%',
-      height: '60%',
+    placePlaceholder: {
+      width: 22,
+      height: 22,
     },
     tail: {
       width: 10,
