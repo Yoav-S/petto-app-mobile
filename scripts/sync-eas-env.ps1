@@ -25,6 +25,11 @@ $wanted = @(
   'EXPO_PUBLIC_REVENUECAT_ANDROID_KEY'
 )
 
+# Optional: baked into the Android binary for react-native-maps. Without it the Map pill stays hidden.
+$optional = @('GOOGLE_MAPS_ANDROID_API_KEY')
+# Keep the Maps key out of plaintext EAS logs when possible.
+$sensitive = @('GOOGLE_MAPS_ANDROID_API_KEY')
+
 $values = @{}
 Get-Content $envFile | ForEach-Object {
   $line = $_.Trim()
@@ -33,7 +38,7 @@ Get-Content $envFile | ForEach-Object {
   if ($i -lt 1) { return }
   $name = $line.Substring(0, $i).Trim()
   $val = $line.Substring($i + 1).Trim()
-  if ($wanted -contains $name -and $val) {
+  if (($wanted -contains $name -or $optional -contains $name) -and $val) {
     $values[$name] = $val
   }
 }
@@ -43,16 +48,26 @@ if ($missing.Count -gt 0) {
   throw "Missing in .env: $($missing -join ', ')"
 }
 
+$toSync = @($wanted)
+foreach ($name in $optional) {
+  if ($values.ContainsKey($name)) {
+    $toSync += $name
+  } else {
+    Write-Host "Skipping optional $name (not set in .env) — Android Map Explore will stay off until you add it and rebuild."
+  }
+}
+
 $environments = @('development', 'preview', 'production')
 foreach ($environment in $environments) {
-  foreach ($name in $wanted) {
+  foreach ($name in $toSync) {
     $val = $values[$name]
     Write-Host "→ $environment / $name"
+    $visibility = if ($sensitive -contains $name) { 'sensitive' } else { 'plaintext' }
     npx eas-cli env:create `
       --name $name `
       --value $val `
       --environment $environment `
-      --visibility plaintext `
+      --visibility $visibility `
       --force `
       --non-interactive
     if ($LASTEXITCODE -ne 0) {

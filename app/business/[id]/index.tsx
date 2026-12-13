@@ -44,6 +44,7 @@ import WriteReviewSheet from '@/components/business/WriteReviewSheet';
 import ReviewActionsSheet from '@/components/business/ReviewActionsSheet';
 import BusinessDetailSkeleton from '@/components/business/BusinessDetailSkeleton';
 import BusinessLocationsMap from '@/components/business/BusinessLocationsMap';
+import { mapsAvailable } from '@/components/map/nativeMap';
 import { branchPoint } from '@/utils/mapGeo';
 import { openSystemDirections, openSystemPhones } from '@/services/systemApps';
 import { postedLabel } from '@/utils/reviewPosted';
@@ -569,7 +570,9 @@ export default function BusinessScreen() {
     [branches, locationCards, locationsOpen, params, place, router],
   );
 
-  const hasMappedBranch = locationCards.some((branch) => branchPoint(branch) != null);
+  const canShowMap = mapsAvailable();
+  const hasMappedBranch = canShowMap
+    && locationCards.some((branch) => branchPoint(branch) != null);
 
   /** Pins on the inline map swap the branch without leaving or reloading the screen. */
   const switchBranchInPlace = (branchId: string) => {

@@ -46,7 +46,6 @@ export default function MapSearchHeader({
   return (
     <View
       style={[styles.wrap, { paddingTop: top + 8 }]}
-      pointerEvents="box-none"
       onLayout={(event) => {
         const { y, height } = event.nativeEvent.layout;
         onLayoutHeight(Math.round(y + height));
@@ -91,7 +90,7 @@ export default function MapSearchHeader({
         )}
       </View>
       {chips?.length ? (
-        <View style={{ direction: isRTL ? 'rtl' : 'ltr' }}>
+        <View style={[styles.chipsTrack, { direction: isRTL ? 'rtl' : 'ltr' }]}>
           <ScrollView
             key={isRTL ? 'chips-rtl' : 'chips-ltr'}
             horizontal
@@ -126,10 +125,11 @@ function makeStyles(c: ThemeColors) {
       top: 0,
       left: 0,
       right: 0,
-      zIndex: 10,
+      zIndex: 20,
       elevation: 24,
       gap: 10,
-      paddingBottom: 10,
+      paddingBottom: 12,
+      backgroundColor: c.background,
     },
     row: {
       paddingHorizontal: 20,
@@ -177,16 +177,26 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    chipsTrack: {
+      minHeight: 32,
+    },
     chips: {
       paddingHorizontal: 20,
-      gap: 8,
-      paddingBottom: 4,
+      alignItems: 'center',
+      paddingBottom: 2,
+      gap: 4,
     },
     chip: {
-      height: 34,
-      borderRadius: 17,
-      paddingHorizontal: 14,
+      height: 32,
+      borderRadius: 10,
+      paddingTop: 6,
+      paddingRight: 8,
+      paddingBottom: 6,
+      paddingLeft: 8,
+      marginEnd: 4,
       justifyContent: 'center',
+      alignItems: 'center',
+      alignSelf: 'center',
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,

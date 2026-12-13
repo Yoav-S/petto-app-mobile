@@ -11,8 +11,18 @@ function hasMapView(): boolean {
   }
 }
 
-/** Null on a dev build compiled before react-native-maps was added. Never import the package then. */
-export const Maps: MapsModule | null = hasMapView()
+/**
+ * True when this binary includes react-native-maps.
+ * Android still needs GOOGLE_MAPS_ANDROID_API_KEY at *native build* time
+ * (empty key crashes inside MapView — that is a build config issue, not a
+ * runtime message we show in the UI).
+ */
+export function mapsAvailable(): boolean {
+  return hasMapView();
+}
+
+/** Null only when the native module is missing. Never require the package then. */
+export const Maps: MapsModule | null = mapsAvailable()
   ? (require('react-native-maps') as MapsModule)
   : null;
 

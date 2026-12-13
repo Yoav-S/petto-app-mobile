@@ -53,7 +53,7 @@ export default function PlaceCard({
         )}
         {place.distance_km != null ? (
           <View
-            style={[styles.distanceSlot, rowDir, isRTL ? styles.distanceSlotRtl : null]}
+            style={[styles.distanceSlot, isRTL ? styles.distanceSlotRtl : styles.distanceSlotLtr]}
             pointerEvents="none"
           >
             <View style={[styles.distanceBadge, rowDir]}>
@@ -160,23 +160,19 @@ function makeStyles(colors: ThemeColors) {
       width: 42,
       height: 42,
     },
+    // Absolute top + physical end — do not put flexDirection:row on this wrapper
+    // (that was sending the badge to the bottom-start corner).
     distanceSlot: {
       position: 'absolute',
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
+      top: 16,
       zIndex: 20,
       elevation: 20,
-      paddingTop: 16,
-      paddingRight: 16,
-      // direction+row from headerRowDirection; pack badge to the physical end (right in LTR).
-      alignItems: 'flex-end',
+    },
+    distanceSlotLtr: {
+      right: 16,
     },
     distanceSlotRtl: {
-      paddingRight: 0,
-      paddingLeft: 16,
-      alignItems: 'flex-start',
+      left: 16,
     },
     distanceBadge: {
       flexGrow: 0,

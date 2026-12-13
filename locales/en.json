@@ -168,7 +168,7 @@
     "clear_filters": "Clear filters",
     "error_title": "Couldn't load places",
     "close_preview": "Close preview",
-    "unavailable": "The map needs the latest version of the app."
+    "unavailable": "Map isn't available in this build yet."
   },
   "pets": {
     "add_title": "Add pet",

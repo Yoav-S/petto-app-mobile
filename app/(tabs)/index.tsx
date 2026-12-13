@@ -14,7 +14,7 @@ import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireOptionalNativeModule } from 'expo-modules-core';
-import { Map as MapIcon, Plus, Settings, User } from 'lucide-react-native';
+import { Plus, Settings, User } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -646,6 +646,7 @@ export default function DiscoverHomeScreen() {
               bottomInset={insets.bottom}
               onLoadMore={() => void loadMore()}
               onPressPlace={openPlace}
+              onPressMap={() => router.push('/map' as never)}
             />
           </>
         ) : (
@@ -677,18 +678,6 @@ export default function DiscoverHomeScreen() {
             </View>
           </ScrollView>
         )}
-      </View>
-      <View style={[styles.mapPillSlot, { bottom: insets.bottom + 16 }]} pointerEvents="box-none">
-        <TouchableOpacity
-          style={[styles.mapPill, headerRowDirection(isRTL)]}
-          onPress={() => router.push('/map' as never)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={t('map.open_map')}
-        >
-          <MapIcon size={18} color={colors.button.primaryText} strokeWidth={2.2} />
-          <Text style={styles.mapPillText}>{t('map.pill')}</Text>
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -1013,34 +1002,6 @@ function makeStyles(colors: ThemeColors) {
       lineHeight: 18,
       color: '#F6F7F9',
       textAlign: 'center',
-    },
-    mapPillSlot: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      zIndex: 9,
-      elevation: 9,
-      alignItems: 'center',
-    },
-    mapPill: {
-      height: 44,
-      borderRadius: 22,
-      paddingHorizontal: 20,
-      alignItems: 'center',
-      gap: 8,
-      backgroundColor: colors.button.primaryBg,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.18,
-      shadowRadius: 14,
-      elevation: 9,
-    },
-    mapPillText: {
-      fontFamily: 'Rubik-Medium',
-      fontSize: 15,
-      lineHeight: 20,
-      color: colors.button.primaryText,
-      includeFontPadding: false,
     },
   });
 }

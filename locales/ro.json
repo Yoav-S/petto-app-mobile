@@ -168,7 +168,7 @@
     "clear_filters": "Șterge filtrele",
     "error_title": "Nu am putut încărca locurile",
     "close_preview": "Închide previzualizarea",
-    "unavailable": "Harta necesită cea mai nouă versiune a aplicației."
+    "unavailable": "Harta nu este disponibilă încă în această versiune."
   },
   "pets": {
     "add_title": "Adaugă un animal",

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View, type FlatList } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, TouchableOpacity, View, type FlatList } from 'react-native';
 import { usePreventRemove } from '@react-navigation/native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -14,7 +14,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { X } from 'lucide-react-native';
+import { Map as MapIcon, X } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { LIST_CONTENT_TOP_NUDGE, LIST_TABS_SCROLL_CLEARANCE } from '@/constants/layout';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -29,10 +29,14 @@ import {
   trackVisiblePlaceCards,
   type BusinessPlace,
 } from '@/services/places';
+import { headerRowDirection } from '@/utils/rtl';
 
 /** Figma list column is 335 on a 375 frame, so 20px stays free on each side. */
 const CARD_SIDE = 20;
 const CARD_GAP = 16;
+/** Same ratio as PlaceCard — used to park the Map pill on the photo. */
+const BUSINESS_IMAGE_RATIO = 335 / 278;
+const MAP_PILL_HEIGHT = 44;
 /**
  * Handle + title, then the same list insets as reminders/journal:
  * 12pt solid dock below the title (rows tuck under here), then 16pt before
@@ -48,7 +52,7 @@ const HEADER_DOCK = HEADER_HANDLE + HEADER_TITLE + LIST_UNDERLAP;
 const GREETING_PAD_TOP = 10;
 const GREETING_ROW = 46;
 const LOAD_MORE_PX = 480;
-/** Home's floating Map pill (44 tall, 16 above the safe area) must not cover the last card. */
+/** Leave room under the last card so the floating Map pill does not cover it. */
 const MAP_PILL_CLEARANCE = 60;
 const SLOP = 8;
 /** Any slide past this commits. The sheet no longer waits for the halfway point. */
@@ -73,6 +77,8 @@ interface NearYouSheetProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** Re-open to the full list after returning from a business page. */
   restoreOpen?: boolean;
+  /** Opens Map Explore. Pill sits centered on the first card's photo while the sheet peeks. */
+  onPressMap?: () => void;
 }
 
 /**
@@ -95,10 +101,12 @@ export default function NearYouSheet({
   onPressPlace,
   onExpandedChange,
   restoreOpen = false,
+  onPressMap,
 }: NearYouSheetProps) {
   const colors = useColors();
   const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
+  const rowDir = headerRowDirection(isRTL);
   const onExpandedChangeRef = useRef(onExpandedChange);
   onExpandedChangeRef.current = onExpandedChange;
   const listRef = useAnimatedRef<FlatList<BusinessPlace>>();
@@ -130,6 +138,13 @@ export default function NearYouSheet({
   const frameWidthSV = useSharedValue(frameWidth);
   const cardWidth = frameWidth > CARD_SIDE * 2 ? frameWidth - CARD_SIDE * 2 : 0;
   const cardFrame = { width: cardWidth, alignSelf: 'center' as const };
+  const listBottomPad = bottomInset + 22 + (onPressMap ? MAP_PILL_CLEARANCE : 0);
+  // Centered on the first card's photo while the sheet peeks under categories.
+  const imageHeight = cardWidth > 0 ? cardWidth / BUSINESS_IMAGE_RATIO : 0;
+  const mapPillTop =
+    anchorTop > 0 && imageHeight > 0
+      ? Math.round(anchorTop + LIST_PAD_TOP + imageHeight / 2 - MAP_PILL_HEIGHT / 2)
+      : 0;
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
   const onPressPlaceRef = useRef(onPressPlace);
@@ -411,6 +426,20 @@ export default function NearYouSheet({
       <Animated.View style={[styles.shade, shadeStyle]} pointerEvents={blockBehind ? 'auto' : 'none'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
       </Animated.View>
+      {onPressMap && mapPillTop > 0 && !showClose ? (
+        <View style={[styles.mapPillSlot, { top: mapPillTop }]} pointerEvents="box-none">
+          <TouchableOpacity
+            style={[styles.mapPill, rowDir]}
+            onPress={onPressMap}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={t('map.open_map')}
+          >
+            <MapIcon size={18} color={colors.button.primaryText} strokeWidth={2.2} />
+            <Text style={styles.mapPillText}>{t('map.pill')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <Animated.View style={[styles.sheet, { height: layoutHeight }, sheetStyle]}>
         <Animated.View style={[styles.sheetClip, canvasStyle]}>
           <GestureDetector gesture={listGesture}>
@@ -460,12 +489,12 @@ export default function NearYouSheet({
               ListFooterComponent={
                 loadingMore ? (
                 <View
-                  style={[styles.card, cardFrame, { paddingBottom: bottomInset + 22 + MAP_PILL_CLEARANCE }]}
+                  style={[styles.card, cardFrame, { paddingBottom: listBottomPad }]}
                 >
                   <PlaceCardSkeletons count={1} />
                 </View>
                 ) : (
-                  <View style={{ height: bottomInset + 22 + MAP_PILL_CLEARANCE }} />
+                  <View style={{ height: listBottomPad }} />
                 )
               }
               renderItem={renderPlace}
@@ -532,6 +561,34 @@ const makeStyles = (colors: ThemeColors) =>
       ...StyleSheet.absoluteFillObject,
       zIndex: 7,
       backgroundColor: colors.overlay,
+    },
+    mapPillSlot: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      zIndex: 12,
+      elevation: 12,
+      alignItems: 'center',
+    },
+    mapPill: {
+      height: MAP_PILL_HEIGHT,
+      borderRadius: MAP_PILL_HEIGHT / 2,
+      paddingHorizontal: 20,
+      alignItems: 'center',
+      gap: 8,
+      backgroundColor: colors.button.primaryBg,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.18,
+      shadowRadius: 14,
+      elevation: 10,
+    },
+    mapPillText: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 15,
+      lineHeight: 20,
+      color: colors.button.primaryText,
+      includeFontPadding: false,
     },
     sheet: {
       position: 'absolute',

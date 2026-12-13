@@ -546,10 +546,10 @@ export default function MapExplore() {
         </Animated.View>
       ) : null}
 
-      {headerBottom > 0 ? (
+      {frameHeight > 0 ? (
         <MapSheet
           frameHeight={frameHeight}
-          topLimit={headerBottom}
+          topLimit={headerBottom > 0 ? headerBottom : Math.round(insets.top + 110)}
           bottomInset={insets.bottom}
           snap={snap}
           onSnapChange={setSnap}
