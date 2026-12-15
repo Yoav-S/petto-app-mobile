@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import {
+  PLACE_MARKER_EMPTY,
+  sizedPlaceMarkerImage,
+  sizedUserLocationImage,
+} from '@/components/map/placeMarkerImage';
 import { MapPin } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
@@ -61,6 +66,53 @@ export function PlaceMarkerView({
       </View>
     </View>
   );
+}
+
+/** Native marker image: 220 circle at #004741 / 10%, 16 dot, shadows included. */
+export const USER_LOCATION_IMAGE = require('@/assets/images/user-location.png');
+/** Other branch: 24 green pin. Current branch: 48 halo @ 0.1 + green pin. */
+export const BRANCH_PIN_IMAGE = require('@/assets/images/branch-pin.png');
+export const BRANCH_PIN_SELECTED_IMAGE = require('@/assets/images/branch-pin-selected.png');
+export const PLACE_MARKER_PLACEHOLDER = require('@/assets/images/business-photo-placeholder.png');
+
+export function usePlaceMarkerImage(uri: string | null, zoom = 1) {
+  const [source, setSource] = useState<number | { uri: string }>(PLACE_MARKER_EMPTY);
+  useEffect(() => {
+    let live = true;
+    void sizedPlaceMarkerImage(uri, zoom)
+      .then((local) => {
+        if (live && local) setSource({ uri: local });
+      })
+      .catch(() => {
+        if (live) setSource(PLACE_MARKER_EMPTY);
+      });
+    return () => {
+      live = false;
+    };
+  }, [uri, zoom]);
+  return source;
+}
+
+export function useUserLocationImage(zoom = 1) {
+  const [source, setSource] = useState<number | { uri: string }>(USER_LOCATION_IMAGE);
+  useEffect(() => {
+    let live = true;
+    if (zoom >= 0.999) {
+      setSource(USER_LOCATION_IMAGE);
+      return;
+    }
+    void sizedUserLocationImage(zoom)
+      .then((local) => {
+        if (live && local) setSource({ uri: local });
+      })
+      .catch(() => {
+        if (live) setSource(USER_LOCATION_IMAGE);
+      });
+    return () => {
+      live = false;
+    };
+  }, [zoom]);
+  return source;
 }
 
 export function ClusterMarkerView({ count }: { count: number }) {

@@ -1,13 +1,20 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import type { BlurViewProps } from 'expo-blur';
 import { Search, X } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
-import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton, { HEADER_ICON_BTN, HEADER_ICON_BTN_SHADOW } from '@/components/ui/HeaderIconButton';
 import { chevronBackIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 import { t } from '@/i18n';
+
+const blurModule = requireOptionalNativeModule('ExpoBlurView')
+  ? (require('expo-blur') as { BlurView?: React.ComponentType<BlurViewProps>; default?: React.ComponentType<BlurViewProps> })
+  : null;
+const BlurView = blurModule?.BlurView ?? blurModule?.default ?? null;
 
 export type MapChip = {
   key: string;
@@ -41,6 +48,7 @@ export default function MapSearchHeader({
 }) {
   const { isRTL } = useLocale();
   const colors = useColors();
+  const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const rowDir = headerRowDirection(isRTL);
   return (
@@ -52,7 +60,7 @@ export default function MapSearchHeader({
       }}
     >
       <View style={[styles.row, rowDir]}>
-        <HeaderIconButton onPress={onBack} accessibilityLabel={t('map.back')} style={styles.back}>
+        <HeaderIconButton onPress={onBack} accessibilityLabel={t('map.back')}>
           <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
         {title != null ? (
@@ -106,6 +114,15 @@ export default function MapSearchHeader({
                 accessibilityRole="button"
                 accessibilityState={{ selected: chip.active }}
               >
+                {!chip.active && BlurView ? (
+                  <BlurView
+                    pointerEvents="none"
+                    intensity={40}
+                    tint={isDark ? 'dark' : 'light'}
+                    experimentalBlurMethod="dimezisBlurView"
+                    style={StyleSheet.absoluteFill}
+                  />
+                ) : null}
                 <Text style={[styles.chipText, chip.active ? styles.chipTextOn : null]} numberOfLines={1}>
                   {chip.label}
                 </Text>
@@ -128,24 +145,22 @@ function makeStyles(c: ThemeColors) {
       zIndex: 20,
       elevation: 24,
       gap: 10,
-      paddingBottom: 12,
-      backgroundColor: c.background,
+      paddingBottom: 22,
+      backgroundColor: c.surface,
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
+      ...HEADER_ICON_BTN_SHADOW,
     },
     row: {
       paddingHorizontal: 20,
       alignItems: 'center',
       gap: 10,
     },
-    back: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-    },
     field: {
       flex: 1,
-      height: 44,
-      borderRadius: 14,
-      paddingHorizontal: 14,
+      height: 48,
+      borderRadius: 12,
+      paddingHorizontal: 12,
       alignItems: 'center',
       gap: 8,
       backgroundColor: c.surface,
@@ -163,10 +178,11 @@ function makeStyles(c: ThemeColors) {
     },
     input: {
       flex: 1,
-      height: 44,
+      height: 48,
       paddingVertical: 0,
       fontFamily: 'Rubik-Regular',
-      fontSize: 15,
+      fontSize: 16,
+      lineHeight: 24,
       color: c.primaryText,
     },
     clear: {
@@ -183,7 +199,6 @@ function makeStyles(c: ThemeColors) {
     chips: {
       paddingHorizontal: 20,
       alignItems: 'center',
-      paddingBottom: 2,
       gap: 4,
     },
     chip: {
@@ -193,28 +208,24 @@ function makeStyles(c: ThemeColors) {
       paddingRight: 8,
       paddingBottom: 6,
       paddingLeft: 8,
-      marginEnd: 4,
       justifyContent: 'center',
       alignItems: 'center',
       alignSelf: 'center',
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-      ...HEADER_ICON_BTN_SHADOW,
+      overflow: 'hidden',
+      backgroundColor: c.background,
     },
     chipOn: {
       backgroundColor: c.button.primaryBg,
-      borderColor: c.button.primaryBg,
     },
     chipText: {
       fontFamily: 'Rubik-Medium',
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 14,
+      lineHeight: 20,
       color: c.primaryText,
       includeFontPadding: false,
     },
     chipTextOn: {
-      color: c.button.primaryText,
+      color: '#F6F7F9',
     },
   });
 }

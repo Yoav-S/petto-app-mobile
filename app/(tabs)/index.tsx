@@ -8,12 +8,14 @@ import {
   Linking,
   Platform,
   AppState,
+  PermissionsAndroid,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Plus, Settings, User } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
@@ -119,10 +121,56 @@ const CATEGORIES: BusinessCategory[] = [
 
 type LocationModule = typeof import('expo-location');
 
-/** This dev build has no ExpoLocation native module. Never load the package then. */
 function locationModule(): LocationModule | null {
-  if (!requireOptionalNativeModule('ExpoLocation')) return null;
-  return require('expo-location') as LocationModule;
+  try {
+    requireOptionalNativeModule('ExpoLocation');
+    return require('expo-location') as LocationModule;
+  } catch {
+    return null;
+  }
+}
+
+function permissionGranted(permission: {
+  granted?: boolean;
+  status?: string;
+  android?: { accuracy?: string };
+}): boolean {
+  if (permission.granted || permission.status === 'granted') return true;
+  const accuracy = permission.android?.accuracy;
+  return accuracy === 'fine' || accuracy === 'coarse';
+}
+
+async function androidLocationGranted(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    const fine = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+    const coarse = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION);
+    return fine || coarse;
+  } catch {
+    return false;
+  }
+}
+
+const LOCATION_GRANTED_KEY = 'ragly.locationGranted';
+let rememberedLocationGranted = false;
+
+async function readRememberedGrant(): Promise<boolean> {
+  if (rememberedLocationGranted) return true;
+  try {
+    rememberedLocationGranted = (await AsyncStorage.getItem(LOCATION_GRANTED_KEY)) === '1';
+  } catch {
+    rememberedLocationGranted = false;
+  }
+  return rememberedLocationGranted;
+}
+
+function writeRememberedGrant(on: boolean): void {
+  rememberedLocationGranted = on;
+  void AsyncStorage.setItem(LOCATION_GRANTED_KEY, on ? '1' : '0').catch(() => {});
+}
+
+function permissionDenied(permission: { granted?: boolean; status?: string }): boolean {
+  return permission.status === 'denied' && !permission.granted;
 }
 
 function greetingKey(now = new Date()): string {
@@ -171,6 +219,7 @@ export default function DiscoverHomeScreen() {
   /** null while the permission check is still running. */
   const [locationOn, setLocationOn] = useState<boolean | null>(savedNearby ? true : null);
   const locatingRef = useRef(false);
+  const locationAskRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const hasMoreRef = useRef(savedNearby?.hasMore ?? false);
   const placesRef = useRef<BusinessPlace[]>(savedNearby?.places ?? []);
@@ -220,23 +269,96 @@ export default function DiscoverHomeScreen() {
 
   /** Load businesses only when location is already allowed. Never opens a dialog. */
   const refreshGrantedLocation = useCallback(async () => {
+    const remembered = await readRememberedGrant();
     const location = locationModule();
+    let androidGranted = await androidLocationGranted();
+    if (remembered || androidGranted) setLocationOn(true);
     if (!location) {
+      console.log('[location] launch', { module: false, androidGranted, remembered });
+      if (androidGranted || remembered) {
+        setLocationOn(true);
+        setPlacesLoading(false);
+        return;
+      }
       setLocationOn(false);
       setPlacesLoading(false);
       return;
     }
     if (!placesRef.current.length) setPlacesLoading(true);
-    const permission = await location.getForegroundPermissionsAsync();
-    if (permission.status !== 'granted' || !(await location.hasServicesEnabledAsync())) {
+    let permission = await location.getForegroundPermissionsAsync();
+    let granted = permissionGranted(permission) || androidGranted;
+    console.log('[location] launch', {
+      status: permission.status,
+      grantedFlag: permission.granted,
+      accuracy: permission.android?.accuracy,
+      androidGranted,
+      remembered,
+      module: true,
+    });
+    if (!granted) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      permission = await location.getForegroundPermissionsAsync();
+      androidGranted = androidGranted || (await androidLocationGranted());
+      granted = permissionGranted(permission) || androidGranted;
+    }
+    // getForegroundPermissionsAsync can stay "denied" after location was already allowed.
+    // requestForegroundPermissionsAsync returns the live grant and does not prompt in that case.
+    if (!granted && permission.status === 'denied' && !locationAskRef.current) {
+      locationAskRef.current = true;
+      permission = await location.requestForegroundPermissionsAsync();
+      androidGranted = androidGranted || (await androidLocationGranted());
+      granted = permissionGranted(permission) || androidGranted;
+      console.log('[location] recheck', {
+        status: permission.status,
+        grantedFlag: permission.granted,
+        accuracy: permission.android?.accuracy,
+        androidGranted,
+      });
+    }
+    if (!granted) {
+      try {
+        const last = await location.getLastKnownPositionAsync();
+        if (last) {
+          granted = true;
+          publishCoords({
+            latitude: last.coords.latitude,
+            longitude: last.coords.longitude,
+          });
+        }
+      } catch {
+        // A missing cached fix is not proof that permission is off.
+      }
+    }
+    if (!granted) {
+      try {
+        const position = await location.getCurrentPositionAsync({
+          accuracy: location.Accuracy.Lowest,
+        });
+        granted = true;
+        publishCoords({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      } catch {
+        // Reading a fix failed. Fall through to the permission result.
+      }
+    }
+    if (granted || remembered) {
+      if (granted) writeRememberedGrant(true);
+      setLocationOn(true);
+      await readPosition(location);
+      if (!coordsRef.current) setPlacesLoading(false);
+      return;
+    }
+    if (permissionDenied(permission) && !(await androidLocationGranted())) {
+      writeRememberedGrant(false);
       setLocationOn(false);
       clearNearby();
       return;
     }
-    setLocationOn(true);
-    await readPosition(location);
-    if (!coordsRef.current) setPlacesLoading(false);
-  }, [clearNearby, readPosition]);
+    setLocationOn(false);
+    clearNearby();
+  }, [clearNearby, publishCoords, readPosition]);
 
   useFocusEffect(
     useCallback(() => {
@@ -246,7 +368,8 @@ export default function DiscoverHomeScreen() {
       const before = coordsRef.current;
       void refreshGrantedLocation()
         .catch(() => {
-          if (!placesRef.current.length) clearNearby();
+          // Keep the nearby list if location was already allowed. A failed
+          // refresh is not the same as location being turned off.
         })
         .finally(() => {
           const after = coordsRef.current;
@@ -261,7 +384,7 @@ export default function DiscoverHomeScreen() {
     const subscription = AppState.addEventListener('change', (next) => {
       if (next !== 'active' || locatingRef.current) return;
       void refreshGrantedLocation().catch(() => {
-        if (!placesRef.current.length) clearNearby();
+        // Same as focus: do not treat a transient location error as permission off.
       });
     });
     return () => subscription.remove();
@@ -340,34 +463,32 @@ export default function DiscoverHomeScreen() {
   async function enableLocation() {
     if (locatingRef.current) return;
     const location = locationModule();
-    if (!location) return;
     locatingRef.current = true;
     setLocating(true);
     try {
-      if (Platform.OS === 'android' && !(await location.hasServicesEnabledAsync())) {
-        try {
-          await location.enableNetworkProviderAsync();
-        } catch {
-          return;
+      if (await androidLocationGranted()) {
+        writeRememberedGrant(true);
+        setLocationOn(true);
+        if (location) {
+          if (!placesRef.current.length) setPlacesLoading(true);
+          await readPosition(location);
+          if (!coordsRef.current) setPlacesLoading(false);
         }
-        if (!(await location.hasServicesEnabledAsync())) return;
+        return;
       }
+      if (!location) return;
       let permission = await location.getForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
+      if (!permissionGranted(permission)) {
         permission = await location.requestForegroundPermissionsAsync();
       }
-      if (permission.status !== 'granted') {
+      if (!permissionGranted(permission) && !(await androidLocationGranted())) {
         setLocationOn(false);
         if (!permission.canAskAgain) {
           await Linking.openSettings();
         }
         return;
       }
-      if (!(await location.hasServicesEnabledAsync())) {
-        setLocationOn(false);
-        if (Platform.OS === 'ios') await Linking.openSettings();
-        return;
-      }
+      writeRememberedGrant(true);
       setLocationOn(true);
       if (!placesRef.current.length) setPlacesLoading(true);
       await readPosition(location);

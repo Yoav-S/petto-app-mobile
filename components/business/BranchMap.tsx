@@ -9,10 +9,10 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { MapPin } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
-import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
+import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { t } from '@/i18n';
-import { CATEGORY_ART, categoryPinBg } from '@/components/business/categoryArt';
 import type { BusinessCategory, PlaceLocation } from '@/services/places';
 import {
   OSM_TILE_HEADERS,
@@ -70,14 +70,7 @@ export function pinsFromLocations(
   return pins;
 }
 
-function CategoryMark({
-  category,
-  selected,
-}: {
-  category: BusinessCategory;
-  selected: boolean;
-}) {
-  const { isDark } = useTheme();
+function BranchMark({ selected }: { selected: boolean }) {
   const colors = useColors();
   const chip = selected ? PIN_SELECTED : PIN_SIZE;
   const icon = selected ? ICON_SELECTED : ICON_SIZE;
@@ -87,9 +80,9 @@ function CategoryMark({
         width: chip,
         height: chip,
         borderRadius: chip / 2,
-        backgroundColor: categoryPinBg(category, isDark),
+        backgroundColor: selected ? colors.brand : '#FFFFFF',
         borderWidth: 1.5,
-        borderColor: isDark ? colors.surface : '#FFFFFF',
+        borderColor: colors.brand,
         alignItems: 'center',
         justifyContent: 'center',
         shadowColor: '#1E1E1E',
@@ -99,10 +92,10 @@ function CategoryMark({
         elevation: 3,
       }}
     >
-      <Image
-        source={CATEGORY_ART[category]}
-        style={{ width: icon, height: icon }}
-        contentFit="contain"
+      <MapPin
+        size={icon}
+        color={selected ? colors.button.primaryText : colors.brand}
+        strokeWidth={2.2}
       />
     </View>
   );
@@ -221,7 +214,7 @@ export default function BranchMap({
           ))}
           {markers.map(({ pin, selected, left, top }) => {
             const pinStyle = { position: 'absolute' as const, left, top };
-            const mark = <CategoryMark category={pin.category} selected={selected} />;
+            const mark = <BranchMark selected={selected} />;
             if (!interactive || !onPressPin) {
               return (
                 <View key={pin.id} style={pinStyle} pointerEvents="none">

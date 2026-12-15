@@ -1,30 +1,21 @@
-import { Platform, UIManager } from 'react-native';
+import { Platform } from 'react-native';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import type { MapStyleElement } from 'react-native-maps';
 
-type MapsModule = typeof import('react-native-maps');
+/** Always loaded. The map screen renders this view directly. */
+export const Maps = {
+  default: MapView,
+  Marker,
+  PROVIDER_GOOGLE,
+};
 
-function hasMapView(): boolean {
-  try {
-    return UIManager.hasViewManagerConfig('AIRMap');
-  } catch {
-    return false;
-  }
-}
-
-/**
- * True when this binary includes react-native-maps.
- * Android still needs GOOGLE_MAPS_ANDROID_API_KEY at *native build* time
- * (empty key crashes inside MapView — that is a build config issue, not a
- * runtime message we show in the UI).
- */
 export function mapsAvailable(): boolean {
-  return hasMapView();
+  return true;
 }
 
-/** Null only when the native module is missing. Never require the package then. */
-export const Maps: MapsModule | null = mapsAvailable()
-  ? (require('react-native-maps') as MapsModule)
-  : null;
+export function mapProvider() {
+  return Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
+}
 
 /** Google tiles on Android follow the app theme through this style; Apple Maps uses `userInterfaceStyle`. */
 export const DARK_MAP_STYLE: MapStyleElement[] = [

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type FlatList, type ListRenderItem } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -17,15 +17,17 @@ import { useThemedStyles } from '@/context/ThemeContext';
 
 export type SheetSnap = 'down' | 'standard' | 'up';
 
-/** Handle + count row. In the Down state only this strip stays above the safe area. */
-export const SHEET_HEAD = 56;
+/** Gap under the places-count text in the collapsed sheet, so the card image stays hidden. */
+export const SHEET_COUNT_GAP = 12;
+/** Handle, count line, and the 12px gap. Replaced by the measured head height once it lays out. */
+export const SHEET_HEAD = 8 + 5 + 10 + 22 + SHEET_COUNT_GAP;
 /** Standard state rests with its top edge at this share of the screen height. */
 const STANDARD_RATIO = 0.62;
 const SLOP = 8;
 const SNAP_MS = 260;
 
-export function sheetSnapTops(frameHeight: number, topLimit: number, bottomInset: number) {
-  const down = Math.max(topLimit, frameHeight - SHEET_HEAD - bottomInset);
+export function sheetSnapTops(frameHeight: number, topLimit: number, collapsedHeight: number) {
+  const down = Math.max(topLimit, frameHeight - collapsedHeight);
   const standard = Math.min(down, Math.max(topLimit + 80, Math.round(frameHeight * STANDARD_RATIO)));
   return { up: topLimit, standard, down };
 }
@@ -66,9 +68,10 @@ export default function MapSheet<T>({
 }: MapSheetProps<T>) {
   const styles = useThemedStyles(makeStyles);
   const listRef = useAnimatedRef<FlatList<T>>();
+  const [collapsedHeight, setCollapsedHeight] = useState(SHEET_HEAD);
   const tops = useMemo(
-    () => sheetSnapTops(frameHeight, topLimit, bottomInset),
-    [bottomInset, frameHeight, topLimit],
+    () => sheetSnapTops(frameHeight, topLimit, collapsedHeight),
+    [collapsedHeight, frameHeight, topLimit],
   );
   const upY = useSharedValue(tops.up);
   const standardY = useSharedValue(tops.standard);
@@ -194,7 +197,14 @@ export default function MapSheet<T>({
       style={[styles.sheet, { top: tops.up, height: frameHeight - tops.up }, sheetStyle]}
     >
       <GestureDetector gesture={headGesture}>
-        <View collapsable={false} style={styles.head}>
+        <View
+          collapsable={false}
+          style={styles.head}
+          onLayout={(event) => {
+            const next = Math.round(event.nativeEvent.layout.height);
+            if (next > 0) setCollapsedHeight((current) => (current === next ? current : next));
+          }}
+        >
           <View style={styles.handle} />
           {head}
         </View>
@@ -239,9 +249,9 @@ function makeStyles(c: ThemeColors) {
       elevation: 12,
     },
     head: {
-      height: SHEET_HEAD,
       alignItems: 'center',
       paddingTop: 8,
+      paddingBottom: SHEET_COUNT_GAP,
       gap: 10,
     },
     handle: {

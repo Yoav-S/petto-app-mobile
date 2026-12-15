@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
+  AppState,
   BackHandler,
+  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -12,7 +13,7 @@ import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { LocateFixed, MapPinOff, RotateCw } from 'lucide-react-native';
+import { LocateFixed } from 'lucide-react-native';
 import type MapViewType from 'react-native-maps';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
@@ -22,11 +23,13 @@ import PlaceCard from '@/components/business/PlaceCard';
 import { PlaceCardSkeletons } from '@/components/business/PlaceCardSkeleton';
 import { HEADER_ICON_BTN_SHADOW } from '@/components/ui/HeaderIconButton';
 import MapSearchHeader, { type MapChip } from '@/components/map/MapSearchHeader';
-import MapSheet, { SHEET_HEAD, type SheetSnap } from '@/components/map/MapSheet';
+import MapSheet, { type SheetSnap } from '@/components/map/MapSheet';
 import MapPlacePreview from '@/components/map/MapPlacePreview';
-import { ClusterMarkerView, PlaceMarkerView, useMarkerTracking } from '@/components/map/MapMarkers';
-import { Maps, themedMapProps } from '@/components/map/nativeMap';
-import { peekLocation, requestLocation, type LocationAccess } from '@/components/map/deviceLocation';
+import MapNoticeBanner, { type MapNoticeKind } from '@/components/map/MapNoticeBanner';
+import { ClusterMarkerView, useMarkerTracking, usePlaceMarkerImage, useUserLocationImage } from '@/components/map/MapMarkers';
+import { PLACE_MARKER_CANVAS, markerZoomScale } from '@/components/map/placeMarkerImage';
+import { Maps, mapProvider, themedMapProps } from '@/components/map/nativeMap';
+import { peekLocation, requestLocation, watchUserLocation, type LocationAccess } from '@/components/map/deviceLocation';
 import {
   listPlaces,
   readLastNearbyCoords,
@@ -36,7 +39,7 @@ import {
 } from '@/services/places';
 import { formatPlaceCount } from '@/utils/localeFormat';
 import { placeCategoryChipLabel, placeCategoryLabel } from '@/utils/placeCategoryLabel';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection } from '@/utils/rtl';
 import {
   clusterPoints,
   distanceKm,
@@ -60,7 +63,27 @@ const AVAILABILITY_LABEL: Record<Availability, string> = {
   near_me: 'map.filter_near_me',
   top_rated: 'map.filter_top_rated',
 };
-const CATEGORIES: BusinessCategory[] = ['veterinarian', 'groomer', 'pet_store', 'pet_friendly', 'pharmacy'];
+/** Existing Discover categories stay first in the chip row. */
+const PREVIOUS_CATEGORIES: BusinessCategory[] = [
+  'veterinarian',
+  'groomer',
+  'pet_store',
+  'pharmacy',
+  'pet_friendly',
+];
+/** Newer categories follow the original set. */
+const NEW_CATEGORIES: BusinessCategory[] = [
+  'pet_sitter',
+  'dog_walker',
+  'animal_shelter',
+  'dog_trainer',
+];
+const CATEGORIES: BusinessCategory[] = [...PREVIOUS_CATEGORIES, ...NEW_CATEGORIES];
+
+function isOfflineError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /network request failed|failed to fetch|network error|timed out|internet/i.test(message);
+}
 
 /** Search, filters, camera and sheet state survive leaving the map and coming back. */
 let saved: {
@@ -107,29 +130,31 @@ function byBusiness(items: BusinessPlace[], user: LatLng | null): MapItem[] {
 function PlaceMarker({
   item,
   selected,
+  zoom,
   onPress,
 }: {
   item: MapItem & { point: LatLng };
   selected: boolean;
+  zoom: number;
   onPress: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const [tracking, loaded] = useMarkerTracking(selected, item.image);
+  const image = usePlaceMarkerImage(item.image, zoom);
   if (!Maps) return null;
   return (
     <Maps.Marker
+      identifier={item.id}
       coordinate={item.point}
       anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={tracking}
+      image={image}
+      tracksViewChanges={false}
       style={styles.placeMarker}
       zIndex={selected ? 10 : 1}
       onPress={(event) => {
         event.stopPropagation?.();
         onPress();
       }}
-    >
-      <PlaceMarkerView image={item.image} selected={selected} onImageLoad={loaded} />
-    </Maps.Marker>
+    />
   );
 }
 
@@ -139,7 +164,9 @@ function ClusterMarker({ center, count, onPress }: { center: LatLng; count: numb
   if (!Maps) return null;
   return (
     <Maps.Marker
+      identifier={`cluster-${center.latitude}-${center.longitude}-${count}`}
       coordinate={center}
+      anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={tracking}
       style={styles.clusterMarker}
       onPress={(event) => {
@@ -176,6 +203,7 @@ export default function MapExplore() {
   const [located, setLocated] = useState(false);
   const [raw, setRaw] = useState<BusinessPlace[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [errorKind, setErrorKind] = useState<'offline' | 'data' | null>(null);
   const [reload, setReload] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const sheetTop = useSharedValue(0);
@@ -190,16 +218,26 @@ export default function MapExplore() {
     saved = { query, category, availability, region, fetchCenter, snap };
   }, [availability, category, fetchCenter, query, region, snap]);
 
+  const refreshLocationAccess = useCallback(async () => {
+    const result = await peekLocation();
+    setAccess(result.access);
+    if (result.access !== 'granted') {
+      setUser(null);
+      return result;
+    }
+    const here = result.coords ?? readLastNearbyCoords();
+    if (here) {
+      setUser(here);
+      rememberNearbyCoords(here);
+    }
+    return result;
+  }, []);
+
   useEffect(() => {
     let active = true;
-    void peekLocation().then((result) => {
+    void refreshLocationAccess().then((result) => {
       if (!active) return;
-      setAccess(result.access);
       const here = result.coords ?? (result.access === 'granted' ? readLastNearbyCoords() : null);
-      if (here) {
-        setUser(here);
-        rememberNearbyCoords(here);
-      }
       setFetchCenter((current) => current ?? here ?? readLastNearbyCoords());
       setRegion((current) => {
         if (current) return current;
@@ -209,10 +247,24 @@ export default function MapExplore() {
       });
       setLocated(true);
     });
+    let stopWatch: (() => void) | undefined;
+    void watchUserLocation((here) => {
+      if (!active) return;
+      setAccess('granted');
+      setUser(here);
+    }).then((stop) => {
+      if (!active) stop();
+      else stopWatch = stop;
+    });
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshLocationAccess();
+    });
     return () => {
       active = false;
+      stopWatch?.();
+      appSub.remove();
     };
-  }, []);
+  }, [refreshLocationAccess]);
 
   const queryCategory = useMemo(() => categoryForQuery(debouncedQuery), [debouncedQuery]);
   const serverQuery = queryCategory ? '' : debouncedQuery;
@@ -221,6 +273,7 @@ export default function MapExplore() {
     if (!located) return;
     let active = true;
     setStatus('loading');
+    setErrorKind(null);
     listPlaces({
       latitude: fetchCenter?.latitude,
       longitude: fetchCenter?.longitude,
@@ -230,10 +283,13 @@ export default function MapExplore() {
       .then((page) => {
         if (!active) return;
         setRaw(page.items);
+        setErrorKind(null);
         setStatus('ready');
       })
-      .catch(() => {
-        if (active) setStatus('error');
+      .catch((error) => {
+        if (!active) return;
+        setErrorKind(isOfflineError(error) ? 'offline' : 'data');
+        setStatus('error');
       });
     return () => {
       active = false;
@@ -279,6 +335,8 @@ export default function MapExplore() {
     () => (region ? clusterPoints(onMap, (item) => item.point, region, width) : []),
     [onMap, region, width],
   );
+  const zoomScale = markerZoomScale(region?.latitudeDelta);
+  const userLocationImage = useUserLocationImage(zoomScale);
 
   const selected = useMemo(
     () => results.find((item) => item.id === selectedId) ?? null,
@@ -291,13 +349,14 @@ export default function MapExplore() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!selectedId) return;
+      void refreshLocationAccess();
+      if (!selectedId) return undefined;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         setSelectedId(null);
         return true;
       });
       return () => sub.remove();
-    }, [selectedId]),
+    }, [refreshLocationAccess, selectedId]),
   );
 
   const focusPoint = useCallback((point: LatLng) => {
@@ -371,8 +430,11 @@ export default function MapExplore() {
     {
       key: 'all',
       label: t('map.filter_all'),
-      active: category == null,
-      onPress: () => setCategory(null),
+      active: category == null && availability.length === 0,
+      onPress: () => {
+        setCategory(null);
+        setAvailability([]);
+      },
     },
     ...AVAILABILITY.map((key) => ({
       key,
@@ -380,7 +442,13 @@ export default function MapExplore() {
       active: availability.includes(key),
       onPress: () => void toggleAvailability(key),
     })),
-    ...CATEGORIES.map((key) => ({
+    ...PREVIOUS_CATEGORIES.map((key) => ({
+      key,
+      label: placeCategoryLabel(key),
+      active: category === key,
+      onPress: () => setCategory((current) => (current === key ? null : key)),
+    })),
+    ...NEW_CATEGORIES.map((key) => ({
       key,
       label: placeCategoryLabel(key),
       active: category === key,
@@ -399,34 +467,85 @@ export default function MapExplore() {
     region && fetchCenter && movedAway(region, fetchCenter) && !selected && status !== 'loading',
   );
 
+  const notice = useMemo((): {
+    kind: MapNoticeKind;
+    title: string;
+    body: string;
+    action: string;
+    onAction: () => void;
+  } | null => {
+    if (selected) return null;
+    // Location-off should still show while places are loading.
+    if (access === 'denied') {
+      return {
+        kind: 'location_denied',
+        title: t('map.notice_location_title'),
+        body: t('map.notice_location_body'),
+        action: t('map.notice_location_action'),
+        onAction: () => {
+          void Linking.openSettings();
+        },
+      };
+    }
+    if (status === 'loading') return null;
+    if (status === 'error' && errorKind === 'offline') {
+      return {
+        kind: 'offline',
+        title: t('map.notice_offline_title'),
+        body: t('map.notice_offline_body'),
+        action: t('map.notice_offline_action'),
+        onAction: () => setReload((value) => value + 1),
+      };
+    }
+    if (status === 'error') {
+      return {
+        kind: 'data_error',
+        title: t('map.notice_data_error_title'),
+        body: t('map.notice_data_error_body'),
+        action: t('map.notice_data_error_action'),
+        onAction: () => setReload((value) => value + 1),
+      };
+    }
+    if (status === 'ready' && results.length === 0 && !filtered) {
+      return {
+        kind: 'empty_nearby',
+        title: t('map.notice_empty_nearby_title'),
+        body: t('map.notice_empty_nearby_body'),
+        action: t('map.notice_empty_nearby_action'),
+        onAction: () => {
+          if (!region) return;
+          setFetchCenter({ latitude: region.latitude, longitude: region.longitude });
+        },
+      };
+    }
+    return null;
+    // Locale drives translated notice copy on language change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [access, errorKind, filtered, isRTL, region, results.length, selected, status]);
+
   const recenterStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: sheetTop.value - 60 }],
     opacity: sheetTop.value <= headerBottom + 80 ? 0 : 1,
   }), [headerBottom]);
 
-  const copyAlign = textAlignStart();
   const rowDir = headerRowDirection(isRTL);
 
   const emptyState = status === 'loading' ? (
     <PlaceCardSkeletons count={2} />
   ) : status === 'error' ? (
     <View style={styles.state}>
-      <Text style={styles.stateTitle}>{t('map.error_title')}</Text>
-      <Pressable style={[styles.stateButton, rowDir]} onPress={() => setReload((value) => value + 1)}>
-        <RotateCw size={16} color={colors.button.primaryText} />
-        <Text style={styles.stateButtonText}>{t('common.retry')}</Text>
-      </Pressable>
+      <Text style={styles.stateBody}>{t('map.notice_data_error_body')}</Text>
     </View>
-  ) : (
+  ) : filtered ? (
     <View style={styles.state}>
       <Text style={styles.stateTitle}>{t('map.empty_title')}</Text>
       <Text style={styles.stateBody}>{t('map.empty_body')}</Text>
-      {filtered ? (
-        <Pressable style={styles.stateButton} onPress={clearAll}>
-          <Text style={styles.stateButtonText}>{t('map.clear_filters')}</Text>
-        </Pressable>
-      ) : null}
+      <Pressable style={[styles.stateButton, rowDir]} onPress={clearAll}>
+        <Text style={styles.stateButtonText}>{t('map.clear_filters')}</Text>
+      </Pressable>
     </View>
+  ) : (
+    <View style={styles.state} />
   );
 
   const head = (
@@ -443,18 +562,17 @@ export default function MapExplore() {
         setFrameHeight((current) => (current === next ? current : next));
       }}
     >
-      {Maps && located ? (
-        <Maps.default
+      <Maps.default
           ref={mapRef}
-          style={StyleSheet.absoluteFill}
-          initialRegion={region ?? undefined}
-          showsUserLocation={access === 'granted'}
+          provider={mapProvider()}
+          style={styles.map}
+          initialRegion={region ?? regionAround(readLastNearbyCoords() ?? { latitude: 32.0853, longitude: 34.7818 })}
+          showsUserLocation={false}
           showsMyLocationButton={false}
           showsCompass={false}
           toolbarEnabled={false}
           rotateEnabled={false}
           pitchEnabled={false}
-          mapPadding={{ top: headerBottom, right: 0, bottom: SHEET_HEAD + insets.bottom, left: 0 }}
           onRegionChangeComplete={(next) => setRegion(next)}
           onPress={(event) => {
             // iOS also reports marker taps here.
@@ -471,6 +589,7 @@ export default function MapExplore() {
                   key={item.id}
                   item={item}
                   selected={item.id === selectedId}
+                  zoom={zoomScale}
                   onPress={() => select(item)}
                 />
               );
@@ -487,16 +606,18 @@ export default function MapExplore() {
               />
             );
           })}
+          {user ? (
+            <Maps.Marker
+              identifier="user-location"
+              coordinate={user}
+              anchor={{ x: 0.5, y: 0.5 }}
+              image={userLocationImage}
+              zIndex={0}
+              tappable={false}
+              tracksViewChanges={false}
+            />
+          ) : null}
         </Maps.default>
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.mapFallback]}>
-          {Maps ? (
-            <ActivityIndicator color={colors.brand} />
-          ) : (
-            <Text style={styles.stateBody}>{t('map.unavailable')}</Text>
-          )}
-        </View>
-      )}
 
       <MapSearchHeader
         top={insets.top}
@@ -507,30 +628,27 @@ export default function MapExplore() {
         onLayoutHeight={(bottom) => setHeaderBottom((current) => (current === bottom ? current : bottom))}
       />
 
-      {headerBottom > 0 && (showSearchArea || access === 'denied') && !selected && snap !== 'up' ? (
+      {headerBottom > 0 && notice && !selected && snap !== 'up' ? (
+        <View style={[styles.floatStack, { top: headerBottom + 16 }]} pointerEvents="box-none">
+          <MapNoticeBanner
+            kind={notice.kind}
+            title={notice.title}
+            body={notice.body}
+            action={notice.action}
+            onAction={notice.onAction}
+          />
+        </View>
+      ) : null}
+
+      {headerBottom > 0 && showSearchArea && !notice && !selected && snap !== 'up' ? (
         <View style={[styles.floatStack, { top: headerBottom + 4 }]} pointerEvents="box-none">
-          {showSearchArea ? (
-            <Pressable
-              style={styles.floatPill}
-              onPress={() => region && setFetchCenter({ latitude: region.latitude, longitude: region.longitude })}
-              accessibilityRole="button"
-            >
-              <Text style={styles.floatPillText}>{t('map.search_this_area')}</Text>
-            </Pressable>
-          ) : null}
-          {access === 'denied' ? (
-            <Pressable
-              style={[styles.floatPill, styles.denied, rowDir]}
-              onPress={() => void recenter()}
-              accessibilityRole="button"
-            >
-              <MapPinOff size={16} color={colors.secondaryText} />
-              <Text style={[styles.deniedText, copyAlign]} numberOfLines={1}>
-                {t('map.location_off')}
-              </Text>
-              <Text style={styles.deniedAction}>{t('map.turn_on')}</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            style={styles.floatPill}
+            onPress={() => region && setFetchCenter({ latitude: region.latitude, longitude: region.longitude })}
+            accessibilityRole="button"
+          >
+            <Text style={styles.floatPillText}>{t('map.search_this_area')}</Text>
+          </Pressable>
         </View>
       ) : null}
 
@@ -550,7 +668,7 @@ export default function MapExplore() {
         </Animated.View>
       ) : null}
 
-      {frameHeight > 0 ? (
+      {frameHeight > 0 && !selected ? (
         <MapSheet
           frameHeight={frameHeight}
           topLimit={headerBottom > 0 ? headerBottom : Math.round(insets.top + 110)}
@@ -567,11 +685,7 @@ export default function MapExplore() {
       ) : null}
 
       {selected ? (
-        <MapPlacePreview
-          top={headerBottom}
-          bottomInset={insets.bottom}
-          onDismiss={() => setSelectedId(null)}
-        >
+        <MapPlacePreview bottomInset={insets.bottom}>
           <PlaceCard place={selected} onPress={() => openDetail(selected)} />
         </MapPlacePreview>
       ) : null}
@@ -585,9 +699,12 @@ function makeStyles(c: ThemeColors) {
       flex: 1,
       backgroundColor: c.background,
     },
+    map: {
+      ...StyleSheet.absoluteFillObject,
+    },
     placeMarker: {
-      width: 56,
-      height: 56,
+      width: PLACE_MARKER_CANVAS,
+      height: PLACE_MARKER_CANVAS,
     },
     clusterMarker: {
       width: 48,
@@ -627,23 +744,6 @@ function makeStyles(c: ThemeColors) {
     floatPillText: {
       fontFamily: 'Rubik-Medium',
       fontSize: 14,
-      lineHeight: 18,
-      color: c.brand,
-    },
-    denied: {
-      gap: 8,
-      maxWidth: '90%',
-    },
-    deniedText: {
-      flexShrink: 1,
-      fontFamily: 'Rubik-Regular',
-      fontSize: 13,
-      lineHeight: 18,
-      color: c.secondaryText,
-    },
-    deniedAction: {
-      fontFamily: 'Rubik-Medium',
-      fontSize: 13,
       lineHeight: 18,
       color: c.brand,
     },

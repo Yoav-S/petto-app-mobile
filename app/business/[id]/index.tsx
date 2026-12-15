@@ -124,10 +124,12 @@ function userCoords(
   return undefined;
 }
 
-function dialNumbers(branch: PlaceLocation): string[] {
-  const own = branch.phone.map((phone) => phone.trim()).filter(Boolean);
+function dialNumbers(branch: PlaceLocation, shared: string[] = []): string[] {
+  const own = (branch.phone ?? []).map((phone) => phone.trim()).filter(Boolean);
   if (own.length) return own;
-  return branch.call_phone.map((phone) => phone.trim()).filter(Boolean);
+  const call = (branch.call_phone ?? []).map((phone) => phone.trim()).filter(Boolean);
+  if (call.length) return call;
+  return shared.map((phone) => phone.trim()).filter(Boolean);
 }
 
 function openUrl(url: string) {
@@ -409,7 +411,7 @@ export default function BusinessScreen() {
   }, [place?.id, trackedLocationId]);
   const phoneKeys = locationCards.map((branch) => [...dialNumbers(branch)].sort().join('|'));
   const phonesOnEachLocation = locationCards.length > 1 && new Set(phoneKeys).size > 1;
-  const callPhones = currentBranch ? dialNumbers(currentBranch) : phones;
+  const callPhones = currentBranch ? dialNumbers(currentBranch, phones) : phones;
   const branchPhones = phonesOnEachLocation ? callPhones : [];
   const contactPhones = phonesOnEachLocation ? [] : callPhones;
   const serviceCategories = (() => {
@@ -456,6 +458,10 @@ export default function BusinessScreen() {
       || params.category === 'pharmacy'
       || params.category === 'pet_friendly'
       || params.category === 'pet_store'
+      || params.category === 'pet_sitter'
+      || params.category === 'dog_walker'
+      || params.category === 'animal_shelter'
+      || params.category === 'dog_trainer'
         ? params.category
         : null;
     setSelectedCategory((current) => {
@@ -574,16 +580,6 @@ export default function BusinessScreen() {
   const hasMappedBranch = canShowMap
     && locationCards.some((branch) => branchPoint(branch) != null);
 
-  /** Pins on the inline map swap the branch without leaving or reloading the screen. */
-  const switchBranchInPlace = (branchId: string) => {
-    if (branchId === currentBranch?.id) return;
-    const branch = locationCards.find((row) => row.id === branchId);
-    router.setParams({
-      locationId: branchId,
-      distance: branch?.distance_km != null ? String(branch.distance_km) : '',
-    });
-  };
-
   useFocusEffect(
     useCallback(() => {
       if (!params.id) return;
@@ -594,11 +590,16 @@ export default function BusinessScreen() {
     }, [params.id, params.locationId, router]),
   );
 
-  const openBusinessMap = () => {
+  /** View map: pins only. A pin from the small map opens with that branch's soft details. */
+  const openBusinessMap = (branchId?: string, showPreview = false) => {
     if (!place) return;
     router.push({
       pathname: '/map',
-      params: { businessId: place.id, locationId: currentBranch?.id ?? '' },
+      params: {
+        businessId: place.id,
+        locationId: branchId ?? '',
+        preview: showPreview ? '1' : '',
+      },
     } as never);
   };
 
@@ -791,7 +792,7 @@ export default function BusinessScreen() {
               {hasMappedBranch ? (
                 <TouchableOpacity
                   style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
-                  onPress={openBusinessMap}
+                  onPress={() => openBusinessMap()}
                   hitSlop={8}
                   accessibilityRole="button"
                 >
@@ -804,7 +805,7 @@ export default function BusinessScreen() {
               <BusinessLocationsMap
                 branches={locationCards}
                 selectedId={currentBranch?.id ?? null}
-                onSelect={locationCards.length > 1 ? (branch) => switchBranchInPlace(branch.id) : undefined}
+                onSelect={(branch) => openBusinessMap(branch.id, true)}
               />
             ) : null}
             {locationCards.length > 1 ? (

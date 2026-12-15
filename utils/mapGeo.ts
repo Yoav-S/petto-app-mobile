@@ -48,7 +48,7 @@ export function regionAround(center: LatLng, delta = DEFAULT_DELTA): MapRegion {
 /** Smallest region that shows every point, with some room around the edges. */
 export function regionForPoints(points: LatLng[], fallback?: LatLng): MapRegion | null {
   if (!points.length) return fallback ? regionAround(fallback) : null;
-  if (points.length === 1) return regionAround(points[0], 0.02);
+  if (points.length === 1) return regionAround(points[0], 0.015);
   let minLat = Infinity;
   let maxLat = -Infinity;
   let minLng = Infinity;
@@ -59,11 +59,13 @@ export function regionForPoints(points: LatLng[], fallback?: LatLng): MapRegion 
     minLng = Math.min(minLng, point.longitude);
     maxLng = Math.max(maxLng, point.longitude);
   }
+  const latSpan = Math.max(0.008, (maxLat - minLat) * 1.7);
+  const lngSpan = Math.max(0.008, (maxLng - minLng) * 1.7);
   return {
     latitude: (minLat + maxLat) / 2,
     longitude: (minLng + maxLng) / 2,
-    latitudeDelta: Math.max(0.01, (maxLat - minLat) * 1.6),
-    longitudeDelta: Math.max(0.01, (maxLng - minLng) * 1.6),
+    latitudeDelta: latSpan,
+    longitudeDelta: lngSpan,
   };
 }
 

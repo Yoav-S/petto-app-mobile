@@ -9,6 +9,10 @@ const CATEGORY_KEY: Record<BusinessCategory, string> = {
   pet_friendly: 'home.category_friendly',
   /** Tile row uses the shops label; chips use the shorter store tag. */
   pet_store: 'home.category_shops',
+  pet_sitter: 'home.category_pet_sitters',
+  dog_walker: 'home.category_dog_walkers',
+  animal_shelter: 'home.category_animal_shelters',
+  dog_trainer: 'home.category_dog_trainers',
 };
 
 const CATEGORY_CHIP_KEY: Record<BusinessCategory, string> = {

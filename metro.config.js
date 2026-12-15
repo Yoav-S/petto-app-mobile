@@ -7,6 +7,10 @@ const config = getDefaultConfig(__dirname);
 // Prefer React Native entry points so firebase/auth exports
 // getReactNativePersistence on device (not the web/node build).
 config.resolver.resolverMainFields = ['react-native', 'browser', 'main'];
+config.resolver.extraNodeModules = {
+  ...(config.resolver.extraNodeModules ?? {}),
+  'react-native-maps': path.resolve(__dirname, 'node_modules/react-native-maps'),
+};
 
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

@@ -7,7 +7,11 @@ export type BusinessCategory =
   | 'groomer'
   | 'pharmacy'
   | 'pet_friendly'
-  | 'pet_store';
+  | 'pet_store'
+  | 'pet_sitter'
+  | 'dog_walker'
+  | 'animal_shelter'
+  | 'dog_trainer';
 
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
