@@ -10,8 +10,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { centeredInputText } from '@/constants/textField';
 import AppTextInput from '@/components/ui/AppTextInput';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import type { TextFieldFocusHandler } from '@/hooks/useKeyboardAwareScroll';
 
 const CARD_SHADOW = {
@@ -85,11 +87,12 @@ export function ProfileTextField({
   onFocus?: FocusHandler;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const labelAlign = textAlignStart();
 
   return (
     <CardShell minHeight={minHeight}>
       <View style={styles.inner}>
-        <Text style={styles.fieldLabel}>{label}</Text>
+        <Text style={[styles.fieldLabel, labelAlign]}>{label}</Text>
         <AppTextInput
           style={styles.textInput}
           value={value}
@@ -119,14 +122,20 @@ export function ProfileSelectField({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
       <CardShell minHeight={78}>
-        <View style={styles.selectRow}>
+        <View style={[styles.selectRow, rowDir]}>
           <View style={[styles.inner, styles.selectTextWrap]}>
-            <Text style={styles.fieldLabel}>{label}</Text>
+            <Text style={[styles.fieldLabel, labelAlign]}>{label}</Text>
             <Text
-              style={[valueText ? styles.selectValue : styles.selectPlaceholder]}
+              style={[
+                valueText ? styles.selectValue : styles.selectPlaceholder,
+                labelAlign,
+              ]}
               numberOfLines={1}
             >
               {valueText ?? ' '}
@@ -162,10 +171,13 @@ export function ProfilePillField({
   layout?: 'default' | 'sex';
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   return (
     <CardShell minHeight={90}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <View style={[styles.pillRow, layout === 'sex' && styles.pillRowSex]}>
+      <Text style={[styles.fieldLabel, labelAlign]}>{label}</Text>
+      <View style={[styles.pillRow, layout === 'sex' && styles.pillRowSex, rowDir]}>
         {options.map((option) => {
           const selected = value === option.value;
           const pillSizeStyle =
@@ -224,6 +236,7 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
+      alignSelf: 'stretch',
     },
     nameInput: {
       ...centeredInputText({
@@ -242,7 +255,6 @@ const makeStyles = (c: ThemeColors) =>
       }),
     },
     selectRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
     },
@@ -262,7 +274,6 @@ const makeStyles = (c: ThemeColors) =>
       color: c.secondaryText,
     },
     pillRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
       marginTop: 10,

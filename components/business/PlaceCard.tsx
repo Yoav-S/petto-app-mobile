@@ -11,6 +11,7 @@ import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
 import { placeHoursStatus } from '@/services/placeHours';
 import type { BusinessPlace } from '@/services/places';
 import { useLocale } from '@/context/LocaleContext';
+import { isServiceArea } from '@/utils/locationModel';
 import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 /** Figma image is 335×278 on a 375-wide screen. The card width follows the device; the height keeps this ratio. */
@@ -19,16 +20,20 @@ const BUSINESS_IMAGE_RATIO = 335 / 278;
 export default function PlaceCard({
   place,
   onPress,
+  imageOverlay,
 }: {
   place: BusinessPlace;
   onPress: () => void;
   last?: boolean;
+  /** Sits on the photo, e.g. the Near You map pill. */
+  imageOverlay?: React.ReactNode;
 }) {
   const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const status = placeHoursStatus(place);
   const categories = place.categories?.length ? place.categories : [place.category];
   const rowDir = headerRowDirection(isRTL);
+  const showDistance = place.distance_km != null && !isServiceArea(place);
 
   return (
     <View style={styles.placeCard} collapsable={false}>
@@ -51,7 +56,7 @@ export default function PlaceCard({
             />
           </View>
         )}
-        {place.distance_km != null ? (
+        {showDistance ? (
           <View
             style={[styles.distanceSlot, isRTL ? styles.distanceSlotRtl : styles.distanceSlotLtr]}
             pointerEvents="none"
@@ -68,11 +73,12 @@ export default function PlaceCard({
               <View style={styles.distanceTint} />
               <MapPin size={24} color="#1F2937" />
               <Text style={styles.distanceText} numberOfLines={1}>
-                {formatKm(place.distance_km)}
+                {formatKm(place.distance_km!)}
               </Text>
             </View>
           </View>
         ) : null}
+        {imageOverlay}
       </View>
       <View style={styles.item}>
         <View style={[styles.chipRow, rowDir]}>

@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Send } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
@@ -21,6 +21,7 @@ import {
   type BusinessPlaceDetail,
   type PlaceLocation,
 } from '@/services/places';
+import { canShowDirections, isServiceArea } from '@/utils/locationModel';
 
 function userCoords(
   latParam?: string,
@@ -53,6 +54,7 @@ export default function BusinessMapScreen() {
     lat?: string;
     lng?: string;
   }>();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -61,6 +63,10 @@ export default function BusinessMapScreen() {
     params.id ? readPlaceDetail(params.id) : null,
   );
   const [selectedId, setSelectedId] = useState(params.locationId || '');
+
+  useEffect(() => {
+    if (place && isServiceArea(place)) router.back();
+  }, [place, router]);
 
   useFocusEffect(
     useCallback(() => {
@@ -84,9 +90,9 @@ export default function BusinessMapScreen() {
   );
 
   const locations: PlaceLocation[] = useMemo(() => {
-    const branches = place?.locations ?? [];
+    if (!place || isServiceArea(place)) return [];
+    const branches = place.locations ?? [];
     if (branches.length) return branches;
-    if (!place) return [];
     return [{
       id: place.id,
       address: place.address,
@@ -143,14 +149,16 @@ export default function BusinessMapScreen() {
                   {addressText(selected.branch.address, selected.branch.city)}
                 </Text>
               </View>
-              <TouchableOpacity
-                style={styles.directions}
-                onPress={onDirections}
-                accessibilityRole="button"
-              >
-                <Send size={20} color={colors.primaryText} />
-                <Text style={styles.directionsLabel}>{t('business.directions')}</Text>
-              </TouchableOpacity>
+              {canShowDirections(selected.branch) ? (
+                <TouchableOpacity
+                  style={styles.directions}
+                  onPress={onDirections}
+                  accessibilityRole="button"
+                >
+                  <Send size={20} color={colors.primaryText} />
+                  <Text style={styles.directionsLabel}>{t('business.directions')}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : null}
         </>

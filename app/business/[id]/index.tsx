@@ -23,7 +23,7 @@ import {
   modalDirection,
   textAlignStart,
 } from '@/utils/rtl';
-import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
+import { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
 import { useLocale } from '@/context/LocaleContext';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
@@ -33,7 +33,6 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useImageStatusBarStyle } from '@/hooks/useImageStatusBarStyle';
 import { useStatusBarOverride } from '@/context/SystemBarsContext';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
-import ListRowPressable from '@/components/ui/ListRowPressable';
 import {
   useSettledModalVisible,
   waitForBottomSheetsToSettle,
@@ -46,10 +45,17 @@ import BusinessDetailSkeleton from '@/components/business/BusinessDetailSkeleton
 import BusinessLocationsMap from '@/components/business/BusinessLocationsMap';
 import { mapsAvailable } from '@/components/map/nativeMap';
 import { branchPoint } from '@/utils/mapGeo';
+import {
+  canShowDirections,
+  dialPhones,
+  isPhysicalLocation,
+  isServiceArea,
+  serviceAreaLines,
+} from '@/utils/locationModel';
 import { openSystemDirections, openSystemPhones } from '@/services/systemApps';
 import { postedLabel } from '@/utils/reviewPosted';
 import { formatKm, formatRating } from '@/utils/localeFormat';
-import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
+import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
 import { useToast } from '@/context/ToastContext';
 import { branchHoursStatus, formatClosesAt, formatOpensAt, placeHoursStatus } from '@/services/placeHours';
 import {
@@ -72,7 +78,6 @@ import {
 } from '@/services/places';
 
 const WEEK: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-const LOCATION_PREVIEW = 4;
 /** Horizontal preview strip — full list is behind See all. */
 const REVIEW_PREVIEW = 10;
 const REVIEW_AVATAR = 36;
@@ -92,13 +97,13 @@ function hoursListed(hours: OpeningHours | undefined): boolean {
   return Boolean(hours) && hours?.provided !== false;
 }
 
-function dayHours(hours: OpeningHours | undefined, day: Weekday): string {
-  if (!hoursListed(hours)) return t('business.hours_unlisted');
-  if (!hours) return t('home.closed');
-  if (hours.always_open) return '00:00 – 24:00';
+function dayHourLines(hours: OpeningHours | undefined, day: Weekday): string[] {
+  if (!hoursListed(hours)) return [t('business.hours_unlisted')];
+  if (!hours) return [t('home.closed')];
+  if (hours.always_open) return ['00:00 – 24:00'];
   const slots = hours[day] ?? [];
-  if (!slots.length) return t('home.closed');
-  return slots.map((slot) => `${slot.open} – ${slot.close}`).join(', ');
+  if (!slots.length) return [t('home.closed')];
+  return slots.map((slot) => `${slot.open} – ${slot.close}`);
 }
 
 function addressText(address: string, city: string): string {
@@ -124,14 +129,6 @@ function userCoords(
   return undefined;
 }
 
-function dialNumbers(branch: PlaceLocation, shared: string[] = []): string[] {
-  const own = (branch.phone ?? []).map((phone) => phone.trim()).filter(Boolean);
-  if (own.length) return own;
-  const call = (branch.call_phone ?? []).map((phone) => phone.trim()).filter(Boolean);
-  if (call.length) return call;
-  return shared.map((phone) => phone.trim()).filter(Boolean);
-}
-
 function openUrl(url: string) {
   const target = /^https?:\/\//i.test(url) ? url : `https://${url}`;
   void Linking.openURL(target);
@@ -148,16 +145,28 @@ function openInstagram(value: string) {
 
 function HoursSchedule({ hours, id }: { hours: OpeningHours; id: string }) {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const copyAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   return (
     <View style={styles.hoursList}>
-      {WEEK.map((day) => (
-        <View key={`${id}-${day}`} style={styles.hoursRow}>
-          <Text style={styles.dayLabel} numberOfLines={1}>
-            {t(DAY_KEY[day])}
-          </Text>
-          <Text style={styles.hoursValue}>{dayHours(hours, day)}</Text>
-        </View>
-      ))}
+      {WEEK.map((day) => {
+        const lines = dayHourLines(hours, day);
+        return (
+          <View key={`${id}-${day}`} style={[styles.hoursRow, rowDir]}>
+            <Text style={[styles.dayLabel, copyAlign]} numberOfLines={1}>
+              {t(DAY_KEY[day])}
+            </Text>
+            <View style={[styles.hoursValues, isRTL ? styles.hoursValuesRtl : null]}>
+              {lines.map((line) => (
+                <Text key={`${id}-${day}-${line}`} style={[styles.hoursValue, copyAlign]}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -166,17 +175,28 @@ function LocationCopy({
   branch,
   onPress,
   onPressAddress,
+  compact = false,
 }: {
   branch: PlaceLocation;
   onPress?: () => void;
   onPressAddress?: () => void;
+  /** Current Location card: address sits 2px under the distance row. */
+  compact?: boolean;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const copyAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
   const copy = addressText(branch.address, branch.city);
   const address = copy ? (
     <Text
-      style={styles.locationAddress}
+      style={[
+        styles.locationAddress,
+        copyAlign,
+        isRTL ? styles.locationAddressRtl : null,
+        compact ? styles.locationAddressCompact : null,
+      ]}
       {...(onPressAddress
         ? {
             onPress: onPressAddress,
@@ -191,7 +211,7 @@ function LocationCopy({
   const body = (
     <>
       {typeof branch.distance_km === 'number' ? (
-        <View style={styles.locationDistanceRow}>
+        <View style={[styles.locationDistanceRow, rowDir]}>
           <MapPin size={12} color={colors.primaryText} />
           <Text style={styles.locationDistance}>{formatKm(branch.distance_km)}</Text>
         </View>
@@ -208,57 +228,6 @@ function LocationCopy({
     >
       {body}
     </Pressable>
-  );
-}
-
-function OtherLocationRow({
-  branch,
-  onPress,
-  onPressAddress,
-  raised = false,
-  selected = false,
-}: {
-  branch: PlaceLocation;
-  onPress: () => void;
-  onPressAddress?: () => void;
-  raised?: boolean;
-  selected?: boolean;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  const skipRow = useRef(false);
-  return (
-    <ListRowPressable
-      style={[
-        styles.locationCard,
-        raised ? styles.locationCardRaised : null,
-        selected ? styles.locationCardSelected : null,
-      ]}
-      accessibilityState={{ selected }}
-      onPress={() => {
-        if (skipRow.current) {
-          skipRow.current = false;
-          return;
-        }
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={addressText(branch.address, branch.city)}
-    >
-      <LocationCopy
-        branch={branch}
-        onPressAddress={
-          onPressAddress
-            ? () => {
-                skipRow.current = true;
-                onPressAddress();
-                requestAnimationFrame(() => {
-                  skipRow.current = false;
-                });
-              }
-            : undefined
-        }
-      />
-    </ListRowPressable>
   );
 }
 
@@ -302,8 +271,6 @@ export default function BusinessScreen() {
   const [menuReview, setMenuReview] = useState<PlaceReview | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const savedReviewRef = useRef<PlaceReview | null>(null);
-  const [locationsOpen, setLocationsOpen] = useState(false);
-  const [locationsCloseInstant, setLocationsCloseInstant] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<BusinessCategory | null>(null);
   const pageScrollRef = useRef<ScrollView>(null);
 
@@ -318,7 +285,6 @@ export default function BusinessScreen() {
     const cached = readPlaceDetail(params.id);
     setPlace(cached);
     setDetailLoading(!cached);
-    setLocationsOpen(false);
   }, [params.id]);
 
   useFocusEffect(
@@ -383,8 +349,11 @@ export default function BusinessScreen() {
   const reviews = place?.reviews ?? [];
   const previewReviews = reviews.slice(0, REVIEW_PREVIEW);
   const phones = place?.phone ?? [];
-  const branches = place?.locations ?? [];
-  const fallbackBranch: PlaceLocation[] = place
+  const physical = isPhysicalLocation(place ?? (category ? { category, categories } : null));
+  const serviceArea = isServiceArea(place ?? (category ? { category, categories } : null));
+  const coverage = place && serviceArea ? serviceAreaLines(place) : null;
+  const branches = physical ? (place?.locations ?? []) : [];
+  const fallbackBranch: PlaceLocation[] = place && physical
     ? [{
         id: place.id,
         address: place.address,
@@ -409,11 +378,19 @@ export default function BusinessScreen() {
     if (!place?.id || !trackedLocationId) return;
     trackPlaceEvent(place.id, trackedLocationId, 'view');
   }, [place?.id, trackedLocationId]);
-  const phoneKeys = locationCards.map((branch) => [...dialNumbers(branch)].sort().join('|'));
+  const phoneKeys = locationCards.map((branch) => [...dialPhones(null, branch)].sort().join('|'));
   const phonesOnEachLocation = locationCards.length > 1 && new Set(phoneKeys).size > 1;
-  const callPhones = currentBranch ? dialNumbers(currentBranch, phones) : phones;
+  const callPhones = dialPhones(place, physical ? currentBranch : null);
+  // Per-branch numbers stay under the location card; contact lists website /
+  // Instagram (and phones when useful). Call lives in the upper section.
   const branchPhones = phonesOnEachLocation ? callPhones : [];
-  const contactPhones = phonesOnEachLocation ? [] : callPhones;
+  const contactPhones = Array.from(
+    new Set([
+      ...phones.map((phone) => phone.trim()).filter(Boolean),
+      ...callPhones,
+    ]),
+  );
+  const directionsAvailable = physical && canShowDirections(currentBranch);
   const serviceCategories = (() => {
     const seen: BusinessCategory[] = [];
     for (const branch of locationCards) {
@@ -437,18 +414,19 @@ export default function BusinessScreen() {
   const currentAddress = currentBranch
     ? addressText(currentBranch.address, currentBranch.city)
     : '';
-  const showHoursCard = Boolean(
+  const showCurrentLocation = physical && Boolean(
     serviceCategories.length
       || currentAddress
       || (currentBranch && typeof currentBranch.distance_km === 'number')
       || showHours
       || branchPhones.length,
   );
-  const previewLocations = locationCards.slice(0, LOCATION_PREVIEW);
-  const locationsNeedPager = locationCards.length > LOCATION_PREVIEW;
-  const serviceKey = serviceCategories.join('|');
+  const showServiceChips = serviceArea && serviceCategories.length > 0;
+  const serviceAreaHours = serviceArea && place && hoursListed(place.opening_hours)
+    ? place.opening_hours
+    : undefined;
   const photoPresented = useSettledModalVisible(photoOpen && Boolean(image));
-  const locationsPresented = useSettledModalVisible(locationsOpen);
+  const serviceKey = serviceCategories.join('|');
 
   useEffect(() => {
     const available = serviceKey.split('|').filter(Boolean) as BusinessCategory[];
@@ -532,51 +510,8 @@ export default function BusinessScreen() {
   const website = place?.website?.trim() ?? '';
   const instagram = place?.instagram?.trim() ?? '';
   const actionBottom = Math.max(insets.bottom, 16);
-  const actionBarHeight = 12 + 48 + actionBottom;
 
-  const selectBranch = useCallback(
-    (branchId: string) => {
-      const currentId = params.locationId || locationCards[0]?.id;
-      const leaveModal = locationsOpen;
-      if (leaveModal) {
-        setLocationsCloseInstant(true);
-        setLocationsOpen(false);
-      }
-      if (branchId === currentId) {
-        pageScrollRef.current?.scrollTo({ y: 0, animated: true });
-        return;
-      }
-      const branch =
-        locationCards.find((row) => row.id === branchId) ??
-        branches.find((row) => row.id === branchId);
-      const here = userCoords(params.lat, params.lng);
-      const go = () => {
-        router.replace({
-          pathname: '/business/[id]',
-          params: {
-            id: params.id,
-            locationId: branchId,
-            name: params.name || place?.name || '',
-            image: params.image || place?.image || '',
-            category: params.category || place?.category || '',
-            distance: branch?.distance_km != null ? String(branch.distance_km) : '',
-            rating:
-              params.rating || (place?.rating != null ? String(place.rating) : ''),
-            openNow: params.openNow || '',
-            open247: params.open247 || '',
-            lat: here ? String(here.latitude) : params.lat || '',
-            lng: here ? String(here.longitude) : params.lng || '',
-            origin: params.origin || '',
-          },
-        } as never);
-      };
-      if (leaveModal) requestAnimationFrame(go);
-      else go();
-    },
-    [branches, locationCards, locationsOpen, params, place, router],
-  );
-
-  const canShowMap = mapsAvailable();
+  const canShowMap = physical && mapsAvailable();
   const hasMappedBranch = canShowMap
     && locationCards.some((branch) => branchPoint(branch) != null);
 
@@ -609,7 +544,7 @@ export default function BusinessScreen() {
         ref={pageScrollRef}
         style={styles.scroll}
         nestedScrollEnabled
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: actionBarHeight + 4 }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: actionBottom + 16 }]}
         endFillColor={colors.background}
         showsVerticalScrollIndicator={false}
       >
@@ -644,15 +579,15 @@ export default function BusinessScreen() {
         </View>
         <View style={styles.scrollBody} key={currentBranch?.id ?? place?.id ?? 'place'}>
         <View style={styles.aboutCard}>
-          <View style={styles.aboutStatusRow}>
+          <View style={[styles.aboutStatusRow, rowDir]}>
             {headerStatus ? (
-              <View style={styles.aboutStatus}>
-                <Text style={[styles.aboutStatusText, { color: headerStatusColor }]}>
+              <View style={[styles.aboutStatus, rowDir]}>
+                <Text style={[styles.aboutStatusText, { color: headerStatusColor }, copyAlign]}>
                   {headerStatus.label}
                 </Text>
                 <View style={[styles.statusDot, { backgroundColor: headerStatusColor }]} />
                 {headerStatus.detail ? (
-                  <Text style={styles.aboutStatusDetail} numberOfLines={2}>
+                  <Text style={[styles.aboutStatusDetail, copyAlign]} numberOfLines={2}>
                     {headerStatus.detail}
                   </Text>
                 ) : null}
@@ -661,20 +596,31 @@ export default function BusinessScreen() {
               <View style={styles.aboutStatus} />
             )}
             {typeof rating === 'number' && !Number.isNaN(rating) ? (
-              <View style={styles.ratingChip}>
+              <View style={[styles.ratingChip, rowDir]}>
                 <Star size={12} color="#F6F7F9" fill="#F6F7F9" />
                 <Text style={styles.ratingText}>{formatRating(rating)}</Text>
               </View>
             ) : null}
           </View>
-          <Text style={styles.businessName}>{name}</Text>
+          <Text style={[styles.businessName, copyAlign]}>{name}</Text>
+          {callPhones.length ? (
+            <TouchableOpacity
+              style={[styles.upperCall, rowDir]}
+              onPress={() => showPhones(callPhones)}
+              accessibilityRole="button"
+              accessibilityLabel={t('business.call')}
+            >
+              <Phone size={14} color="#F6F7F9" />
+              <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
+            </TouchableOpacity>
+          ) : null}
           {description ? (
             <View style={styles.aboutBlock}>
-              <Text style={styles.aboutTitle}>{t('business.about')}</Text>
+              <Text style={[styles.aboutTitle, copyAlign]}>{t('business.about')}</Text>
               <View>
                 <Text
                   pointerEvents="none"
-                  style={[styles.aboutBody, styles.aboutMeasure]}
+                  style={[styles.aboutBody, styles.aboutMeasure, copyAlign]}
                   accessible={false}
                   onTextLayout={(event) => {
                     const count = event.nativeEvent.lines.length;
@@ -684,7 +630,7 @@ export default function BusinessScreen() {
                   {description}
                 </Text>
                 <Text
-                  style={styles.aboutBody}
+                  style={[styles.aboutBody, copyAlign]}
                   numberOfLines={aboutOpen ? undefined : 3}
                   ellipsizeMode="tail"
                 >
@@ -693,7 +639,7 @@ export default function BusinessScreen() {
               </View>
               {aboutOverflows ? (
                 <TouchableOpacity onPress={() => setAboutOpen((value) => !value)} hitSlop={8}>
-                  <Text style={styles.readMore}>
+                  <Text style={[styles.readMore, copyAlign]}>
                     {aboutOpen ? t('business.read_less') : t('business.read_more')}
                   </Text>
                 </TouchableOpacity>
@@ -704,86 +650,167 @@ export default function BusinessScreen() {
 
         {detailLoading && !place ? <BusinessDetailSkeleton /> : null}
 
-        {place && showHoursCard ? (
-          <View style={styles.hoursCard}>
-            {serviceCategories.length ? (
-              <View style={styles.serviceTabs}>
-                {serviceCategories.map((item) => {
-                  const on = selectedCategory === item;
-                  return (
-                    <Pressable
-                      key={item}
-                      style={styles.serviceTab}
-                      onPress={() => setSelectedCategory(item)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                    >
-                      <Text
-                        style={[styles.serviceTabText, on && styles.serviceTabTextOn]}
-                        numberOfLines={1}
-                        ellipsizeMode="clip"
-                      >
-                        {placeCategoryChipLabel(item)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-            {currentBranch && (
-              currentAddress
-              || typeof currentBranch.distance_km === 'number'
-              || showHours
-              || branchPhones.length
-            ) ? (
-              <View style={styles.locationCard}>
-                <View style={styles.locationBody}>
-                  <LocationCopy
-                    branch={currentBranch}
-                    onPress={() => showMaps(currentBranch)}
-                  />
-                  {branchStatus ? (
-                    <View style={styles.locationStatus}>
-                      <Text style={[styles.locationStatusText, { color: branchStatus.color }]}>
-                        {branchStatus.label}
-                      </Text>
-                      <View
-                        style={[styles.locationStatusDot, { backgroundColor: branchStatus.color }]}
-                      />
-                      {branchStatus.detail ? (
-                        <Text style={styles.locationStatusDetail} numberOfLines={2}>
-                          {branchStatus.detail}
-                        </Text>
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {showHours && currentHours ? (
-                    <HoursSchedule hours={currentHours} id={currentBranch.id} />
-                  ) : null}
+        {showServiceChips ? (
+          <View style={styles.card}>
+            <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+              {t('business.services')}
+            </Text>
+            <View style={[styles.serviceAreaChips, rowDir]}>
+              {serviceCategories.map((item) => (
+                <View key={item} style={styles.serviceAreaChip}>
+                  <Text style={styles.serviceAreaChipText}>{placeCategoryLabel(item)}</Text>
                 </View>
-                {branchPhones.length ? (
-                  <View style={styles.branchPhoneBlock}>
-                    <Text style={styles.branchPhoneLabel}>{t('business.phone')}</Text>
-                    {branchPhones.map((phone) => (
-                      <Pressable
-                        key={phone}
-                        onPress={() => showPhones([phone])}
-                        accessibilityRole="button"
-                        accessibilityLabel={phone}
-                      >
-                        <Text style={styles.branchPhoneValue} numberOfLines={1}>
-                          {phone}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
+              ))}
+            </View>
           </View>
         ) : null}
 
-        {place && (locationCards.length > 1 || hasMappedBranch) ? (
+        {place && showCurrentLocation ? (
+          <View style={styles.hoursCard}>
+            <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+              {t('business.current_location')}
+            </Text>
+            <View style={styles.currentCard}>
+              <View style={styles.currentMain}>
+                <View style={styles.currentContact}>
+                  {currentBranch ? (
+                    <LocationCopy
+                      compact
+                      branch={currentBranch}
+                    />
+                  ) : null}
+                  {branchPhones.length ? (
+                    <View style={styles.currentPhone}>
+                      <Text style={[styles.currentPhoneLabel, copyAlign]}>{t('business.phone')}</Text>
+                      {branchPhones.map((phone) => (
+                        <Pressable
+                          key={phone}
+                          onPress={() => showPhones([phone])}
+                          accessibilityRole="button"
+                          accessibilityLabel={phone}
+                        >
+                          <Text
+                            style={[styles.currentPhoneValue, copyAlign, styles.phoneLtr]}
+                            numberOfLines={1}
+                          >
+                            {phone}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                {serviceCategories.length || branchStatus || (showHours && currentHours) ? (
+                  <View style={styles.currentService}>
+                    {serviceCategories.length ? (
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={[
+                          styles.serviceTabs,
+                          { direction: isRTL ? 'rtl' : 'ltr' },
+                        ]}
+                      >
+                        {serviceCategories.map((item) => {
+                          const on = selectedCategory === item;
+                          return (
+                            <Pressable
+                              key={item}
+                              style={styles.serviceTab}
+                              onPress={() => setSelectedCategory(item)}
+                              accessibilityRole="tab"
+                              accessibilityState={{ selected: on }}
+                            >
+                              <Text
+                                style={[styles.serviceTabText, on && styles.serviceTabTextOn]}
+                                numberOfLines={1}
+                              >
+                                {placeCategoryLabel(item)}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </ScrollView>
+                    ) : null}
+                    {branchStatus ? (
+                      <View
+                        style={[
+                          styles.currentStatus,
+                          rowDir,
+                          serviceCategories.length ? styles.currentStatusAfterTabs : null,
+                        ]}
+                      >
+                        <Text style={[styles.currentStatusText, { color: branchStatus.color }, copyAlign]}>
+                          {branchStatus.label}
+                        </Text>
+                        <View style={[styles.locationStatusDot, { backgroundColor: branchStatus.color }]} />
+                        {branchStatus.detail ? (
+                          <Text style={[styles.currentStatusDetail, copyAlign]} numberOfLines={2}>
+                            {branchStatus.detail}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    {showHours && currentHours && currentBranch ? (
+                      <View style={branchStatus ? styles.currentHoursAfterStatus : null}>
+                        <HoursSchedule hours={currentHours} id={currentBranch.id} />
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+              {directionsAvailable ? (
+                <View style={[styles.currentActions, rowDir]}>
+                  <TouchableOpacity
+                    style={[styles.currentDirections, styles.currentDirectionsSolo, rowDir]}
+                    onPress={() => showMaps(currentBranch ?? undefined)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('business.directions')}
+                  >
+                    <Send size={14} color={colors.primaryText} />
+                    <Text style={styles.currentDirectionsLabel}>{t('business.directions')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
+        {place && coverage ? (
+          <View style={styles.card}>
+            <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+              {t('business.service_area')}
+            </Text>
+            <View style={styles.serviceAreaBody}>
+              {coverage.city ? (
+                <Text style={[styles.serviceAreaLine, copyAlign]}>
+                  {`${t('business.service_area_city')}: ${coverage.city}`}
+                </Text>
+              ) : null}
+              {coverage.districts.length ? (
+                <Text style={[styles.serviceAreaLine, copyAlign]}>
+                  {`${t('business.service_area_districts')}: ${coverage.districts.join(', ')}`}
+                </Text>
+              ) : null}
+              {coverage.radiusKm != null ? (
+                <Text style={[styles.serviceAreaLine, copyAlign]}>
+                  {`${t('business.service_area_radius')}: ${formatKm(coverage.radiusKm)}`}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
+        {serviceAreaHours ? (
+          <View style={styles.card}>
+            <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
+              {t('business.opening_hours')}
+            </Text>
+            <HoursSchedule hours={serviceAreaHours} id={`${place?.id ?? 'place'}-service-hours`} />
+          </View>
+        ) : null}
+
+        {place && physical && (locationCards.length > 1 || hasMappedBranch) ? (
           <View style={styles.locationsCard}>
             <View style={[styles.sectionHead, rowDir]}>
               <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
@@ -807,34 +834,6 @@ export default function BusinessScreen() {
                 selectedId={currentBranch?.id ?? null}
                 onSelect={(branch) => openBusinessMap(branch.id, true)}
               />
-            ) : null}
-            {locationCards.length > 1 ? (
-              <View style={styles.locationsList}>
-                {previewLocations.map((branch) => (
-                  <OtherLocationRow
-                    key={branch.id}
-                    branch={branch}
-                    selected={branch.id === currentBranch?.id}
-                    onPress={() => selectBranch(branch.id)}
-                    onPressAddress={() => showMaps(branch)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {locationsNeedPager ? (
-              <View style={rowDir}>
-                <TouchableOpacity
-                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
-                  onPress={() => {
-                    setLocationsCloseInstant(false);
-                    setLocationsOpen(true);
-                  }}
-                  hitSlop={8}
-                >
-                  <Text style={styles.seeAllText}>{t('home.see_all')}</Text>
-                  <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
-                </TouchableOpacity>
-              </View>
             ) : null}
           </View>
         ) : null}
@@ -952,32 +951,34 @@ export default function BusinessScreen() {
         </View>
         ) : null}
 
-        {place && (contactPhones.length || website || instagram) ? (
+        {place && (website || instagram || (!callPhones.length && contactPhones.length)) ? (
           <View style={styles.card}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.contact')}
             </Text>
             <View style={styles.contactList}>
-              {contactPhones.map((phone) => (
-                <Pressable
-                  key={phone}
-                  style={[
-                    styles.contactRow,
-                    rowDir,
-                    isRTL ? styles.contactRowRtl : null,
-                  ]}
-                  onPress={() => showPhones([phone])}
-                  accessibilityRole="button"
-                >
-                  <Phone size={24} color={colors.primaryText} />
-                  <Text
-                    style={[styles.contactValue, isRTL ? styles.contactValueRtl : null]}
-                    numberOfLines={1}
-                  >
-                    {phone}
-                  </Text>
-                </Pressable>
-              ))}
+              {!callPhones.length
+                ? contactPhones.map((phone) => (
+                    <Pressable
+                      key={phone}
+                      style={[
+                        styles.contactRow,
+                        rowDir,
+                        isRTL ? styles.contactRowRtl : null,
+                      ]}
+                      onPress={() => showPhones([phone])}
+                      accessibilityRole="button"
+                    >
+                      <Phone size={24} color={colors.primaryText} />
+                      <Text
+                        style={[styles.contactValue, isRTL ? styles.contactValueRtl : null]}
+                        numberOfLines={1}
+                      >
+                        {phone}
+                      </Text>
+                    </Pressable>
+                  ))
+                : null}
               {website ? (
                 <Pressable
                   style={[
@@ -1032,33 +1033,6 @@ export default function BusinessScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.actions, { paddingBottom: actionBottom }]}>
-          <TouchableOpacity
-            style={[styles.callButton, callPhones.length === 0 && styles.buttonDisabled]}
-            disabled={callPhones.length === 0}
-            onPress={() => showPhones(callPhones)}
-          >
-            <Phone size={20} color="#F6F7F9" />
-            <Text style={styles.callLabel}>{t('business.call')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.directionsButton,
-              (!currentBranch
-                || (!currentBranch.address && !currentBranch.city && !currentBranch.location))
-                && styles.buttonDisabled,
-            ]}
-            disabled={
-              !currentBranch
-              || (!currentBranch.address && !currentBranch.city && !currentBranch.location)
-            }
-            onPress={() => showMaps(currentBranch ?? undefined)}
-          >
-            <Send size={20} color={colors.primaryText} />
-            <Text style={styles.directionsLabel}>{t('business.directions')}</Text>
-          </TouchableOpacity>
-      </View>
-
       <View style={[styles.actionBar, { top: insets.top }]} pointerEvents="box-none">
         <HeaderIconButton
           onPress={() => {
@@ -1073,48 +1047,6 @@ export default function BusinessScreen() {
           <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
         </HeaderIconButton>
       </View>
-
-      {locationsPresented ? (
-        <Modal
-          {...EDGE_TO_EDGE_MODAL_PROPS}
-          visible
-          animationType={locationsCloseInstant ? 'none' : 'slide'}
-          onRequestClose={() => setLocationsOpen(false)}
-        >
-          <View style={[styles.locationsScreen, modalDirection(isRTL), { paddingTop: insets.top }]}>
-            <View style={[styles.locationsScreenHead, headerRowDirection(isRTL)]}>
-              <HeaderIconButton
-                onPress={() => setLocationsOpen(false)}
-                accessibilityLabel={t('petOnboarding.back')}
-              >
-                <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
-              </HeaderIconButton>
-              <View style={styles.locationsScreenTitleSlot}>
-                <HeaderTitle hasTrailing={false}>{t('business.locations_title')}</HeaderTitle>
-              </View>
-            </View>
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={[
-                styles.locationsScreenList,
-                { paddingBottom: Math.max(insets.bottom, 16) },
-              ]}
-              endFillColor={colors.background}
-              showsVerticalScrollIndicator={false}
-            >
-              {locationCards.map((branch) => (
-                <OtherLocationRow
-                  key={branch.id}
-                  branch={branch}
-                  raised
-                  onPress={() => selectBranch(branch.id)}
-                  onPressAddress={() => showMaps(branch)}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        </Modal>
-      ) : null}
 
       {photoPresented && image ? (
         <Modal
@@ -1354,14 +1286,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     aboutStatusRow: {
       minHeight: 20,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 10,
     },
     aboutStatus: {
       flex: 1,
-      flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 6,
@@ -1385,30 +1315,155 @@ const makeStyles = (c: ThemeColors) =>
     },
     serviceTabs: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      alignContent: 'flex-start',
-      gap: 4,
-      rowGap: 4,
+      alignItems: 'flex-end',
+      gap: 22,
     },
     serviceTab: {
-      minHeight: 28,
+      alignItems: 'stretch',
       flexGrow: 0,
       flexShrink: 0,
-      borderRadius: 10,
-      backgroundColor: c.background,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      justifyContent: 'center',
     },
     serviceTabText: {
-      fontFamily: 'Rubik-Medium',
+      fontFamily: 'Rubik-Regular',
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
       includeFontPadding: false,
+      paddingBottom: 4,
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
     },
     serviceTabTextOn: {
+      color: c.primaryText,
+      borderBottomColor: c.primaryText,
+    },
+    currentCard: {
+      backgroundColor: c.background,
+      borderRadius: 24,
+      paddingTop: 12,
+      paddingBottom: 12,
+      paddingHorizontal: 16,
+      gap: 22,
+    },
+    currentMain: {
+      gap: 16,
+    },
+    currentContact: {
+      gap: 0,
+    },
+    currentPhone: {
+      marginTop: 8,
+      gap: 2,
+    },
+    currentPhoneLabel: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 14,
+      lineHeight: 20,
+      color: c.primaryText,
+    },
+    currentPhoneValue: {
+      fontFamily: 'Rubik-Regular',
+      fontSize: 16,
+      lineHeight: 24,
+      color: c.primaryText,
+    },
+    phoneLtr: {
+      writingDirection: 'ltr',
+    },
+    currentService: {
+      alignSelf: 'stretch',
+    },
+    currentStatus: {
+      alignItems: 'center',
+      columnGap: 6,
+      flexWrap: 'wrap',
+    },
+    currentStatusAfterTabs: {
+      marginTop: 12,
+    },
+    currentStatusText: {
+      fontFamily: 'Rubik-Regular',
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    currentStatusDetail: {
+      flexShrink: 1,
+      fontFamily: 'Rubik-Regular',
+      fontSize: 14,
+      lineHeight: 20,
+      color: c.secondaryText,
+    },
+    currentHoursAfterStatus: {
+      marginTop: 2,
+    },
+    currentActions: {
+      alignItems: 'center',
+      gap: 7,
+    },
+    upperCall: {
+      alignSelf: 'flex-start',
+      height: 32,
+      marginTop: 4,
+      borderRadius: 8,
+      backgroundColor: c.brand,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 6,
+      paddingHorizontal: 16,
+    },
+    upperCallLabel: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 12,
+      lineHeight: 16,
+      color: '#F6F7F9',
+    },
+    currentDirections: {
+      flex: 1,
+      height: 32,
+      borderRadius: 8,
+      backgroundColor: c.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 6,
+      paddingHorizontal: 16,
+    },
+    currentDirectionsSolo: {
+      flex: 0,
+      alignSelf: 'stretch',
+    },
+    currentDirectionsLabel: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 12,
+      lineHeight: 16,
+      color: c.primaryText,
+    },
+    serviceAreaChips: {
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 8,
+    },
+    serviceAreaChip: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+      backgroundColor: c.surface,
+    },
+    serviceAreaChipText: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 14,
+      lineHeight: 20,
+      color: c.primaryText,
+    },
+    serviceAreaBody: {
+      marginTop: 8,
+      gap: 4,
+    },
+    serviceAreaLine: {
+      fontFamily: 'Rubik-Regular',
+      fontSize: 16,
+      lineHeight: 24,
       color: c.primaryText,
     },
     locationCard: {
@@ -1435,7 +1490,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     locationDistanceRow: {
       height: 16,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
     },
@@ -1447,16 +1501,22 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     locationAddress: {
-      alignSelf: 'flex-start',
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
       lineHeight: 24,
       color: c.primaryText,
     },
+    locationAddressCompact: {
+      marginTop: 2,
+    },
+    locationAddressRtl: {
+      textAlign: 'right',
+      writingDirection: 'rtl',
+    },
     locationStatus: {
       flex: 1,
       minWidth: 0,
-      flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 6,
@@ -1488,12 +1548,14 @@ const makeStyles = (c: ThemeColors) =>
       marginTop: 6,
     },
     branchPhoneLabel: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Medium',
       fontSize: 14,
       lineHeight: 20,
       color: c.primaryText,
     },
     branchPhoneValue: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
       lineHeight: 24,
@@ -1546,7 +1608,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     ratingChip: {
       height: 20,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
       borderRadius: 6,
@@ -1562,6 +1623,7 @@ const makeStyles = (c: ThemeColors) =>
       color: '#F6F7F9',
     },
     businessName: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 36,
       lineHeight: 44,
@@ -1571,12 +1633,14 @@ const makeStyles = (c: ThemeColors) =>
       gap: 8,
     },
     aboutTitle: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Medium',
       fontSize: 20,
       lineHeight: 24,
       color: c.primaryText,
     },
     aboutBody: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
       lineHeight: 24,
@@ -1794,51 +1858,29 @@ const makeStyles = (c: ThemeColors) =>
       justifyContent: 'flex-start',
     },
     contactRowRtl: {
-      justifyContent: 'flex-end',
+      justifyContent: 'flex-start',
     },
     contactValue: {
       flex: 1,
+      minWidth: 0,
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
       lineHeight: 24,
       color: c.primaryText,
     },
     contactValueRtl: {
-      flexGrow: 0,
-      flexShrink: 1,
       writingDirection: 'ltr',
-      textAlign: 'left',
+      textAlign: 'right',
     },
     hoursList: {
       gap: 6,
     },
-    actions: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 4,
-      flexDirection: 'row',
-      gap: 10,
-      paddingTop: 12,
-      paddingHorizontal: 20,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      backgroundColor: c.surface,
-      shadowColor: '#1E1E1E',
-      shadowOffset: { width: 0, height: -1 },
-      shadowOpacity: 15 / 255,
-      shadowRadius: 8,
-      boxShadow: '0px -1px 8px rgba(30, 30, 30, 0.059)',
-      elevation: 8,
-    },
     hoursRow: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
-      flexWrap: 'nowrap',
+      gap: 22,
     },
     dayLabel: {
-      width: 48,
+      minWidth: 32,
       flexGrow: 0,
       flexShrink: 0,
       fontFamily: 'Rubik-Regular',
@@ -1846,45 +1888,17 @@ const makeStyles = (c: ThemeColors) =>
       lineHeight: 24,
       color: c.primaryText,
     },
+    hoursValues: {
+      flex: 1,
+      minWidth: 0,
+      gap: 0,
+      alignItems: 'flex-start',
+    },
+    hoursValuesRtl: {
+      alignItems: 'flex-end',
+    },
     hoursValue: {
-      flex: 1,
       fontFamily: 'Rubik-Regular',
-      fontSize: 16,
-      lineHeight: 24,
-      color: c.primaryText,
-    },
-    callButton: {
-      flex: 1,
-      height: 48,
-      borderRadius: 12,
-      backgroundColor: c.brand,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      paddingHorizontal: 16,
-    },
-    callLabel: {
-      fontFamily: 'Rubik-Medium',
-      fontSize: 16,
-      lineHeight: 24,
-      color: '#F6F7F9',
-    },
-    directionsButton: {
-      flex: 1,
-      height: 48,
-      borderRadius: 12,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      paddingHorizontal: 16,
-    },
-    directionsLabel: {
-      fontFamily: 'Rubik-Medium',
       fontSize: 16,
       lineHeight: 24,
       color: c.primaryText,

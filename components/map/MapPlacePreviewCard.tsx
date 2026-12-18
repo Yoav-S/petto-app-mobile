@@ -16,6 +16,7 @@ import {
 } from '@/services/places';
 import { openSystemDirections, openSystemPhones } from '@/services/systemApps';
 import { formatKm } from '@/utils/localeFormat';
+import { isServiceArea } from '@/utils/locationModel';
 import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
 import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
@@ -71,8 +72,9 @@ export default function MapPlacePreviewCard({
   }, [place.id]);
 
   const phones = phonesOf(detail, place.location_id);
-  const canDirect = Boolean(place.address || place.city || (place.latitude != null && place.longitude != null));
+  const canDirect = place.latitude != null && place.longitude != null;
   const statusNote = place.some_services_closed ? t('home.some_services_closed') : status?.detail;
+  const showDistance = place.distance_km != null && !isServiceArea(place);
 
   const call = () => {
     if (!phones.length) return;
@@ -120,9 +122,9 @@ export default function MapPlacePreviewCard({
             <Text style={[styles.name, copyAlign]} numberOfLines={1}>
               {place.name}
             </Text>
-            {place.distance_km != null ? (
+            {showDistance ? (
               <Text style={styles.distance} numberOfLines={1}>
-                {formatKm(place.distance_km)}
+                {formatKm(place.distance_km!)}
               </Text>
             ) : null}
           </View>

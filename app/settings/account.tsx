@@ -47,7 +47,7 @@ import { OnboardingPhotoAdd } from '@/components/brand/onboarding';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
 import { useLocale } from '@/context/LocaleContext';
-import { chevronBackIcon, headerRowDirection, modalDirection } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, modalDirection, textAlignStart } from '@/utils/rtl';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHOTO_SIZE = 128;
@@ -93,6 +93,7 @@ type Draft = {
 export default function AccountSettingsScreen() {
   const navigation = useNavigation();
   const { isRTL } = useLocale();
+  const labelAlign = textAlignStart();
   const { user, signOut, markAccountName, markAccountPhoto } = useAuth();
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
@@ -405,7 +406,7 @@ export default function AccountSettingsScreen() {
             />
 
             <View style={styles.tallField}>
-              <Text style={styles.fieldLabel}>{t('settings.account_email')}</Text>
+              <Text style={[styles.fieldLabel, labelAlign]}>{t('settings.account_email')}</Text>
               <AppTextInput
                 value={email}
                 onChangeText={setEmail}
@@ -424,7 +425,7 @@ export default function AccountSettingsScreen() {
             </View>
 
             <View style={styles.tallField}>
-              <Text style={styles.fieldLabel}>{t('settings.account_phone')}</Text>
+              <Text style={[styles.fieldLabel, labelAlign]}>{t('settings.account_phone')}</Text>
               <AppTextInput
                 value={phone}
                 onChangeText={setPhone}
@@ -609,6 +610,7 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 1,
     },
     fieldLabel: {
+      alignSelf: 'stretch',
       fontFamily: 'Rubik-Regular',
       fontSize: 14,
       lineHeight: 20,

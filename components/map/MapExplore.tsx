@@ -23,6 +23,7 @@ import PlaceCard from '@/components/business/PlaceCard';
 import { PlaceCardSkeletons } from '@/components/business/PlaceCardSkeleton';
 import { HEADER_ICON_BTN_SHADOW } from '@/components/ui/HeaderIconButton';
 import MapSearchHeader, { type MapChip } from '@/components/map/MapSearchHeader';
+import MapCategorySheet from '@/components/map/MapCategorySheet';
 import MapSheet, { type SheetSnap } from '@/components/map/MapSheet';
 import MapPlacePreview from '@/components/map/MapPlacePreview';
 import MapNoticeBanner, { type MapNoticeKind } from '@/components/map/MapNoticeBanner';
@@ -38,8 +39,8 @@ import {
   type BusinessPlace,
 } from '@/services/places';
 import { formatPlaceCount } from '@/utils/localeFormat';
+import { isServiceArea } from '@/utils/locationModel';
 import { placeCategoryChipLabel, placeCategoryLabel } from '@/utils/placeCategoryLabel';
-import { headerRowDirection } from '@/utils/rtl';
 import {
   clusterPoints,
   distanceKm,
@@ -52,33 +53,26 @@ import {
 
 const MAP_LIMIT = 200;
 const SEARCH_DEBOUNCE_MS = 350;
-const NEAR_ME_KM = 10;
 const TOP_RATED = 4;
 
-type Availability = 'open_now' | 'h24' | 'near_me' | 'top_rated';
-const AVAILABILITY: Availability[] = ['open_now', 'h24', 'near_me', 'top_rated'];
+type Availability = 'open_now' | 'h24' | 'top_rated';
+const AVAILABILITY: Availability[] = ['open_now', 'h24', 'top_rated'];
 const AVAILABILITY_LABEL: Record<Availability, string> = {
   open_now: 'map.filter_open_now',
   h24: 'map.filter_24_7',
-  near_me: 'map.filter_near_me',
   top_rated: 'map.filter_top_rated',
 };
-/** Existing Discover categories stay first in the chip row. */
-const PREVIOUS_CATEGORIES: BusinessCategory[] = [
+const CATEGORIES: BusinessCategory[] = [
   'veterinarian',
   'groomer',
   'pet_store',
   'pharmacy',
   'pet_friendly',
-];
-/** Newer categories follow the original set. */
-const NEW_CATEGORIES: BusinessCategory[] = [
   'pet_sitter',
   'dog_walker',
   'animal_shelter',
   'dog_trainer',
 ];
-const CATEGORIES: BusinessCategory[] = [...PREVIOUS_CATEGORIES, ...NEW_CATEGORIES];
 
 function isOfflineError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '');
@@ -88,12 +82,16 @@ function isOfflineError(error: unknown): boolean {
 /** Search, filters, camera and sheet state survive leaving the map and coming back. */
 let saved: {
   query: string;
-  category: BusinessCategory | null;
+  categories: BusinessCategory[];
   availability: Availability[];
   region: MapRegion | null;
   fetchCenter: LatLng | null;
   snap: SheetSnap;
 } | null = null;
+
+function readSavedAvailability(value: Availability[] | undefined): Availability[] {
+  return (value ?? []).filter((item): item is Availability => AVAILABILITY.includes(item));
+}
 
 type MapItem = BusinessPlace & { point: LatLng | null; km: number | null };
 
@@ -108,6 +106,8 @@ function categoryForQuery(query: string): BusinessCategory | null {
 }
 
 function pointOf(place: BusinessPlace): LatLng | null {
+  // Service-area businesses must not get storefront pins (even if coords exist).
+  if (isServiceArea(place)) return null;
   if (typeof place.latitude !== 'number' || typeof place.longitude !== 'number') return null;
   return { latitude: place.latitude, longitude: place.longitude };
 }
@@ -193,8 +193,11 @@ export default function MapExplore() {
   const [headerBottom, setHeaderBottom] = useState(0);
   const [query, setQuery] = useState(saved?.query ?? '');
   const [debouncedQuery, setDebouncedQuery] = useState(saved?.query ?? '');
-  const [category, setCategory] = useState<BusinessCategory | null>(saved?.category ?? null);
-  const [availability, setAvailability] = useState<Availability[]>(saved?.availability ?? []);
+  const [categories, setCategories] = useState<BusinessCategory[]>(saved?.categories ?? []);
+  const [availability, setAvailability] = useState<Availability[]>(
+    () => readSavedAvailability(saved?.availability),
+  );
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [snap, setSnap] = useState<SheetSnap>(saved?.snap ?? 'standard');
   const [access, setAccess] = useState<LocationAccess | null>(null);
   const [user, setUser] = useState<LatLng | null>(null);
@@ -215,8 +218,8 @@ export default function MapExplore() {
   }, [query]);
 
   useEffect(() => {
-    saved = { query, category, availability, region, fetchCenter, snap };
-  }, [availability, category, fetchCenter, query, region, snap]);
+    saved = { query, categories, availability, region, fetchCenter, snap };
+  }, [availability, categories, fetchCenter, query, region, snap]);
 
   const refreshLocationAccess = useCallback(async () => {
     const result = await peekLocation();
@@ -298,14 +301,18 @@ export default function MapExplore() {
 
   const results = useMemo(() => {
     let list = byBusiness(raw, user);
-    for (const wanted of [category, queryCategory]) {
-      if (wanted) {
-        list = list.filter((item) => item.category === wanted || item.categories?.includes(wanted));
-      }
+    const wantedCats = queryCategory
+      ? Array.from(new Set([...categories, queryCategory]))
+      : categories;
+    if (wantedCats.length) {
+      list = list.filter((item) =>
+        wantedCats.some(
+          (wanted) => item.category === wanted || item.categories?.includes(wanted),
+        ),
+      );
     }
     if (availability.includes('open_now')) list = list.filter((item) => item.open_now || item.open_24_7);
     if (availability.includes('h24')) list = list.filter((item) => item.open_24_7);
-    if (availability.includes('near_me')) list = list.filter((item) => item.km != null && item.km <= NEAR_ME_KM);
     if (availability.includes('top_rated')) {
       list = list
         .filter((item) => typeof item.rating === 'number' && item.rating >= TOP_RATED)
@@ -314,7 +321,7 @@ export default function MapExplore() {
       list = [...list].sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
     }
     return list;
-  }, [availability, category, queryCategory, raw, user]);
+  }, [availability, categories, queryCategory, raw, user]);
 
   const onMap = useMemo(
     () => results.filter((item): item is MapItem & { point: LatLng } => item.point != null),
@@ -415,51 +422,37 @@ export default function MapExplore() {
     setFetchCenter((current) => (current && !movedAway(next, current) ? current : here));
   }, [askLocation, user]);
 
-  const toggleAvailability = useCallback(async (key: Availability) => {
-    const on = availability.includes(key);
-    if (!on && key === 'near_me' && !user) {
-      const here = await askLocation();
-      if (!here) return;
-      setFetchCenter(here);
-      mapRef.current?.animateToRegion(regionAround(here), 300);
-    }
-    setAvailability((current) => (on ? current.filter((item) => item !== key) : [...current, key]));
-  }, [askLocation, availability, user]);
+  const toggleAvailability = useCallback((key: Availability) => {
+    setAvailability((current) =>
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+    );
+  }, []);
 
   const chips: MapChip[] = [
     {
       key: 'all',
       label: t('map.filter_all'),
-      active: category == null && availability.length === 0,
-      onPress: () => {
-        setCategory(null);
-        setAvailability([]);
-      },
+      active: categories.length === 0,
+      onPress: () => setCategorySheetOpen(true),
     },
+    ...categories.map((key) => ({
+      key,
+      label: placeCategoryChipLabel(key),
+      active: true,
+      onPress: () => setCategories((current) => current.filter((item) => item !== key)),
+    })),
     ...AVAILABILITY.map((key) => ({
       key,
       label: t(AVAILABILITY_LABEL[key]),
       active: availability.includes(key),
-      onPress: () => void toggleAvailability(key),
-    })),
-    ...PREVIOUS_CATEGORIES.map((key) => ({
-      key,
-      label: placeCategoryLabel(key),
-      active: category === key,
-      onPress: () => setCategory((current) => (current === key ? null : key)),
-    })),
-    ...NEW_CATEGORIES.map((key) => ({
-      key,
-      label: placeCategoryLabel(key),
-      active: category === key,
-      onPress: () => setCategory((current) => (current === key ? null : key)),
+      onPress: () => toggleAvailability(key),
     })),
   ];
 
-  const filtered = Boolean(query.trim() || category || availability.length);
+  const filtered = Boolean(query.trim() || categories.length || availability.length);
   const clearAll = () => {
     setQuery('');
-    setCategory(null);
+    setCategories([]);
     setAvailability([]);
   };
 
@@ -506,7 +499,17 @@ export default function MapExplore() {
         onAction: () => setReload((value) => value + 1),
       };
     }
-    if (status === 'ready' && results.length === 0 && !filtered) {
+    if (status === 'ready' && results.length === 0) {
+      // Filtered or not — keep the map visible and use the floating notice.
+      if (filtered) {
+        return {
+          kind: 'empty_nearby',
+          title: t('map.notice_empty_nearby_title'),
+          body: t('map.notice_empty_nearby_body'),
+          action: t('map.clear_filters'),
+          onAction: clearAll,
+        };
+      }
       return {
         kind: 'empty_nearby',
         title: t('map.notice_empty_nearby_title'),
@@ -528,21 +531,12 @@ export default function MapExplore() {
     opacity: sheetTop.value <= headerBottom + 80 ? 0 : 1,
   }), [headerBottom]);
 
-  const rowDir = headerRowDirection(isRTL);
-
+  // Sheet stays empty on filter misses — the map notice banner carries the message.
   const emptyState = status === 'loading' ? (
     <PlaceCardSkeletons count={2} />
   ) : status === 'error' ? (
     <View style={styles.state}>
       <Text style={styles.stateBody}>{t('map.notice_data_error_body')}</Text>
-    </View>
-  ) : filtered ? (
-    <View style={styles.state}>
-      <Text style={styles.stateTitle}>{t('map.empty_title')}</Text>
-      <Text style={styles.stateBody}>{t('map.empty_body')}</Text>
-      <Pressable style={[styles.stateButton, rowDir]} onPress={clearAll}>
-        <Text style={styles.stateButtonText}>{t('map.clear_filters')}</Text>
-      </Pressable>
     </View>
   ) : (
     <View style={styles.state} />
@@ -628,7 +622,7 @@ export default function MapExplore() {
         onLayoutHeight={(bottom) => setHeaderBottom((current) => (current === bottom ? current : bottom))}
       />
 
-      {headerBottom > 0 && notice && !selected && snap !== 'up' ? (
+      {headerBottom > 0 && notice && !selected ? (
         <View style={[styles.floatStack, { top: headerBottom + 16 }]} pointerEvents="box-none">
           <MapNoticeBanner
             kind={notice.kind}
@@ -689,6 +683,16 @@ export default function MapExplore() {
           <PlaceCard place={selected} onPress={() => openDetail(selected)} />
         </MapPlacePreview>
       ) : null}
+
+      <MapCategorySheet
+        visible={categorySheetOpen}
+        selected={categories}
+        onClose={() => setCategorySheetOpen(false)}
+        onApply={(next) => {
+          setCategories(next);
+          setCategorySheetOpen(false);
+        }}
+      />
     </View>
   );
 }

@@ -21,15 +21,30 @@ export type SheetSnap = 'down' | 'standard' | 'up';
 export const SHEET_COUNT_GAP = 12;
 /** Handle, count line, and the 12px gap. Replaced by the measured head height once it lays out. */
 export const SHEET_HEAD = 8 + 5 + 10 + 22 + SHEET_COUNT_GAP;
-/** Standard state rests with its top edge at this share of the screen height. */
-const STANDARD_RATIO = 0.62;
+/** Space between the sheet head and the first place card image. */
+export const SHEET_LIST_PAD_TOP = 16;
+/** Collapsed (“barely seen”) sheet height. */
+const COLLAPSED_VISIBLE = 60;
+/** Halfway-open sheet height (~50px shorter than the old ~280 ratio-based peek). */
+const STANDARD_VISIBLE = 225;
+/**
+ * When fully open, tuck the places-count head under the map search header so the
+ * first card image sits this far below that header.
+ */
+const OPEN_IMAGE_FROM_HEADER = 16;
 const SLOP = 8;
 const SNAP_MS = 260;
 
 export function sheetSnapTops(frameHeight: number, topLimit: number, collapsedHeight: number) {
-  const down = Math.max(topLimit, frameHeight - collapsedHeight);
-  const standard = Math.min(down, Math.max(topLimit + 80, Math.round(frameHeight * STANDARD_RATIO)));
-  return { up: topLimit, standard, down };
+  const head = collapsedHeight > 0 ? collapsedHeight : SHEET_HEAD;
+  // Pull the open sheet up so the count sits under the pinned header.
+  const up = Math.max(0, topLimit + OPEN_IMAGE_FROM_HEADER - head - SHEET_LIST_PAD_TOP);
+  const down = Math.max(up, frameHeight - COLLAPSED_VISIBLE);
+  const standard = Math.min(
+    down,
+    Math.max(up + 80, frameHeight - STANDARD_VISIBLE),
+  );
+  return { up, standard, down };
 }
 
 interface MapSheetProps<T> {
@@ -266,7 +281,7 @@ function makeStyles(c: ThemeColors) {
     listContent: {
       flexGrow: 1,
       paddingHorizontal: 20,
-      paddingTop: 4,
+      paddingTop: SHEET_LIST_PAD_TOP,
       gap: 16,
     },
   });

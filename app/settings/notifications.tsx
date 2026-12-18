@@ -13,6 +13,7 @@ import { getErrorMessage } from '@/services/errors';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import Toggle from '@/components/settings/Toggle';
 import HeaderScrollLayout from '@/components/ui/HeaderScrollLayout';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 type PrefKey = keyof NotificationPrefs;
 
@@ -27,11 +28,13 @@ export default function NotificationsSettingsScreen() {
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
 
   const load = useCallback(async () => {
     try {
@@ -77,8 +80,8 @@ export default function NotificationsSettingsScreen() {
   );
 
   const renderRow = (key: PrefKey, disabled: boolean) => (
-    <View key={key} style={styles.row}>
-      <Text style={styles.rowTitle}>{t(`settings.notif_${key}`)}</Text>
+    <View key={key} style={[styles.row, rowDir]}>
+      <Text style={[styles.rowTitle, labelAlign]}>{t(`settings.notif_${key}`)}</Text>
       <Toggle
         value={!!prefs?.[key]}
         onValueChange={(next) => toggle(key, next)}
@@ -114,11 +117,11 @@ export default function NotificationsSettingsScreen() {
           ) : prefs ? (
             <View style={styles.card}>
               <View style={styles.master}>
-                <View style={styles.masterHeader}>
-                  <Text style={styles.rowTitle}>{t('settings.notif_all')}</Text>
+                <View style={[styles.masterHeader, rowDir]}>
+                  <Text style={[styles.rowTitle, labelAlign]}>{t('settings.notif_all')}</Text>
                   <Toggle value={prefs.all} onValueChange={(next) => toggle('all', next)} />
                 </View>
-                <Text style={styles.subtitle}>{t('settings.notif_all_subtitle')}</Text>
+                <Text style={[styles.subtitle, labelAlign]}>{t('settings.notif_all_subtitle')}</Text>
               </View>
               {CATEGORY_KEYS.map((key) => renderRow(key, !prefs.all))}
             </View>
@@ -164,14 +167,12 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   masterHeader: {
     minHeight: 24,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
   },
   row: {
     minHeight: 24,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
@@ -180,6 +181,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     backgroundColor: c.background,
   },
   rowTitle: {
+    flex: 1,
     flexShrink: 1,
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
@@ -187,6 +189,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     color: c.primaryText,
   },
   subtitle: {
+    alignSelf: 'stretch',
     fontFamily: 'Rubik-Regular',
     fontSize: 12,
     lineHeight: 16,

@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type MapViewType from 'react-native-maps';
 import { type ThemeColors } from '@/constants/theme';
 import { useTheme, useThemedStyles } from '@/context/ThemeContext';
-import MapSearchHeader from '@/components/map/MapSearchHeader';
+import { useLocale } from '@/context/LocaleContext';
+import { t } from '@/i18n';
+import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
+import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
+import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
 import MapPlacePreview from '@/components/map/MapPlacePreview';
 import MapPlacePreviewCard from '@/components/map/MapPlacePreviewCard';
 import { BRANCH_PIN_IMAGE, BRANCH_PIN_SELECTED_IMAGE, useUserLocationImage } from '@/components/map/MapMarkers';
@@ -21,6 +26,7 @@ import {
   type PlaceLocation,
 } from '@/services/places';
 import { branchList, branchPoint, regionAround, regionForPoints, type LatLng, type MapRegion } from '@/utils/mapGeo';
+import { isServiceArea } from '@/utils/locationModel';
 
 const TEL_AVIV = { latitude: 32.0853, longitude: 34.7818 };
 
@@ -59,8 +65,10 @@ export default function BusinessMap() {
   const params = useLocalSearchParams<{ businessId: string; locationId?: string; preview?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const rowDir = headerRowDirection(isRTL);
   const mapRef = useRef<MapViewType>(null);
   const framedRef = useRef(false);
   const mapReadyRef = useRef(false);
@@ -92,7 +100,17 @@ export default function BusinessMap() {
     void getPlace(params.businessId, readLastNearbyCoords() ?? undefined).then(setPlace).catch(() => {});
   }, [params.businessId, place]);
 
-  const branches = useMemo(() => branchList(place), [place]);
+  // Service-area businesses have no branch map — leave this screen.
+  useEffect(() => {
+    if (place && isServiceArea(place)) {
+      router.back();
+    }
+  }, [place, router]);
+
+  const branches = useMemo(
+    () => (place && isServiceArea(place) ? [] : branchList(place)),
+    [place],
+  );
   const current = useMemo(() => {
     if (!previewOpen) return null;
     return branches.find((branch) => branch.id === selectedId) ?? null;
@@ -234,12 +252,21 @@ export default function BusinessMap() {
         ) : null}
       </Maps.default>
 
-      <MapSearchHeader
-        top={insets.top}
-        title={place?.name ?? ''}
-        onBack={() => router.back()}
-        onLayoutHeight={(bottom) => setHeaderBottom((value) => (value === bottom ? value : bottom))}
-      />
+      <View
+        style={[styles.header, rowDir, { paddingTop: insets.top + 8 }]}
+        onLayout={(event) => {
+          const { y, height } = event.nativeEvent.layout;
+          const bottom = Math.round(y + height);
+          setHeaderBottom((value) => (value === bottom ? value : bottom));
+        }}
+      >
+        <HeaderIconButton onPress={() => router.back()} accessibilityLabel={t('map.back')}>
+          <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={styles.headerIcon.color} />
+        </HeaderIconButton>
+        <View style={styles.headerTitle}>
+          <HeaderTitle hasTrailing={false}>{t('map.branches')}</HeaderTitle>
+        </View>
+      </View>
 
       {previewOpen && previewPlace ? (
         <MapPlacePreview bottomInset={insets.bottom}>
@@ -252,6 +279,28 @@ export default function BusinessMap() {
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
+    header: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 20,
+      elevation: 24,
+      alignItems: 'center',
+      gap: TITLE_FROM_ARROW,
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+      backgroundColor: c.surface,
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
+    },
+    headerTitle: {
+      flex: 1,
+      minWidth: 0,
+    },
+    headerIcon: {
+      color: c.primaryText,
+    },
     screen: {
       flex: 1,
       backgroundColor: c.background,

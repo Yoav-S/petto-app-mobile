@@ -13,6 +13,15 @@ export type BusinessCategory =
   | 'animal_shelter'
   | 'dog_trainer';
 
+/** Mutually exclusive business location models (mobile + API). */
+export type LocationModel = 'physical_location' | 'service_area';
+
+export interface ServiceAreaInfo {
+  city?: string | null;
+  districts?: string[];
+  radius_km?: number | null;
+}
+
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export interface BusinessPlace {
@@ -36,6 +45,8 @@ export interface BusinessPlace {
   location_id?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** When omitted, client infers from category (see resolveLocationModel). */
+  location_model?: LocationModel | null;
 }
 
 export interface BusinessPlacePage {
@@ -108,7 +119,10 @@ export interface BusinessPlaceDetail extends BusinessPlace {
   opening_hours: OpeningHours;
   location: { type: 'Point'; coordinates: [number, number] } | null;
   reviews: PlaceReview[];
+  /** Physical branches — only meaningful for physical_location. */
   locations?: PlaceLocation[];
+  /** Coverage — only meaningful for service_area. */
+  service_area?: ServiceAreaInfo | null;
 }
 
 const PAGE_SIZE = 15;

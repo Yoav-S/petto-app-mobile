@@ -7,14 +7,17 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale, useT } from '@/context/LocaleContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const OPTIONS: AppLocale[] = ['en', 'ro', 'ru', 'he'];
 
 export default function LanguageSettingsScreen() {
-  const { locale, setLocale } = useLocale();
+  const { locale, isRTL, setLocale } = useLocale();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
 
   return (
     <HeaderScrollScreen
@@ -29,7 +32,7 @@ export default function LanguageSettingsScreen() {
           return (
             <Pressable
               key={code}
-              style={styles.row}
+              style={[styles.row, rowDir]}
               onPress={() => {
                 Keyboard.dismiss();
                 setLocale(code);
@@ -37,7 +40,7 @@ export default function LanguageSettingsScreen() {
               accessibilityRole="radio"
               accessibilityState={{ selected }}
             >
-              <Text style={styles.rowLabel}>{t(`settings.language_${code}`)}</Text>
+              <Text style={[styles.rowLabel, labelAlign]}>{t(`settings.language_${code}`)}</Text>
               <View style={[styles.checkbox, selected && styles.checkboxChecked]}>
                 {selected && (
                   <Ionicons name="checkmark" size={16} color={colors.button.primaryText} />
@@ -71,12 +74,12 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 6,
     },
     rowLabel: {
+      flex: 1,
       flexShrink: 1,
       fontFamily: 'Rubik-Medium',
       fontSize: 16,

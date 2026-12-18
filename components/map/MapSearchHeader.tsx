@@ -1,20 +1,13 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { requireOptionalNativeModule } from 'expo-modules-core';
-import type { BlurViewProps } from 'expo-blur';
 import { Search, X } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
-import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
+import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton, { HEADER_ICON_BTN, HEADER_ICON_BTN_SHADOW } from '@/components/ui/HeaderIconButton';
 import { chevronBackIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 import { t } from '@/i18n';
-
-const blurModule = requireOptionalNativeModule('ExpoBlurView')
-  ? (require('expo-blur') as { BlurView?: React.ComponentType<BlurViewProps>; default?: React.ComponentType<BlurViewProps> })
-  : null;
-const BlurView = blurModule?.BlurView ?? blurModule?.default ?? null;
 
 export type MapChip = {
   key: string;
@@ -48,7 +41,6 @@ export default function MapSearchHeader({
 }) {
   const { isRTL } = useLocale();
   const colors = useColors();
-  const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const rowDir = headerRowDirection(isRTL);
   return (
@@ -110,19 +102,10 @@ export default function MapSearchHeader({
               <Pressable
                 key={chip.key}
                 onPress={chip.onPress}
-                style={[styles.chip, chip.active ? styles.chipOn : null]}
+                style={[styles.chip, chip.active ? styles.chipOn : styles.chipOff]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: chip.active }}
               >
-                {!chip.active && BlurView ? (
-                  <BlurView
-                    pointerEvents="none"
-                    intensity={40}
-                    tint={isDark ? 'dark' : 'light'}
-                    experimentalBlurMethod="dimezisBlurView"
-                    style={StyleSheet.absoluteFill}
-                  />
-                ) : null}
                 <Text style={[styles.chipText, chip.active ? styles.chipTextOn : null]} numberOfLines={1}>
                   {chip.label}
                 </Text>
@@ -144,7 +127,7 @@ function makeStyles(c: ThemeColors) {
       right: 0,
       zIndex: 20,
       elevation: 24,
-      gap: 10,
+      gap: 16,
       paddingBottom: 22,
       backgroundColor: c.surface,
       borderBottomLeftRadius: 24,
@@ -208,10 +191,14 @@ function makeStyles(c: ThemeColors) {
       paddingRight: 8,
       paddingBottom: 6,
       paddingLeft: 8,
+      gap: 4,
       justifyContent: 'center',
       alignItems: 'center',
       alignSelf: 'center',
       overflow: 'hidden',
+    },
+    /** Inactive: Brand Light #F6F7F9 (theme background). Solid — header is opaque. */
+    chipOff: {
       backgroundColor: c.background,
     },
     chipOn: {

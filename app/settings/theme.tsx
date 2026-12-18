@@ -6,14 +6,17 @@ import { useLocale, useT } from '@/context/LocaleContext';
 import { useTheme, useThemedStyles, type ThemeMode } from '@/context/ThemeContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const OPTIONS: ThemeMode[] = ['light', 'dark', 'system'];
 
 export default function ThemeSettingsScreen() {
   const { mode, setMode, colors } = useTheme();
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
   const t = useT();
   const styles = useThemedStyles(makeStyles);
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
 
   return (
     <HeaderScrollScreen
@@ -28,12 +31,12 @@ export default function ThemeSettingsScreen() {
           return (
             <Pressable
               key={option}
-              style={styles.row}
+              style={[styles.row, rowDir]}
               onPress={() => setMode(option)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
             >
-              <Text style={styles.rowLabel}>{t(`settings.theme_${option}`)}</Text>
+              <Text style={[styles.rowLabel, labelAlign]}>{t(`settings.theme_${option}`)}</Text>
               <View style={[styles.checkbox, selected && styles.checkboxChecked]}>
                 {selected && (
                   <Ionicons name="checkmark" size={16} color={colors.button.primaryText} />
@@ -67,12 +70,12 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 6,
     },
     rowLabel: {
+      flex: 1,
       flexShrink: 1,
       fontFamily: 'Rubik-Medium',
       fontSize: 16,

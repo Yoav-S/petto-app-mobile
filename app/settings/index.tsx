@@ -10,7 +10,7 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
 import { SignOutModal } from '@/components/ui/ConfirmModal';
 import ListRowPressable from '@/components/ui/ListRowPressable';
-import { chevronForwardIcon } from '@/utils/rtl';
+import { chevronForwardIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 interface SettingsRow {
   key: string;
@@ -30,12 +30,14 @@ const ROWS: SettingsRow[] = [
 export default function SettingsScreen() {
   const router = useRouter();
   const { signOut } = useAuth();
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const [signOutVisible, setSignOutVisible] = useState(false);
   const languageLabel = t(`settings.language_${locale}`);
+  const labelAlign = textAlignStart();
+  const rowDir = headerRowDirection(isRTL);
 
   return (
     <>
@@ -49,14 +51,14 @@ export default function SettingsScreen() {
         {ROWS.map((row) => (
           <ListRowPressable
             key={row.key}
-            style={styles.row}
+            style={[styles.row, rowDir]}
             onPress={() => router.push(row.route as never)}
             accessibilityRole="button"
           >
-            <Text style={styles.rowLabel} numberOfLines={1}>
+            <Text style={[styles.rowLabel, labelAlign]} numberOfLines={1}>
               {t(`settings.${row.key}`)}
             </Text>
-            <View style={styles.rowEnd}>
+            <View style={[styles.rowEnd, rowDir]}>
               {row.key === 'language' ? (
                 <Text style={styles.rowValue}>{languageLabel}</Text>
               ) : null}
@@ -67,12 +69,12 @@ export default function SettingsScreen() {
       </View>
 
       <ListRowPressable
-        style={styles.signOut}
+        style={[styles.signOut, rowDir]}
         onPress={() => setSignOutVisible(true)}
         accessibilityRole="button"
       >
         <Feather name="log-out" size={24} color={colors.error} />
-        <Text style={styles.signOutText}>{t('common.sign_out')}</Text>
+        <Text style={[styles.signOutText, labelAlign]}>{t('common.sign_out')}</Text>
       </ListRowPressable>
     </HeaderScrollScreen>
     <SignOutModal
@@ -106,12 +108,12 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     backgroundColor: c.background,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
   },
   rowLabel: {
+    flex: 1,
     flexShrink: 1,
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
@@ -119,7 +121,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     color: c.primaryText,
   },
   rowEnd: {
-    flexDirection: 'row',
     alignItems: 'center',
     height: 24,
     gap: 16,
@@ -131,7 +132,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     color: c.secondaryText,
   },
   signOut: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginTop: 'auto',

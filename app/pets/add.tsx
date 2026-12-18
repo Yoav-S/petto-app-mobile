@@ -43,7 +43,7 @@ import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const HEADER_GAP = 10;
 const HEADER_ROW = 32;
@@ -102,6 +102,7 @@ const TYPE_CARD = {
 } as const;
 
 export default function AddPetScreen() {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
@@ -308,8 +309,8 @@ export default function AddPetScreen() {
               },
             ]}
           >
-            <Text style={styles.typeLabel}>{t('pets.type')}</Text>
-            <View style={[styles.typeOptions, { gap: TYPE_CARD.optionsGap }]}>
+            <Text style={[styles.typeLabel, textAlignStart()]}>{t('pets.type')}</Text>
+            <View style={[styles.typeOptions, headerRowDirection(isRTL), { gap: TYPE_CARD.optionsGap }]}>
               {(['dog', 'cat'] as const).map((type) => {
                 const selected = petType === type;
                 const label = type === 'dog' ? t('petOnboarding.dog') : t('petOnboarding.cat');
