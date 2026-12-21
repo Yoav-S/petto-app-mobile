@@ -77,7 +77,8 @@
       "title": "Journal",
       "empty": "No records yet",
       "allDone": "All done for today"
-    }
+    },
+    "explore": "Explore"
   },
   "business": {
     "about": "About",
@@ -648,7 +649,9 @@
     "load_failed": "Could not load data. Pull to refresh or tap Retry.",
     "image_upload_failed": "Could not upload the photo. Please try again.",
     "image_too_large": "That photo is too large. Choose a smaller one (under 5 MB).",
-    "no_active_pet": "No pet selected. Finish pet setup or switch pets, then try again."
+    "no_active_pet": "No pet selected. Finish pet setup or switch pets, then try again.",
+    "service_area_one_location": "This listing covers one area. Extra locations are not added.",
+    "lost_found_invalid": "Fill every required Lost & Found field, including a photo and a valid phone number."
   },
   "onboarding": {
     "title": "Always by your side",
@@ -755,5 +758,34 @@
     "month_oct_short": "Oct",
     "month_nov_short": "Nov",
     "month_dec_short": "Dec"
+  },
+  "lostFound": {
+    "title": "Lost&Found",
+    "create": "Create report",
+    "filter_all": "All",
+    "filter_lost": "Lost",
+    "filter_found": "Found",
+    "dog": "Dog",
+    "cat": "Cat",
+    "type": "Type",
+    "photos": "Upload photo",
+    "photos_hint": "Add up to 5 photos. JPG or PNG, up to 5 MB.",
+    "add_photo": "Add photo",
+    "pet_name": "Pet name",
+    "description": "Describe your pet and any details that could help someone recognize it.",
+    "last_seen": "Last seen location",
+    "found_at": "Where was it found?",
+    "place": "Place",
+    "use_location": "Use my location",
+    "when_lost": "When was your pet last seen?",
+    "when_found": "When was it found?",
+    "contact_name": "Contact name",
+    "contact_phone": "Phone",
+    "publish": "Publish",
+    "empty": "No reports yet.",
+    "resolve": "Mark as resolved",
+    "reopen": "Reopen report",
+    "delete": "Delete report",
+    "resolved": "Resolved"
   }
 }

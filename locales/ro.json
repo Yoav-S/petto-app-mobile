@@ -77,7 +77,8 @@
       "title": "Jurnal",
       "empty": "Încă nu ai înregistrări",
       "allDone": "Gata pentru astăzi"
-    }
+    },
+    "explore": "Explorează"
   },
   "business": {
     "about": "Despre",
@@ -580,7 +581,9 @@
     "load_failed": "Datele nu au putut fi încărcate. Trage pentru a reîmprospăta sau apasă Reîncearcă.",
     "image_upload_failed": "Fotografia nu a putut fi încărcată. Încearcă din nou.",
     "image_too_large": "Fotografia este prea mare. Alege una mai mică (sub 5 MB).",
-    "no_active_pet": "Niciun animal selectat. Termină configurarea sau schimbă animalul, apoi încearcă din nou."
+    "no_active_pet": "Niciun animal selectat. Termină configurarea sau schimbă animalul, apoi încearcă din nou.",
+    "service_area_one_location": "Această listare acoperă o singură zonă. Nu se adaugă locații extra.",
+    "lost_found_invalid": "Completează toate câmpurile obligatorii, inclusiv o fotografie și un telefon valid."
   },
   "onboarding": {
     "title": "Mereu alături de tine",
@@ -755,5 +758,34 @@
     "entry_actions": "Opțiuni pentru înregistrare",
     "remove_entry": "Șterge înregistrarea",
     "reopen_entry": "Redeschide înregistrarea"
+  },
+  "lostFound": {
+    "title": "Pierdut și găsit",
+    "create": "Creează un anunț",
+    "filter_all": "Toate",
+    "filter_lost": "Pierdut",
+    "filter_found": "Găsit",
+    "dog": "Câine",
+    "cat": "Pisică",
+    "type": "Tip",
+    "photos": "Încarcă fotografia",
+    "photos_hint": "Până la 5 fotografii. JPG sau PNG, până la 5 MB.",
+    "add_photo": "Adaugă fotografie",
+    "pet_name": "Numele animalului",
+    "description": "Descrie animalul și orice detaliu care ar ajuta pe cineva să-l recunoască.",
+    "last_seen": "Ultima locație văzută",
+    "found_at": "Unde a fost găsit?",
+    "place": "Loc",
+    "use_location": "Folosește locația mea",
+    "when_lost": "Când a fost văzut ultima dată?",
+    "when_found": "Când a fost găsit?",
+    "contact_name": "Nume de contact",
+    "contact_phone": "Telefon",
+    "publish": "Publică",
+    "empty": "Nu există încă anunțuri.",
+    "resolve": "Marchează ca rezolvat",
+    "reopen": "Redeschide anunțul",
+    "delete": "Șterge anunțul",
+    "resolved": "Rezolvat"
   }
 }

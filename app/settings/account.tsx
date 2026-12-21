@@ -16,7 +16,7 @@ import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Pencil } from 'lucide-react-native';
+import { Pencil, Settings } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
@@ -73,8 +73,14 @@ function MyProfileHeader() {
           <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
         <View style={styles.profileTitleSlot}>
-          <HeaderTitle hasTrailing={false}>{t('settings.my_profile')}</HeaderTitle>
+          <HeaderTitle hasTrailing>{t('settings.my_profile')}</HeaderTitle>
         </View>
+        <HeaderIconButton
+          onPress={() => router.push('/settings' as never)}
+          accessibilityLabel={t('home.settings')}
+        >
+          <Settings size={22} color={colors.primaryText} />
+        </HeaderIconButton>
       </View>
     </View>
   );

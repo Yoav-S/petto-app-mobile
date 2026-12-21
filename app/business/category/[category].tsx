@@ -29,7 +29,11 @@ function isCategory(value: string | undefined): value is BusinessCategory {
     || value === 'groomer'
     || value === 'pharmacy'
     || value === 'pet_friendly'
-    || value === 'pet_store';
+    || value === 'pet_store'
+    || value === 'pet_sitter'
+    || value === 'dog_walker'
+    || value === 'animal_shelter'
+    || value === 'dog_trainer';
 }
 
 type LocationModule = typeof import('expo-location');

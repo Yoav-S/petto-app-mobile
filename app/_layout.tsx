@@ -209,6 +209,7 @@ function RootLayoutNav({ onBootReady }: { onBootReady: () => void }) {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
         <Stack.Screen name="reminders/add" options={CREATE_SCREEN_OPTIONS} />
+        <Stack.Screen name="lost-found/create" options={CREATE_SCREEN_OPTIONS} />
         <Stack.Screen name="pets/add" options={CREATE_SCREEN_OPTIONS} />
         <Stack.Screen name="journal/add-note" options={CREATE_SCREEN_OPTIONS} />
         <Stack.Screen

@@ -533,7 +533,7 @@ export default function NearYouSheet({
                 collapsable={false}
                 style={styles.handleRow}
                 accessibilityRole="button"
-                accessibilityLabel={showClose ? t('home.close_list') : t('home.near_you')}
+                accessibilityLabel={showClose ? t('home.close_list') : t('home.explore')}
               >
                 <View style={styles.handle} />
               </View>
@@ -548,7 +548,7 @@ export default function NearYouSheet({
                   ]}
                   numberOfLines={1}
                 >
-                  {t('home.near_you')}
+                  {t('home.explore')}
                 </Text>
               </View>
             </GestureDetector>

@@ -16,7 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Plus, Settings, User } from 'lucide-react-native';
+import { CalendarClock, ChevronLeft, ChevronRight, Plus, User } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -26,6 +26,8 @@ import { useActivePet } from '@/store/petStore';
 import { guardAddPet, guardSelectPet } from '@/services/subscription';
 import {
   clearNearbyCache,
+  emptyCategoryCounts,
+  listCategoryCounts,
   listPlaces,
   placeKey,
   rememberNearby,
@@ -41,6 +43,7 @@ import CategoryTile, { CATEGORY_TILE } from '@/components/home/CategoryTile';
 import FitLabel from '@/components/ui/FitLabel';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
+import { CATEGORY_ART } from '@/components/business/categoryArt';
 import type { BusinessCategory } from '@/services/places';
 import type { Pet } from '@/types/api';
 import { useLocale } from '@/context/LocaleContext';
@@ -103,20 +106,16 @@ function mergeFirstPage(current: BusinessPlace[], fresh: BusinessPlace[]): Busin
   return [...fresh, ...rest];
 }
 
-const CATEGORY_ART = {
-  veterinarian: require('@/assets/images/categories/veterinary.png'),
-  groomer: require('@/assets/images/categories/grooming.png'),
-  pet_store: require('@/assets/images/categories/shops.png'),
-  pharmacy: require('@/assets/images/categories/pharmacy.png'),
-  pet_friendly: require('@/assets/images/categories/pet-friendly.png'),
-} as const;
-
 const CATEGORIES: BusinessCategory[] = [
   'veterinarian',
   'groomer',
   'pet_store',
   'pharmacy',
   'pet_friendly',
+  'pet_sitter',
+  'dog_walker',
+  'animal_shelter',
+  'dog_trainer',
 ];
 
 type LocationModule = typeof import('expo-location');
@@ -211,10 +210,25 @@ export default function DiscoverHomeScreen() {
   const [restoreNearOpen, setRestoreNearOpen] = useState(false);
   const [petsTrack, setPetsTrack] = useState(0);
   const [categoryTrack, setCategoryTrack] = useState(0);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(emptyCategoryCounts);
 
   useEffect(() => {
     warmupPetSounds();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listCategoryCounts(coords)
+      .then((counts) => {
+        if (!cancelled) setCategoryCounts(counts);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryCounts(emptyCategoryCounts());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [coords]);
   const [locating, setLocating] = useState(false);
   /** null while the permission check is still running. */
   const [locationOn, setLocationOn] = useState<boolean | null>(savedNearby ? true : null);
@@ -574,14 +588,16 @@ export default function DiscoverHomeScreen() {
             ) : null}
           </View>
         </View>
-        <HeaderIconButton
-          disabled={nearOpen}
-          onPress={() => router.push('/settings' as never)}
-          accessibilityLabel={t('home.settings')}
-          style={styles.settingsButton}
-        >
-          <Settings size={24} color={colors.primaryText} />
-        </HeaderIconButton>
+        <View style={[styles.headerActions, headerRowDirection(isRTL)]}>
+          <HeaderIconButton
+            disabled={nearOpen}
+            onPress={() => router.push('/lost-found' as never)}
+            accessibilityLabel={t('lostFound.title')}
+            style={styles.settingsButton}
+          >
+            <CalendarClock size={22} color={colors.primaryText} />
+          </HeaderIconButton>
+        </View>
       </View>
     </View>
   );
@@ -674,15 +690,30 @@ export default function DiscoverHomeScreen() {
       </View>
 
       <View style={styles.categoriesCard}>
-        <Text
-          style={[
-            styles.sectionTitle,
-            styles.categoryTitle,
-            isRTL ? styles.sectionTitleRtl : null,
-          ]}
-        >
-          {t('home.categories')}
-        </Text>
+        <View style={[styles.categoryHeader, headerRowDirection(isRTL)]}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              styles.categoryTitle,
+              isRTL ? styles.sectionTitleRtl : null,
+            ]}
+          >
+            {t('home.categories')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/business/categories' as never)}
+            accessibilityRole="button"
+            accessibilityLabel={t('home.see_all')}
+            style={[styles.seeAll, headerRowDirection(isRTL)]}
+          >
+            <Text style={styles.seeAllText} numberOfLines={1}>{t('home.see_all')}</Text>
+            {isRTL ? (
+              <ChevronLeft size={16} color={colors.secondaryText} />
+            ) : (
+              <ChevronRight size={16} color={colors.secondaryText} />
+            )}
+          </TouchableOpacity>
+        </View>
         <View
           style={[styles.rowTrack, isRTL ? styles.rowTrackRtl : styles.rowTrackLtr]}
           onLayout={(event) => {
@@ -706,6 +737,7 @@ export default function DiscoverHomeScreen() {
               key={category}
               label={placeCategoryLabel(category)}
               art={CATEGORY_ART[category]}
+              count={typeof categoryCounts[category] === 'number' ? categoryCounts[category] : null}
               backgroundColor={isDark ? colors.iconChip : undefined}
               onPress={() =>
                 router.push({
@@ -966,9 +998,33 @@ function makeStyles(colors: ThemeColors) {
       gap: 16,
       flexShrink: 0,
     },
+    categoryHeader: {
+      width: '100%',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+    },
     categoryTitle: {
-      marginLeft: 20,
-      marginRight: 20,
+      flex: 1,
+      flexShrink: 1,
+      minWidth: 0,
+      width: 'auto',
+      alignSelf: 'center',
+      marginLeft: 0,
+      marginRight: 0,
+    },
+    seeAll: {
+      flexShrink: 0,
+      alignItems: 'center',
+      gap: 2,
+    },
+    seeAllText: {
+      color: colors.secondaryText,
+      fontSize: 13,
+    },
+    headerActions: {
+      alignItems: 'center',
+      gap: 8,
     },
     categoryScroll: {
       paddingLeft: 20,

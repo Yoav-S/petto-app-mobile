@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
-import { Image, type ImageSource } from 'expo-image';
+import { View, Pressable, StyleSheet, Text } from 'react-native';
+import { Image } from 'expo-image';
+import type { ImageSourcePropType } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -22,12 +23,14 @@ export const CATEGORY_TILE = {
 
 type Props = {
   label: string;
-  art: ImageSource;
+  art: ImageSourcePropType;
   onPress: () => void;
   backgroundColor?: string;
+  count?: number | null;
+  wide?: boolean;
 };
 
-export default function CategoryTile({ label, art, onPress, backgroundColor }: Props) {
+export default function CategoryTile({ label, art, onPress, backgroundColor, count, wide }: Props) {
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
 
@@ -35,7 +38,7 @@ export default function CategoryTile({ label, art, onPress, backgroundColor }: P
     // Fixed 126×154 shell. Physical LTR container + explicit RTL mirror so
     // icon and label sit on the right in Hebrew without textAlign flipping.
     <View
-      style={[styles.shell, backgroundColor ? { backgroundColor } : null]}
+      style={[styles.shell, wide ? styles.shellWide : null, backgroundColor ? { backgroundColor } : null]}
       collapsable={false}
     >
       <Pressable
@@ -47,14 +50,21 @@ export default function CategoryTile({ label, art, onPress, backgroundColor }: P
           pressed ? styles.hitPressed : null,
         ]}
       >
-        <Image
-          source={art}
-          style={[styles.art, isRTL ? styles.alignEnd : styles.alignStart]}
-          contentFit="contain"
-        />
+        <View style={styles.artRow}>
+          <Image
+            source={art}
+            style={[styles.art, isRTL ? styles.alignEnd : styles.alignStart]}
+            contentFit="contain"
+          />
+          {typeof count === 'number' ? (
+            <View style={styles.count}>
+              <Text style={styles.countText}>{count}</Text>
+            </View>
+          ) : null}
+        </View>
         <View style={styles.labelWrap}>
           <CategoryLabel
-            maxWidth={CATEGORY_TILE.width - CATEGORY_TILE.padLeft - CATEGORY_TILE.padRight}
+            maxWidth={wide ? 220 : CATEGORY_TILE.width - CATEGORY_TILE.padLeft - 8}
           >
             {label}
           </CategoryLabel>
@@ -91,16 +101,44 @@ const makeStyles = (c: ThemeColors) =>
     },
     hitLtr: {
       paddingLeft: CATEGORY_TILE.padLeft,
-      paddingRight: CATEGORY_TILE.padRight,
+      paddingRight: 8,
       alignItems: 'flex-start',
     },
     hitRtl: {
-      paddingLeft: CATEGORY_TILE.padRight,
+      paddingLeft: 8,
       paddingRight: CATEGORY_TILE.padLeft,
       alignItems: 'flex-end',
     },
     hitPressed: {
       opacity: 0.85,
+    },
+    shellWide: {
+      width: '100%',
+      minWidth: 0,
+      maxWidth: '100%',
+      height: 186,
+      minHeight: 186,
+      maxHeight: 186,
+    },
+    artRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      width: '100%',
+    },
+    count: {
+      minWidth: 28,
+      height: 20,
+      borderRadius: 10,
+      paddingHorizontal: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.brand,
+    },
+    countText: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      lineHeight: 14,
     },
     art: {
       width: CATEGORY_TILE.artW,

@@ -239,6 +239,69 @@ export function listPlaces(options: {
   });
 }
 
+const COUNT_CATEGORIES: BusinessCategory[] = [
+  'veterinarian',
+  'groomer',
+  'pharmacy',
+  'pet_friendly',
+  'pet_store',
+  'pet_sitter',
+  'dog_walker',
+  'animal_shelter',
+  'dog_trainer',
+];
+
+export function emptyCategoryCounts(): Record<string, number> {
+  return Object.fromEntries(COUNT_CATEGORIES.map((category) => [category, 0]));
+}
+
+async function countCategoriesFromNearby(coords?: NearbyCoords | null): Promise<Record<string, number>> {
+  const counts = emptyCategoryCounts();
+  const seen = Object.fromEntries(COUNT_CATEGORIES.map((category) => [category, new Set<string>()])) as Record<
+    string,
+    Set<string>
+  >;
+  let offset = 0;
+  for (;;) {
+    const page = await listPlaces({
+      latitude: coords?.latitude,
+      longitude: coords?.longitude,
+      limit: 50,
+      offset,
+    });
+    for (const place of page.items) {
+      const categories = place.categories?.length ? place.categories : [place.category];
+      for (const category of categories) {
+        if (seen[category]) seen[category].add(place.id);
+      }
+    }
+    if (!page.has_more || page.items.length === 0) break;
+    offset += page.items.length;
+  }
+  for (const category of COUNT_CATEGORIES) {
+    counts[category] = seen[category].size;
+  }
+  return counts;
+}
+
+export function listCategoryCounts(coords?: NearbyCoords | null): Promise<Record<string, number>> {
+  const params = new URLSearchParams();
+  if (coords) {
+    params.set('latitude', String(coords.latitude));
+    params.set('longitude', String(coords.longitude));
+  }
+  const query = params.toString();
+  return apiGet<{ counts?: Record<string, number> }>(
+    `/businesses/category-counts${query ? `?${query}` : ''}`,
+  )
+    .then((data) => {
+      const counts = { ...emptyCategoryCounts(), ...(data.counts ?? {}) };
+      if (Object.values(counts).some((value) => value > 0)) return counts;
+      return countCategoriesFromNearby(coords);
+    })
+    .catch(() => countCategoriesFromNearby(coords));
+}
+
 export function readPlaceDetail(id: string): BusinessPlaceDetail | null {
   return queryClient.getQueryData<BusinessPlaceDetail>(queryKeys.businesses.detail(id)) ?? null;
 }
