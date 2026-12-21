@@ -15,6 +15,8 @@ import { useToast } from '@/context/ToastContext';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { blockReviewAuthor, type ReviewReportReason } from '@/services/places';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 type ReasonItem = { reason: ReviewReportReason; label: string };
 
@@ -61,12 +63,13 @@ function ReportReasonPanel({
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
 
   return (
     <View style={styles.reportHost}>
       <Pressable style={styles.reportBackdrop} onPress={onCancel} />
-      <View style={[styles.sheet, styles.reportSheet, { paddingBottom: insets.bottom + Spacing.lg }]}>
-        <View style={styles.header}>
+      <View style={[styles.sheet, styles.shellLtr, styles.reportSheet, { paddingBottom: insets.bottom + Spacing.lg }]}>
+        <View style={[styles.header, headerRowDirection(isRTL)]}>
           <View style={styles.headerSpacer} />
           <Text style={styles.title}>{title}</Text>
           <HeaderIconButton onPress={onCancel} accessibilityLabel={t('common.close')}>
@@ -110,6 +113,7 @@ export default function ReviewActionsSheet({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const { isRTL } = useLocale();
   const [reportMode, setReportMode] = useState<ReportMode | null>(null);
   const [blockTarget, setBlockTarget] = useState<{ businessId: string; reviewId: string } | null>(
     null,
@@ -170,8 +174,8 @@ export default function ReviewActionsSheet({
   return (
     <>
     <BottomSheetModal visible={visible} onClose={requestClose}>
-      <View style={[styles.sheet, isMine ? styles.sheetMine : null, { paddingBottom: insets.bottom + Spacing.lg }]}>
-        <View style={styles.header}>
+      <View style={[styles.sheet, styles.shellLtr, isMine ? styles.sheetMine : null, { paddingBottom: insets.bottom + Spacing.lg }]}>
+        <View style={[styles.header, headerRowDirection(isRTL)]}>
           <View style={styles.headerSpacer} />
           <Text style={styles.title}>{t('business.review_actions')}</Text>
           <HeaderIconButton onPress={requestClose} accessibilityLabel={t('common.close')}>
@@ -260,6 +264,9 @@ export default function ReviewActionsSheet({
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
+    shellLtr: {
+      direction: 'ltr',
+    },
     sheet: {
       minHeight: 280,
       backgroundColor: c.panel,
@@ -289,7 +296,6 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.overlay,
     },
     header: {
-      flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: 20,

@@ -10,6 +10,7 @@ import {
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
@@ -17,7 +18,8 @@ import { listLostFound, type LostFoundKind, type LostFoundReport } from '@/servi
 import { getErrorMessage } from '@/services/errors';
 import { t } from '@/i18n';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { formatLostFoundWhen } from '@/utils/lostFoundFormat';
 
 const FILTERS: Array<LostFoundKind | 'all'> = ['all', 'lost', 'found'];
 
@@ -26,6 +28,7 @@ export default function LostFoundListScreen() {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
+  const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<LostFoundKind | 'all'>('all');
   const [items, setItems] = useState<LostFoundReport[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -33,6 +36,7 @@ export default function LostFoundListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const loadingMoreRef = useRef(false);
+  const align = textAlignStart();
 
   const load = useCallback(async (next: LostFoundKind | 'all', offset = 0) => {
     if (offset === 0) {
@@ -86,7 +90,7 @@ export default function LostFoundListScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: 100 + insets.bottom }]}
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (!hasMore || loadingMoreRef.current) return;
@@ -97,34 +101,46 @@ export default function LostFoundListScreen() {
             loadingMore ? <ActivityIndicator style={styles.more} color={colors.brand} /> : null
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>{error || t('lostFound.empty')}</Text>
+            <Text style={[styles.empty, align]}>{error || t('lostFound.empty')}</Text>
           }
-          renderItem={({ item }) => (
-            <Pressable
-              style={styles.card}
-              onPress={() => router.push(`/lost-found/${item.id}` as never)}
-            >
-              {item.photos[0] ? (
-                <Image source={{ uri: item.photos[0] }} style={styles.photo} contentFit="cover" />
-              ) : (
-                <View style={styles.photo} />
-              )}
-              <Text style={styles.kind}>
-                {t(`lostFound.filter_${item.kind}`)} · {t(`lostFound.${item.pet_type}`)}
-                {item.pet_name ? ` · ${item.pet_name}` : ''}
-                {item.status === 'resolved' ? ` · ${t('lostFound.resolved')}` : ''}
-              </Text>
-              <Text style={styles.body} numberOfLines={3}>{item.description}</Text>
-              <Text style={styles.meta}>
-                {item.place_label}
-                {item.seen_at ? ` · ${new Date(item.seen_at).toLocaleString()}` : ''}
-              </Text>
-            </Pressable>
-          )}
+          renderItem={({ item }) => {
+            const when = formatLostFoundWhen(item.seen_at);
+            const meta = [
+              t(`lostFound.filter_${item.kind}`),
+              t(`lostFound.${item.pet_type}`),
+              item.pet_name,
+              item.status === 'resolved' ? t('lostFound.resolved') : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <Pressable
+                style={styles.card}
+                onPress={() => router.push(`/lost-found/${item.id}` as never)}
+              >
+                {item.photos[0] ? (
+                  <Image source={{ uri: item.photos[0] }} style={styles.photo} contentFit="cover" />
+                ) : (
+                  <View style={styles.photo} />
+                )}
+                <Text style={[styles.body, align]} numberOfLines={3}>
+                  {item.description}
+                </Text>
+                <Text style={[styles.meta, align]}>{meta}</Text>
+                <Text style={[styles.place, align]}>
+                  {[item.place_label, when].filter(Boolean).join(' · ')}
+                </Text>
+              </Pressable>
+            );
+          }}
         />
       )}
       <Pressable
-        style={[styles.fab, isRTL ? styles.fabRtl : styles.fabLtr]}
+        style={[
+          styles.fab,
+          isRTL ? styles.fabRtl : styles.fabLtr,
+          { bottom: 20 + insets.bottom },
+        ]}
         onPress={() => router.push('/lost-found/create' as never)}
         accessibilityRole="button"
         accessibilityLabel={t('lostFound.create')}
@@ -141,32 +157,26 @@ const makeStyles = (c: ThemeColors) =>
     filters: { gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
     chip: {
       height: 32,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.surface,
     },
     chipActive: { backgroundColor: c.brand },
-    chipText: { color: c.primaryText, fontSize: 13 },
+    chipText: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 13 },
     chipTextActive: { color: '#FFFFFF' },
     loader: { marginTop: 32 },
     more: { marginVertical: 16 },
-    list: { padding: 20, paddingBottom: 100, gap: 16 },
-    empty: { color: c.secondaryText, textAlign: 'center', marginTop: 40 },
-    card: {
-      backgroundColor: c.surface,
-      borderRadius: 20,
-      overflow: 'hidden',
-      paddingBottom: 14,
-    },
-    photo: { width: '100%', height: 160, backgroundColor: c.panel },
-    kind: { marginTop: 12, marginHorizontal: 14, color: c.brand, fontSize: 13 },
-    body: { marginTop: 6, marginHorizontal: 14, color: c.primaryText, fontSize: 15, lineHeight: 20 },
-    meta: { marginTop: 8, marginHorizontal: 14, color: c.secondaryText, fontSize: 13 },
+    list: { paddingHorizontal: 20, paddingTop: 8, gap: 20 },
+    empty: { color: c.secondaryText, textAlign: 'center', marginTop: 40, fontFamily: 'Rubik-Regular' },
+    card: { gap: 8 },
+    photo: { width: '100%', height: 180, borderRadius: 20, backgroundColor: c.panel },
+    body: { color: c.primaryText, fontFamily: 'Rubik-Regular', fontSize: 15, lineHeight: 20 },
+    meta: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 13 },
+    place: { color: c.secondaryText, fontFamily: 'Rubik-Regular', fontSize: 13 },
     fab: {
       position: 'absolute',
-      bottom: 28,
       width: 56,
       height: 56,
       borderRadius: 16,

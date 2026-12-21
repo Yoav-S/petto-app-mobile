@@ -18,6 +18,8 @@ import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { rememberPlaceReview, savePlaceReview } from '@/services/places';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 
@@ -32,6 +34,8 @@ export default function BusinessReviewScreen() {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
+  const { isRTL } = useLocale();
+  const copyAlign = textAlignStart();
   const initialRating = Number(ratingParam);
   const [rating, setRating] = useState<number | null>(
     initialRating >= 1 && initialRating <= 5 ? initialRating : null,
@@ -54,7 +58,7 @@ export default function BusinessReviewScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, styles.shellLtr]}>
       <SettingsHeader title={t('business.edit_review')} rounded />
       <HealthFormScreen
         contentContainerStyle={styles.form}
@@ -67,8 +71,8 @@ export default function BusinessReviewScreen() {
       >
         <Pressable accessible={false} onPress={dismissKeyboard} style={styles.fields}>
           <View style={styles.experience}>
-            <Text style={styles.label}>{t('business.experience')}</Text>
-            <View style={styles.scores}>
+            <Text style={[styles.label, copyAlign]}>{t('business.experience')}</Text>
+            <View style={[styles.scores, headerRowDirection(isRTL)]}>
               {SCORES.map((score) => {
                 const selected = rating === score;
                 return (
@@ -88,13 +92,14 @@ export default function BusinessReviewScreen() {
           </View>
 
           <View style={styles.descriptionCard}>
-            <Text style={styles.label}>{t('business.tell_us')}</Text>
+            <Text style={[styles.label, copyAlign]}>{t('business.tell_us')}</Text>
             <AppTextInput
               value={comment}
               onChangeText={(text) => setComment(text.replace(/[\r\n]+/g, ' '))}
               placeholder={t('business.how_it_was')}
               placeholderTextColor={colors.secondaryText}
               style={styles.descriptionInput}
+              textAlign={isRTL ? 'right' : 'left'}
               multiline={false}
               numberOfLines={1}
               maxLength={1000}
@@ -115,6 +120,9 @@ const makeStyles = (c: ThemeColors) =>
       flex: 1,
       backgroundColor: c.background,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
     form: {
       paddingTop: 22,
       paddingHorizontal: 20,
@@ -124,7 +132,7 @@ const makeStyles = (c: ThemeColors) =>
       gap: 22,
     },
     experience: {
-      alignSelf: 'flex-start',
+      alignSelf: 'stretch',
       gap: 16,
     },
     label: {
@@ -134,7 +142,6 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     scores: {
-      flexDirection: 'row',
       gap: 4,
     },
     score: {

@@ -578,7 +578,7 @@ export default function BusinessScreen() {
           </Pressable>
         </View>
         <View style={styles.scrollBody} key={currentBranch?.id ?? place?.id ?? 'place'}>
-        <View style={styles.aboutCard}>
+        <View style={[styles.aboutCard, styles.shellLtr]}>
           <View style={[styles.aboutStatusRow, rowDir]}>
             {headerStatus ? (
               <View style={[styles.aboutStatus, rowDir]}>
@@ -605,7 +605,7 @@ export default function BusinessScreen() {
           <Text style={[styles.businessName, copyAlign]}>{name}</Text>
           {callPhones.length ? (
             <TouchableOpacity
-              style={[styles.upperCall, rowDir]}
+              style={[styles.upperCall, rowDir, isRTL ? styles.upperCallRtl : null]}
               onPress={() => showPhones(callPhones)}
               accessibilityRole="button"
               accessibilityLabel={t('business.call')}
@@ -651,7 +651,7 @@ export default function BusinessScreen() {
         {detailLoading && !place ? <BusinessDetailSkeleton /> : null}
 
         {showServiceChips ? (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.shellLtr]}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.services')}
             </Text>
@@ -666,7 +666,7 @@ export default function BusinessScreen() {
         ) : null}
 
         {place && showCurrentLocation ? (
-          <View style={styles.hoursCard}>
+          <View style={[styles.hoursCard, styles.shellLtr]}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.current_location')}
             </Text>
@@ -704,12 +704,11 @@ export default function BusinessScreen() {
                   <View style={styles.currentService}>
                     {serviceCategories.length ? (
                       <ScrollView
+                        key={isRTL ? 'services-rtl' : 'services-ltr'}
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={[
-                          styles.serviceTabs,
-                          { direction: isRTL ? 'rtl' : 'ltr' },
-                        ]}
+                        style={isRTL ? styles.rowTrackRtl : styles.rowTrackLtr}
+                        contentContainerStyle={styles.serviceTabs}
                       >
                         {serviceCategories.map((item) => {
                           const on = selectedCategory === item;
@@ -722,7 +721,7 @@ export default function BusinessScreen() {
                               accessibilityState={{ selected: on }}
                             >
                               <Text
-                                style={[styles.serviceTabText, on && styles.serviceTabTextOn]}
+                                style={[styles.serviceTabText, on && styles.serviceTabTextOn, copyAlign]}
                                 numberOfLines={1}
                               >
                                 {placeCategoryLabel(item)}
@@ -777,7 +776,7 @@ export default function BusinessScreen() {
         ) : null}
 
         {place && coverage ? (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.shellLtr]}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.service_area')}
             </Text>
@@ -802,7 +801,7 @@ export default function BusinessScreen() {
         ) : null}
 
         {serviceAreaHours ? (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.shellLtr]}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.opening_hours')}
             </Text>
@@ -811,14 +810,14 @@ export default function BusinessScreen() {
         ) : null}
 
         {place && physical && (locationCards.length > 1 || hasMappedBranch) ? (
-          <View style={styles.locationsCard}>
+          <View style={[styles.locationsCard, styles.shellLtr]}>
             <View style={[styles.sectionHead, rowDir]}>
               <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
                 {t('business.locations_title')}
               </Text>
               {hasMappedBranch ? (
                 <TouchableOpacity
-                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
+                  style={[styles.seeAll, headerRowDirection(isRTL)]}
                   onPress={() => openBusinessMap()}
                   hitSlop={8}
                   accessibilityRole="button"
@@ -839,7 +838,7 @@ export default function BusinessScreen() {
         ) : null}
 
         {place ? (
-        <View style={styles.card}>
+        <View style={[styles.card, styles.shellLtr]}>
           {reviews.length === 0 ? (
             <View style={styles.reviewsEmpty}>
               <View style={styles.reviewsEmptyCopy}>
@@ -857,7 +856,7 @@ export default function BusinessScreen() {
                   {t('business.reviews')}
                 </Text>
                 <TouchableOpacity
-                  style={[styles.seeAll, isRTL ? styles.seeAllRtl : null]}
+                  style={[styles.seeAll, headerRowDirection(isRTL)]}
                   onPress={() =>
                     router.push({
                       pathname: '/business/[id]/reviews',
@@ -871,8 +870,10 @@ export default function BusinessScreen() {
                 </TouchableOpacity>
               </View>
               <ScrollView
+                key={isRTL ? 'reviews-rtl' : 'reviews-ltr'}
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={isRTL ? styles.rowTrackRtl : styles.rowTrackLtr}
                 contentContainerStyle={styles.reviewRow}
               >
                 {previewReviews.map((review) => (
@@ -952,7 +953,7 @@ export default function BusinessScreen() {
         ) : null}
 
         {place && (website || instagram || (!callPhones.length && contactPhones.length)) ? (
-          <View style={styles.card}>
+          <View style={[styles.card, styles.shellLtr]}>
             <Text style={[styles.sectionTitle, isRTL ? styles.sectionTitleRtl : null]}>
               {t('business.contact')}
             </Text>
@@ -1033,7 +1034,10 @@ export default function BusinessScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.actionBar, { top: insets.top }]} pointerEvents="box-none">
+      <View
+        style={[styles.actionBar, headerRowDirection(isRTL), { top: insets.top }]}
+        pointerEvents="box-none"
+      >
         <HeaderIconButton
           onPress={() => {
             if (params.origin === 'near') {
@@ -1057,7 +1061,13 @@ export default function BusinessScreen() {
         >
           <View style={[styles.photoModal, modalDirection(isRTL)]}>
             <Image source={{ uri: image }} style={styles.photoFull} contentFit="contain" />
-            <View style={[styles.photoClose, { top: insets.top + 8 }]}>
+            <View
+              style={[
+                styles.photoClose,
+                { top: insets.top + 8 },
+                isRTL ? styles.photoCloseRtl : styles.photoCloseLtr,
+              ]}
+            >
               <HeaderIconButton
                 onPress={() => setPhotoOpen(false)}
                 accessibilityLabel={t('petOnboarding.photo_close_a11y')}
@@ -1213,7 +1223,8 @@ const makeStyles = (c: ThemeColors) =>
       left: 0,
       right: 0,
       height: 44,
-      justifyContent: 'center',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
       zIndex: 3,
     },
@@ -1428,6 +1439,9 @@ const makeStyles = (c: ThemeColors) =>
       gap: 6,
       paddingVertical: 6,
       paddingHorizontal: 16,
+    },
+    upperCallRtl: {
+      alignSelf: 'flex-end',
     },
     currentDirectionsSolo: {
       flex: 0,
@@ -1727,9 +1741,6 @@ const makeStyles = (c: ThemeColors) =>
       flexShrink: 0,
       gap: 6,
     },
-    seeAllRtl: {
-      flexDirection: 'row-reverse',
-    },
     seeAllText: {
       fontFamily: 'Rubik-Medium',
       fontSize: 14,
@@ -1737,7 +1748,14 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     reviewRow: {
+      flexDirection: 'row',
       gap: 6,
+    },
+    rowTrackLtr: {
+      direction: 'ltr',
+    },
+    rowTrackRtl: {
+      direction: 'rtl',
     },
     shellLtr: {
       direction: 'ltr',
@@ -1915,7 +1933,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     photoClose: {
       position: 'absolute',
-      end: PAGE_HORIZONTAL_PADDING,
       zIndex: 2,
+    },
+    photoCloseLtr: {
+      right: PAGE_HORIZONTAL_PADDING,
+    },
+    photoCloseRtl: {
+      left: PAGE_HORIZONTAL_PADDING,
     },
   });

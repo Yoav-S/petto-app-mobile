@@ -1,39 +1,44 @@
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
 OUT = r"c:\apps\petto\client\assets\images"
-FRAME = 44
-RADIUS = 10
+PIN_SRC = r"c:\apps\petto\client\assets\images\place-marker-mask.png"
+FRAME_W = 46
+FRAME_H = 54
 SHADOW_PAD = 10
+SHADOW_OFFSET_X = 0
+SHADOW_OFFSET_Y = 1
+SHADOW_BLUR = 5
+
+
+def pin_mask():
+    src = Image.open(PIN_SRC).convert("RGBA")
+    mask = Image.new("L", src.size)
+    mask.putdata([pixel[3] for pixel in src.getdata()])
+    return mask
 
 
 def render(scale, filename):
-    frame = round(FRAME * scale)
-    radius = RADIUS * scale
+    mask = pin_mask().resize((FRAME_W * scale, FRAME_H * scale), Image.Resampling.LANCZOS)
     pad = round(SHADOW_PAD * scale)
-    size = frame + pad * 2
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    width = FRAME_W * scale + pad * 2
+    height = FRAME_H * scale + pad * 2
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
 
-    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(shadow)
-    left = pad + round(1 * scale)
-    top = pad + round(3 * scale)
-    draw.rounded_rectangle(
-        (left, top, left + frame - 1, top + frame - 1),
-        radius=radius,
-        fill=(0, 0, 0, 0x1A),
-    )
-    shadow = shadow.filter(ImageFilter.GaussianBlur(max(0.6, 5 * scale * 0.5)))
+    shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    shadow_mask = Image.new("L", (width, height), 0)
+    shadow_mask.paste(mask, (pad + round(SHADOW_OFFSET_X * scale), pad + round(SHADOW_OFFSET_Y * scale)))
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(max(0.6, SHADOW_BLUR * scale * 0.5)))
+    shadow_px = [(0, 0, 0, int(alpha * (0x1A / 255))) for alpha in shadow_mask.getdata()]
+    shadow.putdata(shadow_px)
     img = Image.alpha_composite(img, shadow)
 
-    draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle(
-        (pad, pad, pad + frame - 1, pad + frame - 1),
-        radius=radius,
-        fill=(250, 251, 252, 255),
-    )
+    fill = Image.new("RGBA", mask.size, (255, 255, 255, 255))
+    fill.putalpha(mask)
+    img.paste(fill, (pad, pad), fill)
+
     path = f"{OUT}\\{filename}"
     img.save(path, "PNG")
-    print(filename, size)
+    print(filename, width, height)
 
 
 render(1, "place-marker-empty.png")

@@ -1,16 +1,21 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { BusinessCategory } from '@/services/places';
 
-export const CATEGORY_ART: Record<BusinessCategory, ImageSourcePropType> = {
+/** Illustrated tiles already shipped for the original five categories. */
+export const CATEGORY_ART: Partial<Record<BusinessCategory, ImageSourcePropType>> = {
   veterinarian: require('@/assets/images/categories/veterinary.png'),
   groomer: require('@/assets/images/categories/grooming.png'),
   pet_store: require('@/assets/images/categories/shops.png'),
   pharmacy: require('@/assets/images/categories/pharmacy.png'),
   pet_friendly: require('@/assets/images/categories/pet-friendly.png'),
-  pet_sitter: require('@/assets/images/categories/pet-friendly.png'),
-  dog_walker: require('@/assets/images/categories/pet-friendly.png'),
-  animal_shelter: require('@/assets/images/categories/pet-friendly.png'),
-  dog_trainer: require('@/assets/images/categories/grooming.png'),
+};
+
+/** VER 2.0 Figma uses these emoji for the four categories added on See all. */
+export const CATEGORY_EMOJI: Partial<Record<BusinessCategory, string>> = {
+  pet_sitter: '🏡',
+  dog_walker: '🦮',
+  animal_shelter: '❤️',
+  dog_trainer: '🎯',
 };
 
 const PIN_BG_LIGHT: Record<BusinessCategory, string> = {

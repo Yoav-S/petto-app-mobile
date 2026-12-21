@@ -26,7 +26,6 @@ import { useActivePet } from '@/store/petStore';
 import { guardAddPet, guardSelectPet } from '@/services/subscription';
 import {
   clearNearbyCache,
-  emptyCategoryCounts,
   listCategoryCounts,
   listPlaces,
   placeKey,
@@ -43,7 +42,7 @@ import CategoryTile, { CATEGORY_TILE } from '@/components/home/CategoryTile';
 import FitLabel from '@/components/ui/FitLabel';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
-import { CATEGORY_ART } from '@/components/business/categoryArt';
+import { CATEGORY_ART, CATEGORY_EMOJI } from '@/components/business/categoryArt';
 import type { BusinessCategory } from '@/services/places';
 import type { Pet } from '@/types/api';
 import { useLocale } from '@/context/LocaleContext';
@@ -210,25 +209,13 @@ export default function DiscoverHomeScreen() {
   const [restoreNearOpen, setRestoreNearOpen] = useState(false);
   const [petsTrack, setPetsTrack] = useState(0);
   const [categoryTrack, setCategoryTrack] = useState(0);
-  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(emptyCategoryCounts);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number> | null>(null);
+  const [categoryCountsLoading, setCategoryCountsLoading] = useState(true);
 
   useEffect(() => {
     warmupPetSounds();
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    void listCategoryCounts(coords)
-      .then((counts) => {
-        if (!cancelled) setCategoryCounts(counts);
-      })
-      .catch(() => {
-        if (!cancelled) setCategoryCounts(emptyCategoryCounts());
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [coords]);
   const [locating, setLocating] = useState(false);
   /** null while the permission check is still running. */
   const [locationOn, setLocationOn] = useState<boolean | null>(savedNearby ? true : null);
@@ -241,6 +228,28 @@ export default function DiscoverHomeScreen() {
   hasMoreRef.current = hasMore;
   placesRef.current = places;
   coordsRef.current = coords;
+
+  useEffect(() => {
+    // Wait until location is known so the first count already uses the same
+    // country filter as nearby businesses.
+    if (locationOn === null) return;
+    if (locationOn && coords == null) return;
+    let cancelled = false;
+    setCategoryCountsLoading(true);
+    void listCategoryCounts(locationOn ? coords : null)
+      .then((counts) => {
+        if (!cancelled) setCategoryCounts(counts);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryCounts(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCategoryCountsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [coords, locationOn]);
 
   const publishCoords = useCallback((next: HomeCoords) => {
     coordsRef.current = next;
@@ -591,11 +600,10 @@ export default function DiscoverHomeScreen() {
         <View style={[styles.headerActions, headerRowDirection(isRTL)]}>
           <HeaderIconButton
             disabled={nearOpen}
-            onPress={() => router.push('/lost-found' as never)}
-            accessibilityLabel={t('lostFound.title')}
+            accessibilityLabel={t('home.booking')}
             style={styles.settingsButton}
           >
-            <CalendarClock size={22} color={colors.primaryText} />
+            <CalendarClock size={24} color={colors.primaryText} />
           </HeaderIconButton>
         </View>
       </View>
@@ -708,9 +716,9 @@ export default function DiscoverHomeScreen() {
           >
             <Text style={styles.seeAllText} numberOfLines={1}>{t('home.see_all')}</Text>
             {isRTL ? (
-              <ChevronLeft size={16} color={colors.secondaryText} />
+              <ChevronLeft size={16} color={colors.primaryText} />
             ) : (
-              <ChevronRight size={16} color={colors.secondaryText} />
+              <ChevronRight size={16} color={colors.primaryText} />
             )}
           </TouchableOpacity>
         </View>
@@ -737,7 +745,13 @@ export default function DiscoverHomeScreen() {
               key={category}
               label={placeCategoryLabel(category)}
               art={CATEGORY_ART[category]}
-              count={typeof categoryCounts[category] === 'number' ? categoryCounts[category] : null}
+              emoji={CATEGORY_EMOJI[category]}
+              count={
+                !categoryCountsLoading && typeof categoryCounts?.[category] === 'number'
+                  ? categoryCounts[category]
+                  : null
+              }
+              countLoading={categoryCountsLoading}
               backgroundColor={isDark ? colors.iconChip : undefined}
               onPress={() =>
                 router.push({
@@ -966,7 +980,7 @@ function makeStyles(colors: ThemeColors) {
     },
     petItem: {
       width: PET_SIZE,
-      gap: 10,
+      gap: 8,
       alignItems: 'center',
     },
     petPhoto: {
@@ -1019,8 +1033,12 @@ function makeStyles(colors: ThemeColors) {
       gap: 2,
     },
     seeAllText: {
-      color: colors.secondaryText,
-      fontSize: 13,
+      fontFamily: 'Rubik-Medium',
+      fontWeight: '500',
+      fontSize: 14,
+      lineHeight: 18,
+      letterSpacing: 0,
+      color: colors.primaryText,
     },
     headerActions: {
       alignItems: 'center',

@@ -19,8 +19,8 @@ import { layoutCategoryTileLabel } from '@/utils/textWidth';
  * Tile shell is direction:'ltr' — use physical textAlign (right in Hebrew).
  */
 const CATEGORY_LINE_HEIGHT = 20;
-/** Matches CategoryTile: width 126 − padLeft 12 − padRight 0. */
-const DEFAULT_LABEL_WIDTH = 114;
+/** Matches CategoryTile: width 126 − 8px pad on each side. */
+const DEFAULT_LABEL_WIDTH = 110;
 
 export default function CategoryLabel({
   children,

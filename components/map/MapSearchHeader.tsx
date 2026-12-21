@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Search, X } from 'lucide-react-native';
+import { ChevronDown, Search, X } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
@@ -14,6 +14,8 @@ export type MapChip = {
   label: string;
   active: boolean;
   onPress: () => void;
+  /** Figma “All categories” chip includes a disclosure chevron. */
+  chevron?: boolean;
 };
 
 /**
@@ -63,7 +65,7 @@ export default function MapSearchHeader({
           </View>
         ) : (
           <View style={[styles.field, rowDir]}>
-            <Search size={18} color={colors.secondaryText} />
+            <Search size={24} color={colors.secondaryText} />
             <TextInput
               value={query}
               onChangeText={onChangeQuery}
@@ -102,13 +104,19 @@ export default function MapSearchHeader({
               <Pressable
                 key={chip.key}
                 onPress={chip.onPress}
-                style={[styles.chip, chip.active ? styles.chipOn : styles.chipOff]}
+                style={[styles.chip, rowDir, chip.active ? styles.chipOn : styles.chipOff]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: chip.active }}
               >
                 <Text style={[styles.chipText, chip.active ? styles.chipTextOn : null]} numberOfLines={1}>
                   {chip.label}
                 </Text>
+                {chip.chevron ? (
+                  <ChevronDown
+                    size={16}
+                    color={chip.active ? '#F6F7F9' : colors.primaryText}
+                  />
+                ) : null}
               </Pressable>
             ))}
           </ScrollView>
@@ -137,7 +145,7 @@ function makeStyles(c: ThemeColors) {
     row: {
       paddingHorizontal: 20,
       alignItems: 'center',
-      gap: 10,
+      gap: 8,
     },
     field: {
       flex: 1,
@@ -182,7 +190,7 @@ function makeStyles(c: ThemeColors) {
     chips: {
       paddingHorizontal: 20,
       alignItems: 'center',
-      gap: 4,
+      gap: 8,
     },
     chip: {
       height: 32,

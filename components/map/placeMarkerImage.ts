@@ -1,23 +1,37 @@
 import { Image, PixelRatio } from 'react-native';
 import { decode as decodeJpeg } from 'jpeg-js';
-import { deflate } from 'pako';
+import { deflate, inflate } from 'pako';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { DEFAULT_DELTA } from '@/utils/mapGeo';
 
-/** Figma marker: 44 frame, 3 padding, 38 photo, radius 10, #FAFBFC, shadow 1 3 5 #0000001A. */
-const FRAME = 44;
-const INSET = 3;
-const PHOTO = 38;
-const RADIUS = 10;
+/**
+ * Figma explore marker:
+ * white pin 46×54 with a down arrow, photo 42×42 r4 inset 2 from top/left,
+ * shadow 0 1 5 #0000001A.
+ */
+const FRAME_W = 46;
+const FRAME_H = 54;
+const INSET_X = 2;
+const INSET_Y = 2;
+const PHOTO = 42;
+const PHOTO_RADIUS = 4;
 const SHADOW_PAD = 10;
-const CACHE_VERSION = 1;
-/** Zoomed-out floor for the 44 frame, so nearby businesses stay separable. */
-const MIN_FRAME = 22;
+const CACHE_VERSION = 3;
+/** Zoomed-out floor for the 46-wide frame, so nearby businesses stay separable. */
+const MIN_FRAME = 23;
 /** User location asset point size: 50 halo + shadow pad (~14 each side). */
 const LOCATION_CANVAS = 78;
 const LOCATION_MIN = 28;
-export const PLACE_MARKER_CANVAS = FRAME + SHADOW_PAD * 2;
+export const PLACE_MARKER_CANVAS_W = FRAME_W + SHADOW_PAD * 2;
+export const PLACE_MARKER_CANVAS_H = FRAME_H + SHADOW_PAD * 2;
+/** Largest canvas side — used when a single size is needed. */
+export const PLACE_MARKER_CANVAS = Math.max(PLACE_MARKER_CANVAS_W, PLACE_MARKER_CANVAS_H);
+/** Tip of the pin arrow, so the marker points at the business coordinate. */
+export const PLACE_MARKER_ANCHOR = {
+  x: 0.5,
+  y: (SHADOW_PAD + FRAME_H) / PLACE_MARKER_CANVAS_H,
+};
 export const PLACE_MARKER_EMPTY = require('@/assets/images/place-marker-empty.png');
 
 const framed = new Map<string, string>();
@@ -109,6 +123,127 @@ function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array 
   return png;
 }
 
+function readU32(bytes: Uint8Array, offset: number): number {
+  return ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+}
+
+function paeth(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+function decodePng(bytes: Uint8Array): RgbaImage {
+  if (bytes.length < 8 || bytes[0] !== 137 || bytes[1] !== 80) {
+    throw new Error('not png');
+  }
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  let interlace = 0;
+  let palette: Uint8Array | null = null;
+  let transparency: Uint8Array | null = null;
+  const idat: Uint8Array[] = [];
+  while (offset + 12 <= bytes.length) {
+    const length = readU32(bytes, offset);
+    const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+    const data = bytes.subarray(offset + 8, offset + 8 + length);
+    if (type === 'IHDR') {
+      width = readU32(data, 0);
+      height = readU32(data, 4);
+      bitDepth = data[8];
+      colorType = data[9];
+      interlace = data[12];
+    } else if (type === 'PLTE') {
+      palette = data;
+    } else if (type === 'tRNS') {
+      transparency = data;
+    } else if (type === 'IDAT') {
+      idat.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset += 12 + length;
+  }
+  if (!width || !height || bitDepth !== 8 || interlace !== 0) {
+    throw new Error('unsupported png');
+  }
+  const packed = new Uint8Array(idat.reduce((sum, part) => sum + part.length, 0));
+  let packedOffset = 0;
+  for (const part of idat) {
+    packed.set(part, packedOffset);
+    packedOffset += part.length;
+  }
+  const inflated = inflate(packed);
+  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : colorType === 3 ? 1 : colorType === 0 ? 1 : 0;
+  if (!channels) throw new Error('unsupported png color');
+  const stride = width * channels;
+  const rgba = new Uint8Array(width * height * 4);
+  let src = 0;
+  let prev = new Uint8Array(stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = inflated[src];
+    src += 1;
+    const row = new Uint8Array(stride);
+    for (let i = 0; i < stride; i += 1) {
+      const raw = inflated[src + i];
+      const left = i >= channels ? row[i - channels] : 0;
+      const up = prev[i];
+      const upLeft = i >= channels ? prev[i - channels] : 0;
+      if (filter === 1) row[i] = (raw + left) & 255;
+      else if (filter === 2) row[i] = (raw + up) & 255;
+      else if (filter === 3) row[i] = (raw + Math.floor((left + up) / 2)) & 255;
+      else if (filter === 4) row[i] = (raw + paeth(left, up, upLeft)) & 255;
+      else row[i] = raw;
+    }
+    src += stride;
+    prev = row;
+    for (let x = 0; x < width; x += 1) {
+      const dest = (y * width + x) * 4;
+      if (colorType === 6) {
+        rgba[dest] = row[x * 4];
+        rgba[dest + 1] = row[x * 4 + 1];
+        rgba[dest + 2] = row[x * 4 + 2];
+        rgba[dest + 3] = row[x * 4 + 3];
+      } else if (colorType === 2) {
+        rgba[dest] = row[x * 3];
+        rgba[dest + 1] = row[x * 3 + 1];
+        rgba[dest + 2] = row[x * 3 + 2];
+        rgba[dest + 3] = 255;
+      } else if (colorType === 4) {
+        rgba[dest] = row[x * 2];
+        rgba[dest + 1] = row[x * 2];
+        rgba[dest + 2] = row[x * 2];
+        rgba[dest + 3] = row[x * 2 + 1];
+      } else if (colorType === 0) {
+        rgba[dest] = row[x];
+        rgba[dest + 1] = row[x];
+        rgba[dest + 2] = row[x];
+        rgba[dest + 3] = 255;
+      } else if (colorType === 3 && palette) {
+        const index = row[x];
+        rgba[dest] = palette[index * 3];
+        rgba[dest + 1] = palette[index * 3 + 1];
+        rgba[dest + 2] = palette[index * 3 + 2];
+        rgba[dest + 3] = transparency && index < transparency.length ? transparency[index] : 255;
+      }
+    }
+  }
+  return { width, height, data: rgba };
+}
+
+function decodeImage(bytes: Uint8Array): RgbaImage {
+  if (bytes.length >= 8 && bytes[0] === 137 && bytes[1] === 80) return decodePng(bytes);
+  const jpeg = decodeJpeg(bytes, { useTArray: true, formatAsRGBA: true });
+  return { width: jpeg.width, height: jpeg.height, data: jpeg.data };
+}
+
 function insideRoundRect(
   x: number,
   y: number,
@@ -129,44 +264,6 @@ function insideRoundRect(
   return dx * dx + dy * dy <= rx * ry;
 }
 
-function blur(alpha: Float32Array, width: number, height: number, radius: number): Float32Array {
-  const span = Math.max(1, Math.round(radius));
-  let source = alpha;
-  for (let pass = 0; pass < 2; pass += 1) {
-    const next = new Float32Array(source.length);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        let sum = 0;
-        let count = 0;
-        for (let dx = -span; dx <= span; dx += 1) {
-          const sx = x + dx;
-          if (sx < 0 || sx >= width) continue;
-          sum += source[y * width + sx];
-          count += 1;
-        }
-        next[y * width + x] = sum / count;
-      }
-    }
-    source = next;
-    const vertical = new Float32Array(source.length);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        let sum = 0;
-        let count = 0;
-        for (let dy = -span; dy <= span; dy += 1) {
-          const sy = y + dy;
-          if (sy < 0 || sy >= height) continue;
-          sum += source[sy * width + x];
-          count += 1;
-        }
-        vertical[y * width + x] = sum / count;
-      }
-    }
-    source = vertical;
-  }
-  return source;
-}
-
 function sample(image: RgbaImage, x: number, y: number): [number, number, number, number] {
   const sx = Math.min(image.width - 1, Math.max(0, x));
   const sy = Math.min(image.height - 1, Math.max(0, y));
@@ -174,71 +271,50 @@ function sample(image: RgbaImage, x: number, y: number): [number, number, number
   return [image.data[index], image.data[index + 1], image.data[index + 2], image.data[index + 3]];
 }
 
-function compose(photo: RgbaImage | null, scale: number, fit: 'cover' | 'contain'): Uint8Array {
-  const frame = Math.round(FRAME * scale);
-  const inset = Math.round(INSET * scale);
+function compose(chrome: RgbaImage, photo: RgbaImage | null, scale: number, fit: 'cover' | 'contain'): Uint8Array {
+  const width = chrome.width;
+  const height = chrome.height;
+  const rgba = new Uint8Array(chrome.data);
+  if (!photo) return encodePng(width, height, rgba);
+
+  const insetX = Math.round(INSET_X * scale);
+  const insetY = Math.round(INSET_Y * scale);
   const photoSide = Math.round(PHOTO * scale);
-  const radius = RADIUS * scale;
+  const photoRadius = PHOTO_RADIUS * scale;
   const pad = Math.round(SHADOW_PAD * scale);
-  const size = frame + pad * 2;
-  const rgba = new Uint8Array(size * size * 4);
-
-  const shadow = new Float32Array(size * size);
-  const shadowLeft = pad + Math.round(1 * scale);
-  const shadowTop = pad + Math.round(3 * scale);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      if (insideRoundRect(x + 0.5, y + 0.5, shadowLeft, shadowTop, frame, frame, radius)) {
-        shadow[y * size + x] = 0x1a / 255;
-      }
-    }
-  }
-  const soft = blur(shadow, size, size, 5 * scale);
-
-  const frameLeft = pad;
-  const frameTop = pad;
-  const photoLeft = frameLeft + inset;
-  const photoTop = frameTop + inset;
-  const cover = photo
-    ? fit === 'contain'
+  const photoLeft = pad + insetX;
+  const photoTop = pad + insetY;
+  const cover =
+    fit === 'contain'
       ? Math.min(photoSide / photo.width, photoSide / photo.height)
-      : Math.max(photoSide / photo.width, photoSide / photo.height)
-    : 1;
-  const drawW = photo ? photo.width * cover : photoSide;
-  const drawH = photo ? photo.height * cover : photoSide;
+      : Math.max(photoSide / photo.width, photoSide / photo.height);
+  const drawW = photo.width * cover;
+  const drawH = photo.height * cover;
   const originX = photoLeft + (photoSide - drawW) / 2;
   const originY = photoTop + (photoSide - drawH) / 2;
 
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const index = (y * size + x) * 4;
-      const shadowAlpha = soft[y * size + x];
-      if (shadowAlpha > 0) {
-        rgba[index] = 0;
-        rgba[index + 1] = 0;
-        rgba[index + 2] = 0;
-        rgba[index + 3] = Math.round(shadowAlpha * 255);
-      }
-      if (!insideRoundRect(x + 0.5, y + 0.5, frameLeft, frameTop, frame, frame, radius)) continue;
-      rgba[index] = 0xfa;
-      rgba[index + 1] = 0xfb;
-      rgba[index + 2] = 0xfc;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!insideRoundRect(x + 0.5, y + 0.5, photoLeft, photoTop, photoSide, photoSide, photoRadius)) continue;
+      const index = (y * width + x) * 4;
+      rgba[index] = 0xff;
+      rgba[index + 1] = 0xff;
+      rgba[index + 2] = 0xff;
       rgba[index + 3] = 255;
-      if (!photo) continue;
-      if (!insideRoundRect(x + 0.5, y + 0.5, photoLeft, photoTop, photoSide, photoSide, radius)) continue;
       const px = (x + 0.5 - originX) / cover;
       const py = (y + 0.5 - originY) / cover;
       if (px < 0 || py < 0 || px >= photo.width || py >= photo.height) continue;
       const [r, g, b, a] = sample(photo, Math.round(px), Math.round(py));
       if (a < 8) continue;
-      rgba[index] = r;
-      rgba[index + 1] = g;
-      rgba[index + 2] = b;
+      const alpha = a / 255;
+      rgba[index] = Math.round(r * alpha + 255 * (1 - alpha));
+      rgba[index + 1] = Math.round(g * alpha + 255 * (1 - alpha));
+      rgba[index + 2] = Math.round(b * alpha + 255 * (1 - alpha));
       rgba[index + 3] = 255;
     }
   }
 
-  return encodePng(size, size, rgba);
+  return encodePng(width, height, rgba);
 }
 
 async function readBytes(uri: string): Promise<Uint8Array> {
@@ -269,12 +345,12 @@ async function localPhoto(uri: string, directory: string): Promise<string> {
   return downloaded.uri;
 }
 
-async function jpegPhoto(uri: string, directory: string, scale: number): Promise<RgbaImage> {
+async function rasterPhoto(uri: string, directory: string, scale: number): Promise<RgbaImage> {
   const source = await localPhoto(uri, directory);
   const side = Math.max(1, Math.round(PHOTO * scale * 2));
   const probe = await ImageManipulator.manipulateAsync(source, [], {
     compress: 1,
-    format: ImageManipulator.SaveFormat.JPEG,
+    format: ImageManipulator.SaveFormat.PNG,
   });
   const factor = Math.max(side / Math.max(1, probe.width), side / Math.max(1, probe.height));
   const resized = await ImageManipulator.manipulateAsync(
@@ -287,10 +363,19 @@ async function jpegPhoto(uri: string, directory: string, scale: number): Promise
         },
       },
     ],
-    { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG },
+    { compress: 1, format: ImageManipulator.SaveFormat.PNG },
   );
-  const jpeg = decodeJpeg(await readBytes(resized.uri), { useTArray: true, formatAsRGBA: true });
-  return { width: jpeg.width, height: jpeg.height, data: jpeg.data };
+  return decodeImage(await readBytes(resized.uri));
+}
+
+async function chromeImage(): Promise<RgbaImage> {
+  const asset = Image.resolveAssetSource(PLACE_MARKER_EMPTY);
+  if (!asset?.uri) throw new Error('missing marker chrome');
+  const png = await ImageManipulator.manipulateAsync(asset.uri, [], {
+    compress: 1,
+    format: ImageManipulator.SaveFormat.PNG,
+  });
+  return decodeImage(await readBytes(png.uri));
 }
 
 /** Framed marker PNG for a business photo. The map uses this as a native marker image. */
@@ -314,30 +399,37 @@ export async function framedMarkerImage(uri: string | null): Promise<string> {
     const source =
       uri ?? Image.resolveAssetSource(require('@/assets/images/business-photo-placeholder.png'))?.uri ?? null;
     if (source) {
-      photo = await jpegPhoto(source, directory, scale);
+      photo = await rasterPhoto(source, directory, scale);
       if (!uri) fit = 'contain';
     }
   } catch {
     photo = null;
   }
 
-  await writePng(target, compose(photo, scale, fit));
+  const chrome = await chromeImage();
+  const chromeScale = chrome.width / PLACE_MARKER_CANVAS_W;
+  await writePng(target, compose(chrome, photo, chromeScale, fit));
   framed.set(`${key}:${scale}`, target);
   return target;
 }
 
 /**
- * 44 at the default map zoom. Zooming in keeps that size.
- * Zooming out shrinks toward a 22 frame.
+ * Full size at the default map zoom. Zooming in keeps that size.
+ * Zooming out shrinks toward a ~23-wide frame.
  */
 export function markerZoomScale(latitudeDelta: number | null | undefined): number {
   const delta = latitudeDelta && latitudeDelta > 0 ? latitudeDelta : DEFAULT_DELTA;
   if (delta <= DEFAULT_DELTA) return 1;
   const stepped = Math.round((DEFAULT_DELTA / delta) * 20) / 20;
-  return Math.max(MIN_FRAME / FRAME, Math.min(1, stepped));
+  return Math.max(MIN_FRAME / FRAME_W, Math.min(1, stepped));
 }
 
-async function resizeSquare(source: string, pixels: number, name: string): Promise<string> {
+async function resizeImage(
+  source: string,
+  width: number,
+  height: number,
+  name: string,
+): Promise<string> {
   const cached = sized.get(name);
   if (cached) return cached;
   const directory = FileSystem.cacheDirectory;
@@ -350,7 +442,7 @@ async function resizeSquare(source: string, pixels: number, name: string): Promi
   }
   const resized = await ImageManipulator.manipulateAsync(
     source,
-    [{ resize: { width: pixels, height: pixels } }],
+    [{ resize: { width, height } }],
     { format: ImageManipulator.SaveFormat.PNG },
   );
   await FileSystem.copyAsync({ from: resized.uri, to: target });
@@ -370,8 +462,9 @@ function fileHash(key: string): string {
 export async function sizedPlaceMarkerImage(uri: string | null, zoom: number): Promise<string> {
   const full = await framedMarkerImage(uri);
   if (!full || zoom >= 0.999) return full;
-  const pixels = Math.max(1, Math.round(PLACE_MARKER_CANVAS * PixelRatio.get() * zoom));
-  return resizeSquare(full, pixels, `place-zoom-${fileHash(full)}-${pixels}.png`);
+  const width = Math.max(1, Math.round(PLACE_MARKER_CANVAS_W * PixelRatio.get() * zoom));
+  const height = Math.max(1, Math.round(PLACE_MARKER_CANVAS_H * PixelRatio.get() * zoom));
+  return resizeImage(full, width, height, `place-zoom-v${CACHE_VERSION}-${fileHash(full)}-${width}x${height}.png`);
 }
 
 /**
@@ -384,5 +477,5 @@ export async function sizedUserLocationImage(zoom: number): Promise<string | nul
   const asset = Image.resolveAssetSource(require('@/assets/images/user-location.png'));
   if (!asset?.uri) return null;
   const pixels = Math.max(1, Math.round(LOCATION_CANVAS * PixelRatio.get() * scale));
-  return resizeSquare(asset.uri, pixels, `user-location-zoom-v2-${pixels}.png`);
+  return resizeImage(asset.uri, pixels, pixels, `user-location-zoom-v2-${pixels}.png`);
 }

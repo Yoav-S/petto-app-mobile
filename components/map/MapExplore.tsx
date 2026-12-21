@@ -28,7 +28,12 @@ import MapSheet, { type SheetSnap } from '@/components/map/MapSheet';
 import MapPlacePreview from '@/components/map/MapPlacePreview';
 import MapNoticeBanner, { type MapNoticeKind } from '@/components/map/MapNoticeBanner';
 import { ClusterMarkerView, useMarkerTracking, usePlaceMarkerImage, useUserLocationImage } from '@/components/map/MapMarkers';
-import { PLACE_MARKER_CANVAS, markerZoomScale } from '@/components/map/placeMarkerImage';
+import {
+  PLACE_MARKER_ANCHOR,
+  PLACE_MARKER_CANVAS_H,
+  PLACE_MARKER_CANVAS_W,
+  markerZoomScale,
+} from '@/components/map/placeMarkerImage';
 import { Maps, mapProvider, themedMapProps } from '@/components/map/nativeMap';
 import { peekLocation, requestLocation, watchUserLocation, type LocationAccess } from '@/components/map/deviceLocation';
 import {
@@ -145,7 +150,7 @@ function PlaceMarker({
     <Maps.Marker
       identifier={item.id}
       coordinate={item.point}
-      anchor={{ x: 0.5, y: 0.5 }}
+      anchor={PLACE_MARKER_ANCHOR}
       image={image}
       tracksViewChanges={false}
       style={styles.placeMarker}
@@ -433,6 +438,7 @@ export default function MapExplore() {
       key: 'all',
       label: t('map.filter_all'),
       active: categories.length === 0,
+      chevron: true,
       onPress: () => setCategorySheetOpen(true),
     },
     ...categories.map((key) => ({
@@ -707,8 +713,8 @@ function makeStyles(c: ThemeColors) {
       ...StyleSheet.absoluteFillObject,
     },
     placeMarker: {
-      width: PLACE_MARKER_CANVAS,
-      height: PLACE_MARKER_CANVAS,
+      width: PLACE_MARKER_CANVAS_W,
+      height: PLACE_MARKER_CANVAS_H,
     },
     clusterMarker: {
       width: 48,

@@ -25,12 +25,13 @@ export function useMarkerTracking(...deps: unknown[]): [boolean, () => void] {
   return [tracking, () => setTimeout(() => setTracking(false), 250)];
 }
 
-/** Figma business marker: 44×44, r10, p3, #FAFBFC. Width/height must be explicit or Android snapshots a quarter. */
-const MARKER = 44;
-const MARKER_PAD = 3;
-const MARKER_PHOTO = MARKER - MARKER_PAD * 2;
+/** Figma explore marker: 46×54 pin with arrow, 42×42 photo r4, white, shadow 0 1 5. */
+const MARKER_W = 46;
+const MARKER_H = 54;
+const MARKER_PAD_Y = 2;
+const MARKER_PHOTO = 42;
 /** Room for the Figma shadow so the native snapshot is not clipped. */
-const MARKER_SHADOW = 6;
+const MARKER_SHADOW = 8;
 
 export function PlaceMarkerView({
   image,
@@ -44,10 +45,14 @@ export function PlaceMarkerView({
   const styles = useThemedStyles(makeStyles);
   return (
     <View
-      style={[styles.placeHit, { width: MARKER + MARKER_SHADOW * 2, height: MARKER + MARKER_SHADOW * 2 }]}
+      style={[
+        styles.placeHit,
+        { width: MARKER_W + MARKER_SHADOW * 2, height: MARKER_H + MARKER_SHADOW * 2 },
+      ]}
       collapsable={false}
     >
-      <View style={[styles.placeFrame, selected ? styles.placeFrameSelected : null]} collapsable={false}>
+      <Image source={PLACE_MARKER_EMPTY} style={styles.placeChrome} resizeMode="contain" />
+      <View style={[styles.placePhotoWrap, selected ? styles.placeFrameSelected : null]} collapsable={false}>
         {image ? (
           <Image
             source={{ uri: image }}
@@ -152,33 +157,33 @@ function makeStyles(c: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    placeFrame: {
-      width: MARKER,
-      height: MARKER,
-      borderRadius: 10,
-      padding: MARKER_PAD,
-      backgroundColor: '#FAFBFC',
+    placeChrome: {
+      position: 'absolute',
+      width: MARKER_W + MARKER_SHADOW * 2,
+      height: MARKER_H + MARKER_SHADOW * 2,
+    },
+    placePhotoWrap: {
+      width: MARKER_PHOTO,
+      height: MARKER_PHOTO,
+      marginBottom: MARKER_H - MARKER_PAD_Y - MARKER_PHOTO,
+      borderRadius: 4,
+      overflow: 'hidden',
+      backgroundColor: '#FFFFFF',
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: '#000000',
-      shadowOffset: { width: 1, height: 3 },
-      shadowOpacity: 0x1a / 255,
-      shadowRadius: 5,
-      elevation: 3,
     },
     placeFrameSelected: {
       borderWidth: 2,
       borderColor: c.brand,
-      padding: MARKER_PAD - 1,
     },
     placePhoto: {
       width: MARKER_PHOTO,
       height: MARKER_PHOTO,
-      borderRadius: 7,
+      borderRadius: 4,
     },
     placePlaceholder: {
-      width: 22,
-      height: 22,
+      width: 24,
+      height: 24,
     },
     tail: {
       width: 10,

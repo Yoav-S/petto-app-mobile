@@ -1,73 +1,122 @@
-import React from 'react';
-import { View, Pressable, StyleSheet, Text } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, View, Pressable, StyleSheet, Text } from 'react-native';
 import { Image } from 'expo-image';
 import type { ImageSourcePropType } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import CategoryLabel from '@/components/home/CategoryLabel';
+import { headerRowDirection } from '@/utils/rtl';
 
-/** Exact Figma category tile — never shrinks in the horizontal scroller. */
+/** VER 2.0 Figma home category tile: 126×146, 8px pad, 8px gap. */
 export const CATEGORY_TILE = {
   width: 126,
-  height: 154,
-  gap: 10,
+  height: 146,
+  gap: 8,
   radius: 12,
-  padTop: 12,
-  padBottom: 12,
-  padLeft: 12,
-  padRight: 0,
+  pad: 8,
   artW: 46,
   artH: 61,
+  emoji: 46,
+} as const;
+
+/** VER 2.0 Figma See all tile: 164×186, 16px pad. */
+export const CATEGORY_TILE_WIDE = {
+  height: 186,
+  pad: 16,
+  artW: 56,
+  artH: 74,
+  emoji: 56,
 } as const;
 
 type Props = {
   label: string;
-  art: ImageSourcePropType;
+  art?: ImageSourcePropType;
+  emoji?: string;
   onPress: () => void;
   backgroundColor?: string;
   count?: number | null;
+  countLoading?: boolean;
   wide?: boolean;
 };
 
-export default function CategoryTile({ label, art, onPress, backgroundColor, count, wide }: Props) {
+function CountSkeleton() {
+  const styles = useThemedStyles(makeStyles);
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+
+  return <Animated.View style={[styles.count, styles.countSkeleton, { opacity: pulse }]} />;
+}
+
+export default function CategoryTile({
+  label,
+  art,
+  emoji,
+  onPress,
+  backgroundColor,
+  count,
+  countLoading,
+  wide,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
+  const [tileWidth, setTileWidth] = useState(wide ? 164 : CATEGORY_TILE.width);
+  const pad = wide ? CATEGORY_TILE_WIDE.pad : CATEGORY_TILE.pad;
+  const labelWidth = Math.max(0, tileWidth - pad * 2);
 
   return (
-    // Fixed 126×154 shell. Physical LTR container + explicit RTL mirror so
-    // icon and label sit on the right in Hebrew without textAlign flipping.
     <View
       style={[styles.shell, wide ? styles.shellWide : null, backgroundColor ? { backgroundColor } : null]}
       collapsable={false}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width);
+        if (next > 0) setTileWidth((current) => (current === next ? current : next));
+      }}
     >
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         style={({ pressed }) => [
           styles.hit,
-          isRTL ? styles.hitRtl : styles.hitLtr,
+          wide ? styles.hitWide : styles.hitHome,
           pressed ? styles.hitPressed : null,
         ]}
       >
-        <View style={styles.artRow}>
-          <Image
-            source={art}
-            style={[styles.art, isRTL ? styles.alignEnd : styles.alignStart]}
-            contentFit="contain"
-          />
-          {typeof count === 'number' ? (
+        <View style={[styles.artRow, headerRowDirection(isRTL)]}>
+          {art ? (
+            <Image
+              source={art}
+              style={wide ? styles.artWide : styles.art}
+              contentFit="contain"
+            />
+          ) : (
+            <Text
+              style={[styles.emoji, wide ? styles.emojiWide : null]}
+              allowFontScaling={false}
+            >
+              {emoji}
+            </Text>
+          )}
+          {countLoading ? (
+            <CountSkeleton />
+          ) : typeof count === 'number' ? (
             <View style={styles.count}>
               <Text style={styles.countText}>{count}</Text>
             </View>
           ) : null}
         </View>
         <View style={styles.labelWrap}>
-          <CategoryLabel
-            maxWidth={wide ? 220 : CATEGORY_TILE.width - CATEGORY_TILE.padLeft - 8}
-          >
-            {label}
-          </CategoryLabel>
+          <CategoryLabel maxWidth={labelWidth}>{label}</CategoryLabel>
         </View>
       </Pressable>
     </View>
@@ -94,20 +143,13 @@ const makeStyles = (c: ThemeColors) =>
       flex: 1,
       width: '100%',
       height: '100%',
-      paddingTop: CATEGORY_TILE.padTop,
-      paddingBottom: CATEGORY_TILE.padBottom,
       justifyContent: 'flex-start',
-      gap: CATEGORY_TILE.gap,
     },
-    hitLtr: {
-      paddingLeft: CATEGORY_TILE.padLeft,
-      paddingRight: 8,
-      alignItems: 'flex-start',
+    hitHome: {
+      padding: CATEGORY_TILE.pad,
     },
-    hitRtl: {
-      paddingLeft: 8,
-      paddingRight: CATEGORY_TILE.padLeft,
-      alignItems: 'flex-end',
+    hitWide: {
+      padding: CATEGORY_TILE_WIDE.pad,
     },
     hitPressed: {
       opacity: 0.85,
@@ -116,12 +158,11 @@ const makeStyles = (c: ThemeColors) =>
       width: '100%',
       minWidth: 0,
       maxWidth: '100%',
-      height: 186,
-      minHeight: 186,
-      maxHeight: 186,
+      height: CATEGORY_TILE_WIDE.height,
+      minHeight: CATEGORY_TILE_WIDE.height,
+      maxHeight: CATEGORY_TILE_WIDE.height,
     },
     artRow: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       width: '100%',
@@ -129,16 +170,22 @@ const makeStyles = (c: ThemeColors) =>
     count: {
       minWidth: 28,
       height: 20,
-      borderRadius: 10,
+      borderRadius: 8,
       paddingHorizontal: 8,
+      paddingVertical: 2,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: c.brand,
     },
     countText: {
       color: '#FFFFFF',
-      fontSize: 11,
-      lineHeight: 14,
+      fontFamily: 'Rubik-Regular',
+      fontSize: 12,
+      lineHeight: 16,
+      includeFontPadding: false,
+    },
+    countSkeleton: {
+      backgroundColor: c.panel,
     },
     art: {
       width: CATEGORY_TILE.artW,
@@ -146,11 +193,20 @@ const makeStyles = (c: ThemeColors) =>
       flexGrow: 0,
       flexShrink: 0,
     },
-    alignStart: {
-      alignSelf: 'flex-start',
+    artWide: {
+      width: CATEGORY_TILE_WIDE.artW,
+      height: CATEGORY_TILE_WIDE.artH,
+      flexGrow: 0,
+      flexShrink: 0,
     },
-    alignEnd: {
-      alignSelf: 'flex-end',
+    emoji: {
+      fontSize: CATEGORY_TILE.emoji,
+      lineHeight: CATEGORY_TILE.emoji,
+      includeFontPadding: false,
+    },
+    emojiWide: {
+      fontSize: CATEGORY_TILE_WIDE.emoji,
+      lineHeight: CATEGORY_TILE_WIDE.emoji,
     },
     labelWrap: {
       marginTop: 'auto',

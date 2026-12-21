@@ -433,7 +433,7 @@ export default function NearYouSheet({
                   accessibilityRole="button"
                   accessibilityLabel={t('map.open_map')}
                 >
-                  <MapIcon size={18} color={colors.button.primaryText} strokeWidth={2.2} />
+                  <MapIcon size={24} color={colors.button.primaryText} strokeWidth={2.2} />
                   <Text style={styles.mapPillText}>{t('map.pill')}</Text>
                 </TouchableOpacity>
               </View>
@@ -459,7 +459,7 @@ export default function NearYouSheet({
             accessibilityRole="button"
             accessibilityLabel={t('map.open_map')}
           >
-            <MapIcon size={18} color={colors.button.primaryText} strokeWidth={2.2} />
+            <MapIcon size={24} color={colors.button.primaryText} strokeWidth={2.2} />
             <Text style={styles.mapPillText}>{t('map.pill')}</Text>
           </TouchableOpacity>
         </View>

@@ -22,6 +22,8 @@ import {
   type PlaceLocation,
 } from '@/services/places';
 import { canShowDirections, isServiceArea } from '@/utils/locationModel';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 function userCoords(
   latParam?: string,
@@ -59,6 +61,8 @@ export default function BusinessMapScreen() {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
+  const { isRTL } = useLocale();
+  const copyAlign = textAlignStart();
   const [place, setPlace] = useState<BusinessPlaceDetail | null>(() =>
     params.id ? readPlaceDetail(params.id) : null,
   );
@@ -140,18 +144,18 @@ export default function BusinessMapScreen() {
             />
           </View>
           {selected ? (
-            <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={[styles.sheet, styles.shellLtr, { paddingBottom: Math.max(insets.bottom, 16) }]}>
               <View style={styles.sheetCopy}>
                 {typeof selected.branch.distance_km === 'number' ? (
-                  <Text style={styles.distance}>{formatKm(selected.branch.distance_km)}</Text>
+                  <Text style={[styles.distance, copyAlign]}>{formatKm(selected.branch.distance_km)}</Text>
                 ) : null}
-                <Text style={styles.address}>
+                <Text style={[styles.address, copyAlign]}>
                   {addressText(selected.branch.address, selected.branch.city)}
                 </Text>
               </View>
               {canShowDirections(selected.branch) ? (
                 <TouchableOpacity
-                  style={styles.directions}
+                  style={[styles.directions, headerRowDirection(isRTL)]}
                   onPress={onDirections}
                   accessibilityRole="button"
                 >
@@ -182,6 +186,9 @@ const makeStyles = (c: ThemeColors) =>
       marginBottom: 4,
       borderRadius: 24,
       overflow: 'hidden',
+    },
+    shellLtr: {
+      direction: 'ltr',
     },
     sheet: {
       paddingTop: 12,
@@ -218,7 +225,6 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,

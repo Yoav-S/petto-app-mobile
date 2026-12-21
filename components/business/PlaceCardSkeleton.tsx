@@ -3,6 +3,8 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { PLACE_CARD_SHADOW } from '@/constants/layout';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 /** Same frame as a place photo: 335×278 on a 375-wide screen. */
 const BUSINESS_IMAGE_RATIO = 335 / 278;
@@ -10,6 +12,7 @@ const BUSINESS_IMAGE_RATIO = 335 / 278;
 /** Placeholder with the same shape as a place card, shown while nearby places load. */
 export default function PlaceCardSkeleton() {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const pulse = useRef(new Animated.Value(0.45)).current;
 
   useEffect(() => {
@@ -32,15 +35,15 @@ export default function PlaceCardSkeleton() {
   }, [pulse]);
 
   return (
-    <Animated.View style={[styles.card, { opacity: pulse }]}>
+    <Animated.View style={[styles.card, styles.shellLtr, { opacity: pulse }]}>
       <View style={styles.image} />
       <View style={styles.item}>
-        <View style={styles.chip} />
-        <View style={styles.titleRow}>
+        <View style={[styles.chip, isRTL ? styles.alignEnd : styles.alignStart]} />
+        <View style={[styles.titleRow, headerRowDirection(isRTL)]}>
           <View style={styles.title} />
           <View style={styles.rate} />
         </View>
-        <View style={styles.line} />
+        <View style={[styles.line, isRTL ? styles.alignEnd : styles.alignStart]} />
       </View>
     </Animated.View>
   );
@@ -67,6 +70,15 @@ function makeStyles(colors: ThemeColors) {
       gap: 16,
       ...PLACE_CARD_SHADOW,
     },
+    shellLtr: {
+      direction: 'ltr',
+    },
+    alignStart: {
+      alignSelf: 'flex-start',
+    },
+    alignEnd: {
+      alignSelf: 'flex-end',
+    },
     image: {
       width: '100%',
       aspectRatio: BUSINESS_IMAGE_RATIO,
@@ -81,7 +93,6 @@ function makeStyles(colors: ThemeColors) {
     },
     titleRow: {
       minHeight: 26,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },

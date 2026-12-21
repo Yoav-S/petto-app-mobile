@@ -36,7 +36,7 @@ export default function PlaceCard({
   const showDistance = place.distance_km != null && !isServiceArea(place);
 
   return (
-    <View style={styles.placeCard} collapsable={false}>
+    <View style={[styles.placeCard, styles.shellLtr]} collapsable={false}>
     <ListRowPressable style={styles.placePress} onPress={onPress}>
       <View style={styles.cardImageWrap}>
         {place.image ? (
@@ -61,7 +61,7 @@ export default function PlaceCard({
             style={[styles.distanceSlot, isRTL ? styles.distanceSlotRtl : styles.distanceSlotLtr]}
             pointerEvents="none"
           >
-            <View style={[styles.distanceBadge, rowDir]}>
+            <View style={[styles.distanceBadge, rowDir, isRTL ? styles.distanceBadgeRtl : null]}>
               {place.image ? (
                 <Image
                   source={{ uri: place.image }}
@@ -92,7 +92,7 @@ export default function PlaceCard({
         </View>
         <View style={[styles.titleRow, rowDir]}>
           <Text
-            style={[styles.placeName, isRTL ? styles.placeNameRtl : null]}
+            style={[styles.placeName, textAlignStart()]}
             numberOfLines={1}
           >
             {place.name}
@@ -106,7 +106,7 @@ export default function PlaceCard({
         </View>
         {status ? (
           <View style={[styles.statusRow, rowDir]}>
-            <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>
+            <Text style={[styles.statusText, { color: status.color }, textAlignStart()]} numberOfLines={1}>
               {status.label}
             </Text>
             <View style={[styles.statusDot, { backgroundColor: status.color }]} />
@@ -136,6 +136,9 @@ function makeStyles(colors: ThemeColors) {
       borderRadius: 24,
       backgroundColor: colors.surface,
       ...PLACE_CARD_SHADOW,
+    },
+    shellLtr: {
+      direction: 'ltr',
     },
     placePress: {
       width: '100%',
@@ -194,6 +197,10 @@ function makeStyles(colors: ThemeColors) {
       paddingLeft: 8,
       backgroundColor: '#FFFFFF99',
     },
+    distanceBadgeRtl: {
+      paddingLeft: 10,
+      paddingRight: 8,
+    },
     distanceBlur: {
       position: 'absolute',
       top: -16,
@@ -236,10 +243,6 @@ function makeStyles(colors: ThemeColors) {
       lineHeight: 26,
       color: colors.primaryText,
       includeFontPadding: false,
-    },
-    placeNameRtl: {
-      textAlign: 'right',
-      writingDirection: 'rtl',
     },
     ratingChip: {
       height: 20,

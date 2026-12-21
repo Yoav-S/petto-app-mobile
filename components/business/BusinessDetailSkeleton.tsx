@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 /**
  * Keeps business-detail section sizes stable while the first fetch is in flight,
@@ -9,6 +11,7 @@ import { useThemedStyles } from '@/context/ThemeContext';
  */
 export default function BusinessDetailSkeleton() {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const pulse = useRef(new Animated.Value(0.45)).current;
 
   useEffect(() => {
@@ -31,8 +34,8 @@ export default function BusinessDetailSkeleton() {
   }, [pulse]);
 
   return (
-    <Animated.View style={{ opacity: pulse, gap: 4 }}>
-      <View style={styles.hoursCard}>
+    <Animated.View style={[styles.shellLtr, { opacity: pulse, gap: 4 }]}>
+      <View style={[styles.hoursCard, isRTL ? styles.alignEnd : styles.alignStart]}>
         <View style={styles.tab} />
         <View style={styles.block} />
         <View style={[styles.line, { width: '70%' }]} />
@@ -40,11 +43,11 @@ export default function BusinessDetailSkeleton() {
         <View style={[styles.line, { width: '62%' }]} />
       </View>
       <View style={styles.card}>
-        <View style={styles.sectionHead}>
+        <View style={[styles.sectionHead, headerRowDirection(isRTL)]}>
           <View style={[styles.title, { width: 110 }]} />
           <View style={[styles.chip, { width: 64 }]} />
         </View>
-        <View style={styles.reviewRow}>
+        <View style={[styles.reviewRow, headerRowDirection(isRTL)]}>
           <View style={styles.reviewCard} />
           <View style={styles.reviewCard} />
         </View>
@@ -55,6 +58,9 @@ export default function BusinessDetailSkeleton() {
 
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
+    shellLtr: {
+      direction: 'ltr',
+    },
     hoursCard: {
       backgroundColor: c.surface,
       borderRadius: 24,
@@ -71,9 +77,14 @@ function makeStyles(c: ThemeColors) {
       paddingHorizontal: 20,
       gap: 16,
     },
+    alignStart: {
+      alignItems: 'flex-start',
+    },
+    alignEnd: {
+      alignItems: 'flex-end',
+    },
     sectionHead: {
       minHeight: 28,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
@@ -104,7 +115,6 @@ function makeStyles(c: ThemeColors) {
       backgroundColor: c.background,
     },
     reviewRow: {
-      flexDirection: 'row',
       gap: 6,
     },
     reviewCard: {

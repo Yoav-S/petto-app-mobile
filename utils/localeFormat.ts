@@ -61,7 +61,7 @@ export function formatDecimal(value: number, fractionDigits?: number): string {
 }
 
 export function formatKm(km: number): string {
-  const unit = currentLocale === 'ru' ? 'км' : 'km';
+  const unit = currentLocale === 'ru' ? 'км' : currentLocale === 'he' ? 'ק״מ' : 'km';
   return `${formatDecimal(km)} ${unit}`;
 }
 
