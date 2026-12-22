@@ -26,6 +26,7 @@ import {
 import { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
 import { useLocale } from '@/context/LocaleContext';
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { type ThemeColors } from '@/constants/theme';
 import { DESIGN_COVER_HEIGHT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useColors, useThemedStyles, useTheme } from '@/context/ThemeContext';
@@ -80,6 +81,8 @@ import {
 const WEEK: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 /** Horizontal preview strip — full list is behind See all. */
 const REVIEW_PREVIEW = 10;
+/** Sticky Join queue: 12 top pad + 48 button. Safe area is added at layout. */
+const JOIN_QUEUE_BAR = 60;
 const REVIEW_AVATAR = 36;
 const REVIEW_HEAD_GAP = 16;
 const REVIEW_MENU = 24;
@@ -382,7 +385,7 @@ export default function BusinessScreen() {
   const phonesOnEachLocation = locationCards.length > 1 && new Set(phoneKeys).size > 1;
   const callPhones = dialPhones(place, physical ? currentBranch : null);
   // Per-branch numbers stay under the location card; contact lists website /
-  // Instagram (and phones when useful). Call lives in the upper section.
+  // Instagram (and phones when useful). Call sits with Directions.
   const branchPhones = phonesOnEachLocation ? callPhones : [];
   const contactPhones = Array.from(
     new Set([
@@ -419,7 +422,9 @@ export default function BusinessScreen() {
       || currentAddress
       || (currentBranch && typeof currentBranch.distance_km === 'number')
       || showHours
-      || branchPhones.length,
+      || branchPhones.length
+      || callPhones.length
+      || directionsAvailable,
   );
   const showServiceChips = serviceArea && serviceCategories.length > 0;
   const serviceAreaHours = serviceArea && place && hoursListed(place.opening_hours)
@@ -544,7 +549,10 @@ export default function BusinessScreen() {
         ref={pageScrollRef}
         style={styles.scroll}
         nestedScrollEnabled
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: actionBottom + 16 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: actionBottom + JOIN_QUEUE_BAR },
+        ]}
         endFillColor={colors.background}
         showsVerticalScrollIndicator={false}
       >
@@ -603,17 +611,6 @@ export default function BusinessScreen() {
             ) : null}
           </View>
           <Text style={[styles.businessName, copyAlign]}>{name}</Text>
-          {callPhones.length ? (
-            <TouchableOpacity
-              style={[styles.upperCall, rowDir, isRTL ? styles.upperCallRtl : null]}
-              onPress={() => showPhones(callPhones)}
-              accessibilityRole="button"
-              accessibilityLabel={t('business.call')}
-            >
-              <Phone size={14} color="#F6F7F9" />
-              <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
-            </TouchableOpacity>
-          ) : null}
           {description ? (
             <View style={styles.aboutBlock}>
               <Text style={[styles.aboutTitle, copyAlign]}>{t('business.about')}</Text>
@@ -649,6 +646,22 @@ export default function BusinessScreen() {
         </View>
 
         {detailLoading && !place ? <BusinessDetailSkeleton /> : null}
+
+        {place && !physical && callPhones.length ? (
+          <View style={[styles.card, styles.shellLtr]}>
+            <View style={[styles.currentActions, rowDir]}>
+              <TouchableOpacity
+                style={[styles.upperCall, styles.actionBtnSolo, rowDir]}
+                onPress={() => showPhones(callPhones)}
+                accessibilityRole="button"
+                accessibilityLabel={t('business.call')}
+              >
+                <Phone size={14} color="#F6F7F9" />
+                <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
 
         {showServiceChips ? (
           <View style={[styles.card, styles.shellLtr]}>
@@ -758,17 +771,38 @@ export default function BusinessScreen() {
                   </View>
                 ) : null}
               </View>
-              {directionsAvailable ? (
+              {callPhones.length || directionsAvailable ? (
                 <View style={[styles.currentActions, rowDir]}>
-                  <TouchableOpacity
-                    style={[styles.currentDirections, styles.currentDirectionsSolo, rowDir]}
-                    onPress={() => showMaps(currentBranch ?? undefined)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('business.directions')}
-                  >
-                    <Send size={14} color={colors.primaryText} />
-                    <Text style={styles.currentDirectionsLabel}>{t('business.directions')}</Text>
-                  </TouchableOpacity>
+                  {callPhones.length ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.upperCall,
+                        directionsAvailable ? styles.actionBtn : styles.actionBtnSolo,
+                        rowDir,
+                      ]}
+                      onPress={() => showPhones(callPhones)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('business.call')}
+                    >
+                      <Phone size={14} color="#F6F7F9" />
+                      <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {directionsAvailable ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.currentDirections,
+                        callPhones.length ? styles.actionBtn : styles.currentDirectionsSolo,
+                        rowDir,
+                      ]}
+                      onPress={() => showMaps(currentBranch ?? undefined)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('business.directions')}
+                    >
+                      <Send size={14} color={colors.primaryText} />
+                      <Text style={styles.currentDirectionsLabel}>{t('business.directions')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -1035,21 +1069,37 @@ export default function BusinessScreen() {
       </ScrollView>
 
       <View
-        style={[styles.actionBar, headerRowDirection(isRTL), { top: insets.top }]}
+        style={[styles.joinQueueBar, { paddingBottom: actionBottom }]}
         pointerEvents="box-none"
       >
-        <HeaderIconButton
-          onPress={() => {
-            if (params.origin === 'near') {
-              router.dismissTo('/' as never);
-              return;
-            }
-            router.back();
-          }}
-          accessibilityLabel={t('petOnboarding.back')}
+        <TouchableOpacity
+          style={styles.joinQueueBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('business.join_queue')}
         >
-          <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
-        </HeaderIconButton>
+          <Text style={styles.joinQueueLabel}>{t('business.join_queue')}</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View
+        collapsable={false}
+        pointerEvents="box-none"
+        style={[styles.actionBar, { paddingTop: insets.top }]}
+      >
+        <View pointerEvents="box-none" style={[styles.actionBarRow, headerRowDirection(isRTL)]}>
+          <HeaderIconButton
+            onPress={() => {
+              if (params.origin === 'near') {
+                router.dismissTo('/' as never);
+                return;
+              }
+              router.back();
+            }}
+            accessibilityLabel={t('petOnboarding.back')}
+          >
+            <Ionicons name={chevronBackIcon()} size={24} color={colors.primaryText} />
+          </HeaderIconButton>
+        </View>
       </View>
 
       {photoPresented && image ? (
@@ -1192,6 +1242,7 @@ const makeStyles = (c: ThemeColors) =>
     screen: {
       flex: 1,
       backgroundColor: c.background,
+      overflow: 'hidden',
     },
     cover: {
       width: '100%',
@@ -1218,15 +1269,40 @@ const makeStyles = (c: ThemeColors) =>
       width: 42,
       height: 42,
     },
-    actionBar: {
+    joinQueueBar: {
       position: 'absolute',
       left: 0,
       right: 0,
+      bottom: 0,
+      paddingTop: 12,
+      paddingHorizontal: PAGE_HORIZONTAL_PADDING,
+      backgroundColor: c.background,
+    },
+    joinQueueBtn: {
+      ...PRIMARY_BUTTON,
+      backgroundColor: c.brand,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    joinQueueLabel: {
+      fontFamily: 'Rubik-Medium',
+      fontSize: 16,
+      lineHeight: 24,
+      color: '#F6F7F9',
+    },
+    actionBar: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 30,
+      elevation: 30,
+    },
+    actionBarRow: {
       height: 44,
       alignItems: 'center',
       justifyContent: 'flex-start',
       paddingHorizontal: PAGE_HORIZONTAL_PADDING,
-      zIndex: 3,
     },
     scroll: {
       flex: 1,
@@ -1411,10 +1487,16 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'center',
       gap: 7,
     },
+    actionBtn: {
+      flex: 1,
+      alignSelf: 'stretch',
+    },
+    actionBtnSolo: {
+      flex: 0,
+      alignSelf: 'stretch',
+    },
     upperCall: {
-      alignSelf: 'flex-start',
       height: 32,
-      marginTop: 4,
       borderRadius: 8,
       backgroundColor: c.brand,
       alignItems: 'center',
@@ -1439,9 +1521,6 @@ const makeStyles = (c: ThemeColors) =>
       gap: 6,
       paddingVertical: 6,
       paddingHorizontal: 16,
-    },
-    upperCallRtl: {
-      alignSelf: 'flex-end',
     },
     currentDirectionsSolo: {
       flex: 0,

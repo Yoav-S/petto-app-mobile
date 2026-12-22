@@ -290,14 +290,17 @@ export default function BottomSheetModal({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     root: {
-      flex: 1,
-      justifyContent: 'flex-end',
+      ...StyleSheet.absoluteFillObject,
     },
     overlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: c.overlay,
     },
     sheetHost: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
       width: '100%',
     },
     stackOverlay: {

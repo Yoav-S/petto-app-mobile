@@ -40,7 +40,9 @@ export const MAP_CATEGORY_OPTIONS: Array<{
 const SIDE = 20;
 const ROW_H = 94;
 const ROW_GAP = 8;
-const GRID_TO_BUTTON = 22;
+const FIRST_ROW_GAP = 15;
+/** Keep scrolling cards from meeting the Apply button. */
+const GRID_TO_APPLY = 16;
 
 function labelFor(key: 'all' | BusinessCategory): string {
   return key === 'all' ? t('map.filter_all') : placeCategoryLabel(key);
@@ -65,10 +67,12 @@ export default function MapCategorySheet({
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { isRTL } = useLocale();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const contentWidth = Math.max(0, windowWidth - SIDE * 2);
   const [draft, setDraft] = useState<BusinessCategory[]>(selected);
   const rowDir = headerRowDirection(isRTL);
+  const bottomPad = Math.max(insets.bottom, 16);
+  const maxSheetHeight = Math.max(0, windowHeight - insets.top);
 
   useEffect(() => {
     if (visible) setDraft(selected);
@@ -91,8 +95,7 @@ export default function MapCategorySheet({
     );
   };
 
-  const firstRowGap = 15;
-  const firstCardW = Math.max(0, (contentWidth - firstRowGap) / 2);
+  const firstCardW = Math.max(0, (contentWidth - FIRST_ROW_GAP) / 2);
   const lowerCardW = contentWidth / 2;
 
   return (
@@ -100,7 +103,10 @@ export default function MapCategorySheet({
       <View
         style={[
           styles.sheet,
-          { paddingBottom: Math.max(insets.bottom, 16) },
+          {
+            maxHeight: maxSheetHeight,
+            paddingBottom: bottomPad,
+          },
         ]}
       >
         <View style={styles.handle} />
@@ -126,15 +132,23 @@ export default function MapCategorySheet({
           contentContainerStyle={styles.gridContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          bounces
         >
           <View style={[styles.grid, { width: contentWidth }]}>
             {rows.map((row, rowIndex) => {
-              const gap = rowIndex === 0 ? firstRowGap : 0;
+              const gap = rowIndex === 0 ? FIRST_ROW_GAP : 0;
               const cardW = rowIndex === 0 ? firstCardW : lowerCardW;
               return (
                 <View
                   key={`row-${rowIndex}`}
-                  style={[styles.row, rowDir, { gap, marginBottom: rowIndex === rows.length - 1 ? 0 : ROW_GAP }]}
+                  style={[
+                    styles.row,
+                    rowDir,
+                    {
+                      gap,
+                      marginBottom: rowIndex === rows.length - 1 ? 0 : ROW_GAP,
+                    },
+                  ]}
                 >
                   {row.map((item) => {
                     const active =
@@ -167,14 +181,16 @@ export default function MapCategorySheet({
           </View>
         </ScrollView>
 
-        <Pressable
-          style={[styles.apply, { width: contentWidth }]}
-          onPress={() => onApply(draft)}
-          accessibilityRole="button"
-          accessibilityLabel={t('map.apply')}
-        >
-          <Text style={styles.applyText}>{t('map.apply')}</Text>
-        </Pressable>
+        <View style={styles.applyDock}>
+          <Pressable
+            style={[styles.apply, { width: contentWidth }]}
+            onPress={() => onApply(draft)}
+            accessibilityRole="button"
+            accessibilityLabel={t('map.apply')}
+          >
+            <Text style={styles.applyText}>{t('map.apply')}</Text>
+          </Pressable>
+        </View>
       </View>
     </BottomSheetModal>
   );
@@ -183,12 +199,12 @@ export default function MapCategorySheet({
 function makeStyles(c: ThemeColors) {
   return StyleSheet.create({
     sheet: {
+      width: '100%',
       backgroundColor: c.panel,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       overflow: 'hidden',
       paddingTop: 8,
-      maxHeight: '92%',
       shadowColor: '#1E1E1E',
       shadowOffset: { width: 0, height: -3 },
       shadowOpacity: 0.08,
@@ -225,10 +241,10 @@ function makeStyles(c: ThemeColors) {
     gridScroll: {
       flexGrow: 0,
       flexShrink: 1,
+      overflow: 'hidden',
     },
     gridContent: {
       paddingHorizontal: SIDE,
-      paddingBottom: GRID_TO_BUTTON,
       alignItems: 'center',
     },
     grid: {
@@ -268,6 +284,12 @@ function makeStyles(c: ThemeColors) {
       lineHeight: 24,
       color: c.primaryText,
       textAlign: 'center',
+    },
+    applyDock: {
+      paddingTop: GRID_TO_APPLY,
+      paddingHorizontal: SIDE,
+      alignItems: 'center',
+      backgroundColor: c.panel,
     },
     apply: {
       ...PRIMARY_BUTTON,

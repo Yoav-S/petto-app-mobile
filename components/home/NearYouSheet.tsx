@@ -153,6 +153,10 @@ export default function NearYouSheet({
             - MAP_PILL_HEIGHT,
         )
       : 0;
+  const mapPillFollowStyle = useAnimatedStyle(() => {
+    const lift = Math.max(0, height.value - restingHeight.value);
+    return { top: mapPillTop - lift };
+  }, [mapPillTop]);
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
   const onPressPlaceRef = useRef(onPressPlace);
@@ -424,7 +428,7 @@ export default function NearYouSheet({
           last={index === data.length - 1}
           onPress={() => pressPlace(item)}
           imageOverlay={
-            onPressMap && showClose ? (
+            onPressMap && index === 0 ? (
               <View style={styles.mapOnImage} pointerEvents="box-none">
                 <TouchableOpacity
                   style={[styles.mapPill, rowDir]}
@@ -442,7 +446,7 @@ export default function NearYouSheet({
         />
       </View>
     ),
-    [cardWidth, colors.button.primaryText, data.length, onPressMap, pressPlace, rowDir, showClose, styles.card, styles.mapOnImage, styles.mapPill, styles.mapPillText],
+    [cardWidth, colors.button.primaryText, data.length, onPressMap, pressPlace, rowDir, styles.card, styles.mapOnImage, styles.mapPill, styles.mapPillText],
   );
 
   return (
@@ -450,8 +454,8 @@ export default function NearYouSheet({
       <Animated.View style={[styles.shade, shadeStyle]} pointerEvents={blockBehind ? 'auto' : 'none'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
       </Animated.View>
-      {onPressMap && mapPillTop > 0 && !showClose ? (
-        <View style={[styles.mapPillSlot, { top: mapPillTop }]} pointerEvents="box-none">
+      {onPressMap && mapPillTop > 0 && data.length === 0 ? (
+        <Animated.View style={[styles.mapPillSlot, mapPillFollowStyle]} pointerEvents="box-none">
           <TouchableOpacity
             style={[styles.mapPill, rowDir]}
             onPress={onPressMap}
@@ -462,7 +466,7 @@ export default function NearYouSheet({
             <MapIcon size={24} color={colors.button.primaryText} strokeWidth={2.2} />
             <Text style={styles.mapPillText}>{t('map.pill')}</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       ) : null}
       <Animated.View style={[styles.sheet, { height: layoutHeight }, sheetStyle]}>
         <Animated.View style={[styles.sheetClip, canvasStyle]}>
@@ -471,6 +475,7 @@ export default function NearYouSheet({
               ref={listRef}
               style={styles.list}
               data={data}
+              extraData={onPressMap}
               keyExtractor={placeKey}
               scrollEnabled={listScroll}
               showsVerticalScrollIndicator={false}
