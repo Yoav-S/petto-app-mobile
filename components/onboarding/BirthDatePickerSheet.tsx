@@ -12,8 +12,10 @@ import { t } from '@/i18n';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import CalendarPickerCore from '@/components/pickers/CalendarPickerCore';
+import { headerRowDirection } from '@/utils/rtl';
 import { isBeforeIsoDate, parseIsoDate, toIsoDate } from '@/utils/calendar';
 
 interface BirthDatePickerSheetProps {
@@ -44,6 +46,7 @@ export default function BirthDatePickerSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const [selected, setSelected] = useState<Date | null>(initialDate);
   const [resetKey, setResetKey] = useState(0);
 
@@ -72,7 +75,7 @@ export default function BirthDatePickerSheet({
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, headerRowDirection(isRTL)]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.sheetTitle} numberOfLines={1}>
               {title ?? t('petOnboarding.birth_sheet_title')}
@@ -129,7 +132,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 32,

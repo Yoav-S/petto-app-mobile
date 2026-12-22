@@ -11,6 +11,7 @@ import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import {
   getCalendarCells,
   getYearOptions,
@@ -160,16 +161,19 @@ export default function CalendarPickerCore({
     onChange(cell.date);
   };
 
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
+
   const renderChips = () => (
-    <View style={styles.chipRow}>
+    <View style={[styles.chipRow, rowDir]}>
       <Pressable
         style={styles.chip}
         onPress={() => toggleMode('month')}
         accessibilityRole="button"
         accessibilityState={{ expanded: mode === 'month' }}
       >
-        <View style={styles.chipInner}>
-          <Text style={styles.chipText} numberOfLines={1}>
+        <View style={[styles.chipInner, rowDir]}>
+          <Text style={[styles.chipText, align]} numberOfLines={1}>
             {t(`petOnboarding.month_${MONTH_KEYS[viewMonth]}`)}
           </Text>
           <Ionicons
@@ -185,8 +189,8 @@ export default function CalendarPickerCore({
         accessibilityRole="button"
         accessibilityState={{ expanded: mode === 'year' }}
       >
-        <View style={styles.chipInner}>
-          <Text style={styles.chipText}>{viewYear}</Text>
+        <View style={[styles.chipInner, rowDir]}>
+          <Text style={[styles.chipText, align]}>{viewYear}</Text>
           <Ionicons
             name={mode === 'year' ? 'chevron-up' : 'chevron-down'}
             size={16}
@@ -199,69 +203,76 @@ export default function CalendarPickerCore({
 
   const renderDays = () => (
     <View style={styles.daysBlock}>
-      <View style={styles.weekdayRow}>
+      <View style={[styles.weekdayRow, rowDir]}>
         {weekdayKeys.map((key) => (
           <Text key={key} style={styles.weekday}>
             {t(`petOnboarding.weekday_${key}`)}
           </Text>
         ))}
       </View>
-      <View style={styles.dayGrid}>
-        {cells.map((cell) => {
-          const disabled = isDayDisabled(cell);
-          const selected = value ? isSameDay(cell.date, value) : false;
-          const muted = disabled || !cell.inCurrentMonth;
-          return (
-            <Pressable
-              key={`${toIsoDate(cell.date)}-${cell.inCurrentMonth}`}
-              onPress={() => handleSelectCell(cell)}
-              disabled={disabled}
-              style={[styles.dayCell, selected && styles.dayCellSelected]}
-            >
-              <Text
-                style={[
-                  styles.dayText,
-                  muted && styles.dayTextMuted,
-                  selected && styles.dayTextSelected,
-                ]}
+      {Array.from({ length: 6 }, (_, week) => (
+        <View key={week} style={[styles.weekdayRow, rowDir]}>
+          {cells.slice(week * 7, week * 7 + 7).map((cell) => {
+            const disabled = isDayDisabled(cell);
+            const selected = value ? isSameDay(cell.date, value) : false;
+            const muted = disabled || !cell.inCurrentMonth;
+            return (
+              <Pressable
+                key={`${toIsoDate(cell.date)}-${cell.inCurrentMonth}`}
+                onPress={() => handleSelectCell(cell)}
+                disabled={disabled}
+                style={[styles.dayCell, selected && styles.dayCellSelected]}
               >
-                {cell.day}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Text
+                  style={[
+                    styles.dayText,
+                    muted && styles.dayTextMuted,
+                    selected && styles.dayTextSelected,
+                  ]}
+                >
+                  {cell.day}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 
   const renderMonthGrid = () => (
     <View style={styles.optionGrid}>
-      {MONTH_KEYS.map((key, index) => {
-        const selected = index === viewMonth;
-        const disabled = isMonthDisabled(index);
-        return (
-          <Pressable
-            key={key}
-            disabled={disabled}
-            onPress={() => selectMonth(index)}
-            style={[
-              styles.optionCell,
-              selected && styles.optionCellSelected,
-              disabled && styles.optionCellDisabled,
-            ]}
-          >
-            <Text
-              style={[
-                styles.optionText,
-                selected && styles.optionTextSelected,
-                disabled && styles.optionTextDisabled,
-              ]}
-            >
-              {t(`petOnboarding.month_${key}_short`)}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {Array.from({ length: 4 }, (_, row) => (
+        <View key={row} style={[styles.optionRow, rowDir]}>
+          {MONTH_KEYS.slice(row * 3, row * 3 + 3).map((key, offset) => {
+            const index = row * 3 + offset;
+            const selected = index === viewMonth;
+            const disabled = isMonthDisabled(index);
+            return (
+              <Pressable
+                key={key}
+                disabled={disabled}
+                onPress={() => selectMonth(index)}
+                style={[
+                  styles.optionCell,
+                  selected && styles.optionCellSelected,
+                  disabled && styles.optionCellDisabled,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    selected && styles.optionTextSelected,
+                    disabled && styles.optionTextDisabled,
+                  ]}
+                >
+                  {t(`petOnboarding.month_${key}_short`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 
@@ -272,32 +283,36 @@ export default function CalendarPickerCore({
       showsVerticalScrollIndicator={false}
       nestedScrollEnabled
     >
-      {years.map((year) => {
-        const selected = year === viewYear;
-        const disabled = isYearDisabled(year);
-        return (
-          <Pressable
-            key={year}
-            disabled={disabled}
-            onPress={() => selectYear(year)}
-            style={[
-              styles.optionCell,
-              selected && styles.optionCellSelected,
-              disabled && styles.optionCellDisabled,
-            ]}
-          >
-            <Text
-              style={[
-                styles.optionText,
-                selected && styles.optionTextSelected,
-                disabled && styles.optionTextDisabled,
-              ]}
-            >
-              {year}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {Array.from({ length: Math.ceil(years.length / 3) }, (_, row) => (
+        <View key={row} style={[styles.optionRow, rowDir]}>
+          {years.slice(row * 3, row * 3 + 3).map((year) => {
+            const selected = year === viewYear;
+            const disabled = isYearDisabled(year);
+            return (
+              <Pressable
+                key={year}
+                disabled={disabled}
+                onPress={() => selectYear(year)}
+                style={[
+                  styles.optionCell,
+                  selected && styles.optionCellSelected,
+                  disabled && styles.optionCellDisabled,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    selected && styles.optionTextSelected,
+                    disabled && styles.optionTextDisabled,
+                  ]}
+                >
+                  {year}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </ScrollView>
   );
 
@@ -327,7 +342,6 @@ const makeStyles = (c: ThemeColors) =>
       gap: 16,
     },
     chipRow: {
-      flexDirection: 'row',
       gap: 12,
       alignItems: 'center',
     },
@@ -341,7 +355,6 @@ const makeStyles = (c: ThemeColors) =>
       ...CHIP_SHADOW,
     },
     chipInner: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
     },
@@ -357,6 +370,11 @@ const makeStyles = (c: ThemeColors) =>
     weekdayRow: {
       flexDirection: 'row',
     },
+    optionRow: {
+      width: '100%',
+      gap: 10,
+      justifyContent: 'flex-start',
+    },
     weekday: {
       flex: 1,
       fontFamily: 'Rubik-Regular',
@@ -366,8 +384,7 @@ const makeStyles = (c: ThemeColors) =>
       textAlign: 'center',
     },
     dayGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      gap: 0,
     },
     dayCell: {
       width: `${100 / 7}%`,
@@ -395,10 +412,7 @@ const makeStyles = (c: ThemeColors) =>
       fontFamily: 'Rubik-Medium',
     },
     optionGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
       gap: 10,
-      justifyContent: 'space-between',
     },
     optionCell: {
       width: '31%',

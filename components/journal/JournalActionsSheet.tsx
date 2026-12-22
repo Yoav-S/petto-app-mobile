@@ -9,8 +9,10 @@ import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconBut
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { t } from '@/i18n';
+import { headerRowDirection } from '@/utils/rtl';
 
 interface JournalActionsSheetProps {
   visible: boolean;
@@ -35,6 +37,7 @@ export default function JournalActionsSheet({
   const colors = useColors();
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const { contentWidth } = useResponsiveLayout();
 
   const runAfterClose = (action: () => void) => {
@@ -70,7 +73,7 @@ export default function JournalActionsSheet({
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, headerRowDirection(isRTL)]}>
           <View style={styles.headerSpacer} />
           <Text style={styles.title}>{t('journal.entry_actions')}</Text>
           <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -137,7 +140,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     header: {
       height: 32,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 22,

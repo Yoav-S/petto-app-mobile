@@ -32,10 +32,10 @@ import {
 } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
-import { textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export default function YourNameScreen() {
-  useLocale();
+  const { isRTL } = useLocale();
   const router = useRouter();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -78,13 +78,16 @@ export default function YourNameScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.dismissArea}>
-          <OnboardingBackButton onPress={() => router.back()} style={styles.backBtn} />
+          <Pressable accessible={false} onPress={dismissKeyboard} style={[styles.dismissArea, { direction: 'ltr' }]}>
+          <OnboardingBackButton
+            onPress={() => router.back()}
+            style={[styles.backBtn, isRTL ? styles.backBtnRtl : styles.backBtnLtr]}
+          />
 
           <Text style={styles.title}>{t('auth.your_name_title')}</Text>
           <Text style={styles.subtitle}>{t('auth.your_name_subtitle')}</Text>
 
-          <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
+          <View style={[styles.inputWrap, headerRowDirection(isRTL), focused && styles.inputWrapFocused]}>
             <AppTextInput
               ref={inputRef}
               style={styles.input}
@@ -116,7 +119,7 @@ export default function YourNameScreen() {
             ) : null}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={[styles.errorText, textAlignStart()]}>{error}</Text> : null}
 
           {canSubmit ? (
             <Pressable
@@ -163,8 +166,14 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flexGrow: 1,
   },
   backBtn: {
-    alignSelf: 'flex-start',
+    direction: 'ltr',
     marginBottom: Spacing.lg,
+  },
+  backBtnLtr: {
+    alignSelf: 'flex-start',
+  },
+  backBtnRtl: {
+    alignSelf: 'flex-end',
   },
   title: {
     fontFamily: 'Rubik-Regular',
@@ -181,7 +190,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     ...textAlignStart(),
   },
   inputWrap: {
-    flexDirection: 'row',
     alignItems: 'center',
     borderWidth: SINGLE_LINE_FIELD.borderWidth,
     borderColor: c.border,

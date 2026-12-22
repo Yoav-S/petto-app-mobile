@@ -51,7 +51,7 @@ import { HEADER_LAYOUT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useLocale } from '@/context/LocaleContext';
-import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const PHOTO_DESIGN = { size: 128, radius: 22 } as const;
 const PHOTO_EDIT_BTN = {
@@ -376,7 +376,7 @@ export default function EditProfileScreen() {
         </View>
       ) : notFound ? (
         <View style={styles.centered}>
-          <Text style={styles.notFoundText}>{t('profile.edit.not_found')}</Text>
+          <Text style={[styles.notFoundText, textAlignStart()]}>{t('profile.edit.not_found')}</Text>
         </View>
       ) : (
         <View style={styles.flex}>
@@ -407,7 +407,7 @@ export default function EditProfileScreen() {
                   styles.photoEditBtn,
                   {
                     top: photoEditTop,
-                    end: photoEditEnd,
+                    ...(isRTL ? { left: photoEditEnd } : { right: photoEditEnd }),
                     width: photoEditSize,
                     height: photoEditSize,
                     borderRadius: photoEditRadius,

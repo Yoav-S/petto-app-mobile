@@ -208,7 +208,7 @@ const makeBlockStyles = (c: ThemeColors) =>
     bulletRow: {
       alignItems: 'flex-start',
       marginBottom: 4,
-      paddingLeft: 4,
+      paddingHorizontal: 4,
     },
     bulletDot: {
       fontFamily: 'Rubik-Regular',

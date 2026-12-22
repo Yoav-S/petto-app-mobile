@@ -79,7 +79,7 @@ export default function LostFoundDetailScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.photos, headerRowDirection(isRTL)]}
+            contentContainerStyle={[styles.photos, isRTL ? styles.photosRtl : styles.photosLtr]}
           >
             {report.photos.map((uri) => (
               <Image key={uri} source={{ uri }} style={styles.photo} contentFit="cover" />
@@ -138,6 +138,8 @@ const makeStyles = (c: ThemeColors) =>
     loader: { marginTop: 40 },
     body: { padding: 20, gap: 12, paddingBottom: 40 },
     photos: { gap: 10 },
+    photosLtr: { direction: 'ltr' },
+    photosRtl: { direction: 'rtl' },
     photo: { width: 280, height: 220, borderRadius: 20, backgroundColor: c.panel },
     kind: { color: c.brand, fontFamily: 'Rubik-Medium', fontSize: 14 },
     text: { color: c.primaryText, fontFamily: 'Rubik-Regular', fontSize: 16, lineHeight: 22 },

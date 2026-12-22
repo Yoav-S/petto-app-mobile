@@ -2,6 +2,8 @@
 import { View, StyleSheet } from 'react-native';
 import { PET_ONBOARDING_STEPS } from '@/constants/petOnboarding';
 import { useTheme } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 interface OnboardingProgressDotsProps {
   currentStep: number;
@@ -23,10 +25,11 @@ export default function OnboardingProgressDots({
   totalSteps = PET_ONBOARDING_STEPS,
 }: OnboardingProgressDotsProps) {
   const { isDark, colors } = useTheme();
+  const { isRTL } = useLocale();
   const dotColor = isDark ? DOT_COLOR_DARK : colors.brand;
 
   return (
-    <View style={styles.row} accessibilityRole="progressbar">
+    <View style={[styles.row, headerRowDirection(isRTL)]} accessibilityRole="progressbar">
       {Array.from({ length: totalSteps }).map((_, index) => {
         const step = index + 1;
         const isActive = step === currentStep;
@@ -60,7 +63,6 @@ export default function OnboardingProgressDots({
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,

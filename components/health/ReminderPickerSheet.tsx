@@ -22,7 +22,8 @@ import {
   repeatToggleLabel,
 } from '@/components/reminders/reminderFormShared';
 import { t } from '@/i18n';
-import { textEnd } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 import { parseAlert, type AlertOption, type RepeatOption } from '@/services/reminders';
 import type { HealthReminderDraft } from '@/services/healthReminder';
 import {
@@ -69,6 +70,9 @@ export default function ReminderPickerSheet({
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const { contentWidth } = useResponsiveLayout();
 
   const [date, setDate] = useState(minReminderDateIso);
@@ -119,7 +123,7 @@ export default function ReminderPickerSheet({
     <>
       <BottomSheetModal visible={parentVisible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, rowDir]}>
             <View style={styles.closeSpacer} />
             <Text style={styles.title} numberOfLines={1}>
               {t('journal.set_reminder')}
@@ -132,40 +136,40 @@ export default function ReminderPickerSheet({
           <View style={[styles.schedule, CARD_SHADOW, { width: contentWidth }]}>
             <View style={styles.rows}>
               <TouchableOpacity style={styles.row} onPress={() => setSubSheet('start')} activeOpacity={0.6}>
-                <View style={styles.rowLine}>
-                  <Text style={styles.rowLabel}>{t('reminders.field_start')}</Text>
+                <View style={[styles.rowLine, rowDir]}>
+                  <Text style={[styles.rowLabel, align]}>{t('reminders.field_start')}</Text>
                   <Text style={styles.rowValue} numberOfLines={1}>
                     {formatDisplayDate(date)}
                   </Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity style={styles.row} onPress={() => setSubSheet('end')} activeOpacity={0.6}>
-                <View style={styles.rowLine}>
-                  <Text style={styles.rowLabel}>{t('reminders.field_end')}</Text>
+                <View style={[styles.rowLine, rowDir]}>
+                  <Text style={[styles.rowLabel, align]}>{t('reminders.field_end')}</Text>
                   <Text style={endDate ? styles.rowValue : styles.rowMuted} numberOfLines={1}>
                     {endDate ? formatDisplayDate(endDate) : t('reminders.field_end_off')}
                   </Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity style={styles.row} onPress={() => setSubSheet('time')} activeOpacity={0.6}>
-                <View style={styles.rowLine}>
-                  <Text style={styles.rowLabel}>{t('reminders.field_time')}</Text>
+                <View style={[styles.rowLine, rowDir]}>
+                  <Text style={[styles.rowLabel, align]}>{t('reminders.field_time')}</Text>
                   <Text style={styles.rowValue} numberOfLines={1}>
                     {formatTimeDisplay(time)}
                   </Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity style={styles.row} onPress={() => setSubSheet('repeat')} activeOpacity={0.6}>
-                <View style={styles.rowLine}>
-                  <Text style={styles.rowLabel}>{t('reminders.field_repeat')}</Text>
+                <View style={[styles.rowLine, rowDir]}>
+                  <Text style={[styles.rowLabel, align]}>{t('reminders.field_repeat')}</Text>
                   <Text style={styles.rowMuted} numberOfLines={1}>
                     {repeatToggleLabel(repeat)}
                   </Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity style={styles.row} onPress={() => setSubSheet('alert')} activeOpacity={0.6}>
-                <View style={styles.rowLine}>
-                  <Text style={styles.rowLabel}>{t('reminders.field_alert')}</Text>
+                <View style={[styles.rowLine, rowDir]}>
+                  <Text style={[styles.rowLabel, align]}>{t('reminders.field_alert')}</Text>
                   <Text style={alert === 'off' ? styles.rowMuted : styles.rowValue} numberOfLines={1}>
                     {alertFieldLabel(alert)}
                   </Text>
@@ -275,7 +279,6 @@ const makeStyles = (c: ThemeColors) =>
     header: {
       width: '100%',
       minHeight: 32,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
@@ -325,7 +328,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     rowLine: {
       height: 20,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },

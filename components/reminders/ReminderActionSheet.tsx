@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
 import {
@@ -22,7 +23,7 @@ import {
   type ReminderCategory,
 } from '@/utils/reminderCategory';
 import { formatSheetClockTime } from '@/components/reminders/reminderFormShared';
-import { textEnd } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 
 interface ReminderActionSheetProps {
   visible: boolean;
@@ -55,6 +56,9 @@ export default function ReminderActionSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const [subtitleExpanded, setSubtitleExpanded] = useState(false);
 
   useEffect(() => {
@@ -72,7 +76,7 @@ export default function ReminderActionSheet({
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, rowDir]}>
             <View style={styles.headerSide} />
             <Text style={styles.headerTitle} numberOfLines={1}>
               {showPagination
@@ -81,7 +85,7 @@ export default function ReminderActionSheet({
                     .replace('{total}', String(totalCount))
                 : t('reminders.action_sheet_title')}
             </Text>
-            <View style={[styles.headerSide, styles.headerSideEnd]}>
+            <View style={[styles.headerSide, isRTL ? styles.headerSideStart : styles.headerSideEnd]}>
               <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.cancel')}>
                 <Ionicons name="close" size={24} color={colors.primaryText} />
               </HeaderIconButton>
@@ -104,8 +108,8 @@ export default function ReminderActionSheet({
                   />
                 </View>
 
-                <View style={styles.titleRow}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
+                <View style={[styles.titleRow, rowDir]}>
+                  <Text style={[styles.cardTitle, align]} numberOfLines={2}>
                     {title}
                   </Text>
                   {clock ? (
@@ -121,19 +125,19 @@ export default function ReminderActionSheet({
                     accessibilityRole="button"
                   >
                     <Text
-                      style={styles.cardSubtitle}
+                      style={[styles.cardSubtitle, align]}
                       numberOfLines={subtitleExpanded ? undefined : 2}
                       ellipsizeMode="tail"
                     >
                       {subtitle}
                     </Text>
                     {!subtitleExpanded && (subtitle?.length ?? 0) > 60 ? (
-                      <Text style={styles.showMore}>{t('reminders.show_more')}</Text>
+                      <Text style={[styles.showMore, align]}>{t('reminders.show_more')}</Text>
                     ) : null}
                   </Pressable>
                 ) : null}
 
-                {dateLabel ? <Text style={styles.cardDate}>{dateLabel}</Text> : null}
+                {dateLabel ? <Text style={[styles.cardDate, align]}>{dateLabel}</Text> : null}
               </View>
 
               <View style={styles.actions}>
@@ -185,7 +189,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 44,
@@ -198,6 +201,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     headerSideEnd: {
       alignItems: 'flex-end',
+    },
+    headerSideStart: {
+      alignItems: 'flex-start',
     },
     headerTitle: {
       flex: 1,
@@ -239,7 +245,6 @@ const makeStyles = (c: ThemeColors) =>
       height: 44,
     },
     titleRow: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 16,
     },

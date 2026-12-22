@@ -13,7 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { chevronBackIcon, readingRTL } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, readingRTL, textAlignStart } from '@/utils/rtl';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useImageStatusBarStyle } from '@/hooks/useImageStatusBarStyle';
@@ -85,6 +85,9 @@ export default function PetHeader({
   const colors = useColors();
   const { isDark } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const rtl = readingRTL();
+  const rowDir = headerRowDirection(rtl);
+  const copyAlign = textAlignStart();
   const insets = useSafeAreaInsets();
   const { width: screenWidth, structuralScale, contentWidth } = useResponsiveLayout();
   const { cardsBottomInset } = useHomePanelLayout();
@@ -176,7 +179,14 @@ export default function PetHeader({
           </Svg>
         </View>
 
-        <View style={[styles.identity, { maxWidth: nameBlockWidth }]} pointerEvents="box-none">
+        <View
+          style={[
+            styles.identity,
+            { maxWidth: nameBlockWidth },
+            rtl ? styles.identityRtl : styles.identityLtr,
+          ]}
+          pointerEvents="box-none"
+        >
           {loading ? (
             <View>
               <Animated.View style={[styles.nameSkeleton, { opacity: fadeAnim }]} />
@@ -185,12 +195,12 @@ export default function PetHeader({
           ) : (
             <>
               <TouchableOpacity
-                style={styles.nameRow}
+                style={[styles.nameRow, rowDir]}
                 onPress={canSwitch ? onSwitchPress : undefined}
                 activeOpacity={canSwitch ? 0.7 : 1}
                 disabled={!canSwitch}
               >
-                <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+                <Text style={[styles.name, copyAlign]} numberOfLines={1} ellipsizeMode="tail">
                   {pet?.name ?? t('home.noPet')}
                 </Text>
                 {canSwitch ? (
@@ -202,7 +212,7 @@ export default function PetHeader({
                 ) : null}
               </TouchableOpacity>
               {pet && (pet.breed || petAge) ? (
-                <View style={styles.metaRow}>
+                <View style={[styles.metaRow, rowDir, rtl ? styles.metaRowRtl : styles.metaRowLtr]}>
                   {pet.breed ? metaChip(pet.breed, true) : null}
                   {petAge ? metaChip(petAge) : null}
                 </View>
@@ -212,7 +222,7 @@ export default function PetHeader({
         </View>
       </View>
 
-      <View style={[styles.actionBar, { top: insets.top }]}>
+      <View style={[styles.actionBar, rowDir, { top: insets.top }]}>
         <HeaderIconButton
           onPress={onReturnHome}
           accessibilityLabel={t('profile.return_home')}
@@ -282,14 +292,13 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#E8E2D8',
   },
-  actionBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    overflow: 'visible',
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
+    actionBar: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      overflow: 'visible',
+      height: 44,
+      alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: PAGE_HORIZONTAL_PADDING,
     paddingVertical: 6,
@@ -297,20 +306,25 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   backIcon: {
     // Ionicons chevron is optically heavy toward the tip; nudge toward start.
-    marginStart: -1,
+    marginLeft: -1,
     textAlign: 'center',
   },
   backIconRtl: {
-    marginStart: 0,
-    marginEnd: -1,
+    marginLeft: 0,
+    marginRight: -1,
   },
-  identity: {
-    position: 'absolute',
-    start: PAGE_HORIZONTAL_PADDING,
-    bottom: 20,
-    gap: 6,
-    zIndex: 3,
-  },
+    identity: {
+      position: 'absolute',
+      bottom: 20,
+      gap: 6,
+      zIndex: 3,
+    },
+    identityLtr: {
+      left: PAGE_HORIZONTAL_PADDING,
+    },
+    identityRtl: {
+      right: PAGE_HORIZONTAL_PADDING,
+    },
   panelBody: {
     overflow: 'visible',
     flex: 1,
@@ -333,12 +347,11 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     borderRadius: 100,
     backgroundColor: c.border,
   },
-  nameRow: {
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+    nameRow: {
+      maxWidth: '100%',
+      alignItems: 'center',
+      gap: 8,
+    },
   name: {
     flexShrink: 1,
     fontFamily: 'Rubik-Regular',
@@ -346,31 +359,34 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     lineHeight: 44,
     color: '#FFFFFF',
   },
-  metaRow: {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-    flexDirection: 'row',
-    flexWrap: 'nowrap',
-    alignItems: 'center',
-    gap: 8,
-  },
-  metaBubble: {
-    flexGrow: 0,
-    flexShrink: 0,
-    height: 28,
-    boxSizing: 'border-box',
-    borderRadius: 10,
-    paddingTop: 4,
-    paddingRight: 8,
-    paddingBottom: 4,
-    paddingLeft: 8,
-    gap: 4,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
+    metaRow: {
+      maxWidth: '100%',
+      flexWrap: 'nowrap',
+      alignItems: 'center',
+      gap: 8,
+    },
+    metaRowLtr: {
+      alignSelf: 'flex-start',
+    },
+    metaRowRtl: {
+      alignSelf: 'flex-end',
+    },
+    metaBubble: {
+      flexGrow: 0,
+      flexShrink: 0,
+      height: 28,
+      boxSizing: 'border-box',
+      borderRadius: 10,
+      paddingTop: 4,
+      paddingRight: 8,
+      paddingBottom: 4,
+      paddingLeft: 8,
+      gap: 4,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'transparent',
+    },
   metaBubbleShrink: {
     flexShrink: 1,
     minWidth: 0,

@@ -14,7 +14,7 @@ import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useSettledModalVisible } from '@/components/ui/BottomSheetModal';
 import { useLocale } from '@/context/LocaleContext';
-import { modalDirection } from '@/utils/rtl';
+import { headerRowDirection, modalDirection, textAlignStart } from '@/utils/rtl';
 import { t } from '@/i18n';
 
 interface PremiumSuccessModalProps {
@@ -55,9 +55,9 @@ export default function PremiumSuccessModal({ visible, onClose }: PremiumSuccess
 
               <View style={styles.benefits}>
                 {BENEFIT_KEYS.map((key) => (
-                  <View key={key} style={styles.benefitRow}>
+                  <View key={key} style={[styles.benefitRow, headerRowDirection(isRTL)]}>
                     <Ionicons name="checkmark" size={18} color={colors.brand} />
-                    <Text style={styles.benefitText}>{t(key)}</Text>
+                    <Text style={[styles.benefitText, textAlignStart()]}>{t(key)}</Text>
                   </View>
                 ))}
               </View>
@@ -123,7 +123,6 @@ const makeStyles = (c: ThemeColors) =>
       paddingVertical: 4,
     },
     benefitRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
     },

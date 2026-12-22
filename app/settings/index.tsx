@@ -60,7 +60,7 @@ export default function SettingsScreen() {
             </Text>
             <View style={[styles.rowEnd, rowDir]}>
               {row.key === 'language' ? (
-                <Text style={styles.rowValue}>{languageLabel}</Text>
+                <Text style={[styles.rowValue, labelAlign]}>{languageLabel}</Text>
               ) : null}
               <Ionicons name={chevronForwardIcon()} size={24} color={colors.primaryText} />
             </View>

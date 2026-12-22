@@ -7,9 +7,11 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import Toggle from '@/components/settings/Toggle';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
 import { setAnalyticsConsent, useAnalyticsConsent } from '@/services/analyticsConsent';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export default function AnalyticsSettingsScreen() {
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
+  const align = textAlignStart();
   const t = useT();
   const styles = useThemedStyles(makeStyles);
   const analyticsOn = useAnalyticsConsent() === 'granted';
@@ -26,10 +28,10 @@ export default function AnalyticsSettingsScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.card}>
-        <View style={styles.row}>
+        <View style={[styles.row, headerRowDirection(isRTL)]}>
           <View style={styles.copy}>
-            <Text style={styles.rowTitle}>{t('settings.analytics_usage')}</Text>
-            <Text style={styles.subtitle}>{t('settings.analytics_subtitle')}</Text>
+            <Text style={[styles.rowTitle, align]}>{t('settings.analytics_usage')}</Text>
+            <Text style={[styles.subtitle, align]}>{t('settings.analytics_subtitle')}</Text>
           </View>
           <Toggle value={analyticsOn} onValueChange={toggleAnalytics} />
         </View>
@@ -56,7 +58,6 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,

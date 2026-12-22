@@ -9,9 +9,11 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import { HeaderScrollScreen } from '@/components/ui/HeaderScrollLayout';
 import { getErrorMessage } from '@/services/errors';
 import { listBlockedUsers, unblockUser, type BlockedUser } from '@/services/places';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export default function BlockedUsersScreen() {
-  const { locale } = useLocale();
+  const { locale, isRTL } = useLocale();
+  const align = textAlignStart();
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -60,8 +62,8 @@ export default function BlockedUsersScreen() {
           <Text style={styles.empty}>{t('settings.blocked_users_empty')}</Text>
         ) : (
           users.map((user) => (
-            <View key={user.id} style={styles.row}>
-              <Text style={styles.name} numberOfLines={1}>
+            <View key={user.id} style={[styles.row, headerRowDirection(isRTL)]}>
+              <Text style={[styles.name, align]} numberOfLines={1}>
                 {user.name || t('settings.blocked_user_unnamed')}
               </Text>
               <TouchableOpacity
@@ -71,7 +73,7 @@ export default function BlockedUsersScreen() {
                 accessibilityRole="button"
                 hitSlop={8}
               >
-                <Text style={styles.unblock}>{t('settings.unblock')}</Text>
+                <Text style={[styles.unblock, align]}>{t('settings.unblock')}</Text>
               </TouchableOpacity>
             </View>
           ))
@@ -101,7 +103,6 @@ const makeStyles = (c: ThemeColors) =>
       borderRadius: 16,
       padding: 16,
       backgroundColor: c.background,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,

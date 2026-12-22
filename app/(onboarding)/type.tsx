@@ -25,9 +25,11 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_ONBOARDING_HERO, PET_TYPE_STEP } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
 import { playPetSound, warmupPetSounds } from '@/services/petSound';
-import { textAlignStart } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export default function PetTypeOnboardingScreen() {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -93,6 +95,7 @@ export default function PetTypeOnboardingScreen() {
       <View
         style={[
           styles.header,
+          headerRowDirection(isRTL),
           {
             marginTop: Math.max(8, PET_TYPE_STEP.progressTop - insets.top),
             paddingHorizontal: PET_TYPE_STEP.cardLeft,
@@ -145,6 +148,7 @@ export default function PetTypeOnboardingScreen() {
           <View
             style={[
               styles.pickerRow,
+              headerRowDirection(isRTL),
               {
                 width: '100%',
                 gap: PET_TYPE_STEP.pickerGap,
@@ -243,7 +247,6 @@ const makeStyles = (c: ThemeColors) =>
       flex: 1,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
     },
     headerCenter: {
@@ -267,7 +270,6 @@ const makeStyles = (c: ThemeColors) =>
       alignSelf: 'stretch',
     },
     pickerRow: {
-      flexDirection: 'row',
       alignSelf: 'center',
     },
     petTile: {

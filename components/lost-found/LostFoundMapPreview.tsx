@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { MapPin } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import {
   OSM_TILE_HEADERS,
   OSM_TILE_SIZE,
@@ -23,6 +24,7 @@ export default function LostFoundMapPreview({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const pin = useMemo(() => ({ latitude, longitude }), [latitude, longitude]);
   const fitted = useMemo(
@@ -74,7 +76,10 @@ export default function LostFoundMapPreview({
           <MapPin size={16} color="#FFFFFF" strokeWidth={2.2} />
         </View>
       ) : null}
-      <Text style={[styles.credit, { color: colors.secondaryText }]} pointerEvents="none">
+      <Text
+        style={[styles.credit, isRTL ? styles.creditRtl : styles.creditLtr, { color: colors.secondaryText }]}
+        pointerEvents="none"
+      >
         © OpenStreetMap
       </Text>
     </View>
@@ -100,10 +105,15 @@ const makeStyles = (c: ThemeColors) =>
     },
     credit: {
       position: 'absolute',
-      start: 8,
       bottom: 6,
       fontFamily: 'Rubik-Regular',
       fontSize: 9,
       lineHeight: 12,
+    },
+    creditLtr: {
+      left: 8,
+    },
+    creditRtl: {
+      right: 8,
     },
   });

@@ -37,13 +37,16 @@ import {
 } from '@/services/purchases';
 import { formatDisplayDateLong, formatDisplayHourMinute } from '@/utils/calendar';
 import type { UserSubscription } from '@/types/api';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 type PlanId = 'free' | 'premium';
 
 function CurrentPlanBadge() {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   return (
-    <View style={styles.badge} pointerEvents="none">
+    <View style={[styles.badge, isRTL ? styles.badgeRtl : styles.badgeLtr]} pointerEvents="none">
       <Text style={styles.badgeText}>{t('settings.current_plan')}</Text>
     </View>
   );
@@ -64,6 +67,9 @@ function PlanCheckbox({ selected }: { selected: boolean }) {
 export default function SubscriptionSettingsScreen() {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -255,17 +261,17 @@ export default function SubscriptionSettingsScreen() {
               <View style={styles.cardWrap}>
                 {plan === 'free' ? <CurrentPlanBadge /> : null}
                 <Pressable
-                  style={[styles.freeCard, plan === 'free' && styles.cardCurrent]}
+                  style={[styles.freeCard, rowDir, plan === 'free' && styles.cardCurrent]}
                   onPress={handleSelectFree}
                   disabled={busy || plan !== 'premium'}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: plan === 'free' }}
                 >
                   <View style={styles.freeLeft}>
-                    <Text style={styles.planTitle}>{t('settings.plan_free')}</Text>
+                    <Text style={[styles.planTitle, align]}>{t('settings.plan_free')}</Text>
                     <View style={styles.freeBullets}>
-                      <Text style={styles.bullet}>{t('settings.plan_free_pets')}</Text>
-                      <Text style={styles.bullet}>{t('settings.plan_free_reminders')}</Text>
+                      <Text style={[styles.bullet, align]}>{t('settings.plan_free_pets')}</Text>
+                      <Text style={[styles.bullet, align]}>{t('settings.plan_free_reminders')}</Text>
                     </View>
                   </View>
                   <PlanCheckbox selected={plan === 'free'} />
@@ -283,18 +289,18 @@ export default function SubscriptionSettingsScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: plan === 'premium' }}
                 >
-                  <View style={styles.premiumInner}>
+                    <View style={[styles.premiumInner, rowDir]}>
                     <View style={styles.premiumCopy}>
                       <View style={styles.premiumHead}>
                         <View style={styles.premiumTitles}>
-                          <Text style={styles.planTitle}>{t('settings.plan_premium')}</Text>
-                          <Text style={styles.price}>{priceLabel}</Text>
+                          <Text style={[styles.planTitle, align]}>{t('settings.plan_premium')}</Text>
+                          <Text style={[styles.price, align]}>{priceLabel}</Text>
                         </View>
-                        <Text style={styles.tagline}>{t('settings.plan_premium_tagline')}</Text>
+                        <Text style={[styles.tagline, align]}>{t('settings.plan_premium_tagline')}</Text>
                       </View>
                       <View style={styles.premiumBullets}>
-                        <Text style={styles.bullet}>{t('settings.plan_premium_pets')}</Text>
-                        <Text style={styles.bullet}>{t('settings.plan_premium_reminders')}</Text>
+                        <Text style={[styles.bullet, align]}>{t('settings.plan_premium_pets')}</Text>
+                        <Text style={[styles.bullet, align]}>{t('settings.plan_premium_reminders')}</Text>
                       </View>
                     </View>
                     <PlanCheckbox selected={plan === 'premium'} />
@@ -411,7 +417,6 @@ const makeStyles = (c: ThemeColors) =>
     badge: {
       position: 'absolute',
       top: -12,
-      end: 16,
       zIndex: 2,
       height: 24,
       paddingHorizontal: 12,
@@ -420,6 +425,12 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.brandDark,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    badgeLtr: {
+      right: 16,
+    },
+    badgeRtl: {
+      left: 16,
     },
     badgeText: {
       fontFamily: 'Rubik-Medium',
@@ -432,7 +443,6 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.surface,
       borderRadius: 12,
       padding: 16,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 106,
@@ -479,7 +489,6 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     premiumInner: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: 10,

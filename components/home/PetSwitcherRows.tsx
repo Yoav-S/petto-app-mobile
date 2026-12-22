@@ -4,10 +4,12 @@ import ListRowPressable from '@/components/ui/ListRowPressable';
 import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import type { Pet } from '@/types/api';
 import { petPhotoRecyclingKey, petPhotoSource } from '@/utils/petPhotoSource';
 import PetPhotoImage from '@/components/ui/PetPhotoImage';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export function petTypeLabel(type: string): string {
   const key = `petOnboarding.${type.toLowerCase()}`;
@@ -24,16 +26,19 @@ interface PetSwitcherRowProps {
 export function PetSwitcherRow({ pet, selected, onPress }: PetSwitcherRowProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const locked = Boolean(pet.locked);
 
   return (
     <ListRowPressable
-      style={[styles.row, locked && styles.rowLocked]}
+      style={[styles.row, rowDir, locked && styles.rowLocked]}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: locked }}
     >
-      <View style={styles.left}>
+      <View style={[styles.left, rowDir]}>
         <PetPhotoImage
           recyclingKey={petPhotoRecyclingKey(pet)}
           source={petPhotoSource(pet)}
@@ -41,10 +46,10 @@ export function PetSwitcherRow({ pet, selected, onPress }: PetSwitcherRowProps) 
           contentFit="cover"
         />
         <View style={styles.copy}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={[styles.name, align]} numberOfLines={1}>
             {pet.name}
           </Text>
-          <Text style={styles.type} numberOfLines={1}>
+          <Text style={[styles.type, align]} numberOfLines={1}>
             {pet.breed?.trim() || petTypeLabel(pet.type)}
           </Text>
         </View>
@@ -68,10 +73,12 @@ interface AddPetRowProps {
 
 export function AddPetRow({ onPress }: AddPetRowProps) {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const align = textAlignStart();
 
   return (
     <ListRowPressable
-      style={styles.addRow}
+      style={[styles.addRow, headerRowDirection(isRTL)]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('home.add_pet')}
@@ -82,7 +89,7 @@ export function AddPetRow({ onPress }: AddPetRowProps) {
           <View style={[styles.plusBar, styles.plusHorizontal]} />
         </View>
       </View>
-      <Text style={styles.addLabel}>{t('home.add_pet')}</Text>
+      <Text style={[styles.addLabel, align]}>{t('home.add_pet')}</Text>
     </ListRowPressable>
   );
 }
@@ -93,19 +100,17 @@ const makeStyles = (c: ThemeColors) =>
       width: '100%',
       maxWidth: '100%',
       height: 56,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 12,
     },
     rowLocked: {
       opacity: 0.55,
     },
     left: {
       flex: 1,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
-      marginEnd: 12,
     },
     avatar: {
       width: 56,
@@ -150,7 +155,6 @@ const makeStyles = (c: ThemeColors) =>
       width: '100%',
       maxWidth: '100%',
       height: 60,
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
     },
@@ -186,4 +190,3 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
   });
-

@@ -57,6 +57,10 @@ export const lightColors = {
   photoChip: 'rgba(255, 255, 255, 0.9)',
   /** 32×32 header icon chip. Lighter than the dark screen surface. */
   iconChip: '#FFFFFF',
+  /** Map notice card sitting on the basemap. Light matches Figma #1F2937. */
+  noticeBg: '#1F2937',
+  noticeTitle: '#FFFFFF',
+  noticeBody: '#F6F7F9',
   button: {
     primaryBg: '#004741',
     primaryText: '#FFFFFF',
@@ -96,6 +100,10 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0, 0, 0, 0.6)',
   photoChip: 'rgba(26, 29, 32, 0.9)',
   iconChip: '#24282D',
+  /** Light card so the notice stays readable on the dark map. */
+  noticeBg: '#F5F6F7',
+  noticeTitle: '#1F2937',
+  noticeBody: '#4B5563',
   button: {
     primaryBg: '#3FA89A',
     primaryText: '#FFFFFF',

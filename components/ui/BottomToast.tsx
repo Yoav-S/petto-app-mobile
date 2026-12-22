@@ -14,7 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
-import { textEnd, textStart } from '@/utils/rtl';
+import { headerRowDirection, textEnd, textStart } from '@/utils/rtl';
 import { useLocale } from '@/context/LocaleContext';
 import { ADD_FAB } from '@/components/ui/SpeedDialFab';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -62,7 +62,7 @@ function ToastChip({
   onAction?: () => void;
   width: number;
 }) {
-  useLocale();
+  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const translateY = useSharedValue(24);
   const opacity = useSharedValue(0);
@@ -93,8 +93,7 @@ function ToastChip({
             paddingVertical: TOAST.padV,
             paddingHorizontal: TOAST.padH,
             gap: TOAST.gap,
-            // Root View `direction` already mirrors row; keep row here.
-            flexDirection: 'row',
+            ...headerRowDirection(isRTL),
           },
         ]}
       >

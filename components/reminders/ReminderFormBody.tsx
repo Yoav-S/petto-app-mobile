@@ -34,6 +34,7 @@ import {
   useKeyboardWindowResized,
 } from '@/components/ui/keyboardUtils';
 import { t } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import type { AlertOption, RepeatOption } from '@/services/reminders';
 import {
   CARD_SHADOW,
@@ -55,7 +56,7 @@ import {
   reminderCategoryIconFor,
   type ReminderCategory,
 } from '@/utils/reminderCategory';
-import { textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 
 interface ReminderFormLayout {
   formTop: number;
@@ -170,6 +171,10 @@ export default function ReminderFormBody({
 }: ReminderFormBodyProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
+  const valueAlign = { textAlign: textEnd() };
   const titleInputRef = useDeferredFocus(autoFocus && !readOnly);
   const { scrollRef, keyboardOffset, onScroll, onInputFocus } = useKeyboardAwareScroll(
     scrollPaddingBottom,
@@ -223,7 +228,7 @@ export default function ReminderFormBody({
           {readOnly || fullBleed ? (
             <View style={styles.recentTitle}>
               {readOnly ? (
-                <Text style={styles.recentTitleText} numberOfLines={1}>
+                <Text style={[styles.recentTitleText, align]} numberOfLines={1}>
                   {title}
                 </Text>
               ) : (
@@ -277,6 +282,7 @@ export default function ReminderFormBody({
               style={[
                 styles.card,
                 styles.categoryRow,
+                rowDir,
                 CARD_SHADOW,
                 {
                   width: layout.cardWidth,
@@ -295,7 +301,7 @@ export default function ReminderFormBody({
                 style={styles.categoryIcon}
                 resizeMode="contain"
               />
-              <Text style={styles.categoryLabel} numberOfLines={1}>
+              <Text style={[styles.categoryLabel, align]} numberOfLines={1}>
                 {categoryLabel(category)}
               </Text>
               {!readOnly ? (
@@ -313,9 +319,9 @@ export default function ReminderFormBody({
                     style={styles.recentProp}
                     onPress={() => openSheet('start')}
                   >
-                    <View style={styles.scheduleRow}>
-                      <Text style={styles.scheduleLabel}>{t('reminders.field_start')}</Text>
-                      <Text style={[styles.scheduleValue, !date && styles.placeholder]} numberOfLines={1}>
+                    <View style={[styles.scheduleRow, rowDir]}>
+                      <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_start')}</Text>
+                      <Text style={[styles.scheduleValue, valueAlign, !date && styles.placeholder]} numberOfLines={1}>
                         {date ? formatDisplayDate(date) : t('reminders.field_date_placeholder')}
                       </Text>
                     </View>
@@ -325,10 +331,10 @@ export default function ReminderFormBody({
                     style={styles.recentProp}
                     onPress={() => openSheet('end')}
                   >
-                    <View style={styles.scheduleRow}>
-                      <Text style={styles.scheduleLabel}>{t('reminders.field_end')}</Text>
+                    <View style={[styles.scheduleRow, rowDir]}>
+                      <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_end')}</Text>
                       <Text
-                        style={endDate ? styles.scheduleValue : styles.scheduleRepeatValue}
+                        style={[endDate ? styles.scheduleValue : styles.scheduleRepeatValue, valueAlign]}
                         numberOfLines={1}
                       >
                         {endDate ? formatDisplayDate(endDate) : t('reminders.field_end_off')}
@@ -340,9 +346,9 @@ export default function ReminderFormBody({
                     style={styles.recentProp}
                     onPress={() => openSheet('time')}
                   >
-                    <View style={styles.scheduleRow}>
-                      <Text style={styles.scheduleLabel}>{t('reminders.field_time')}</Text>
-                      <Text style={[styles.scheduleValue, !time && styles.placeholder]} numberOfLines={1}>
+                    <View style={[styles.scheduleRow, rowDir]}>
+                      <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_time')}</Text>
+                      <Text style={[styles.scheduleValue, valueAlign, !time && styles.placeholder]} numberOfLines={1}>
                         {time ? formatTimeDisplay(time) : t('reminders.field_time_placeholder')}
                       </Text>
                     </View>
@@ -352,9 +358,9 @@ export default function ReminderFormBody({
                     style={styles.recentProp}
                     onPress={() => openSheet('repeat')}
                   >
-                    <View style={styles.scheduleRow}>
-                      <Text style={styles.scheduleLabel}>{t('reminders.field_repeat')}</Text>
-                      <Text style={styles.scheduleRepeatValue} numberOfLines={1}>
+                    <View style={[styles.scheduleRow, rowDir]}>
+                      <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_repeat')}</Text>
+                      <Text style={[styles.scheduleRepeatValue, valueAlign]} numberOfLines={1}>
                         {repeatToggleLabel(repeat)}
                       </Text>
                     </View>
@@ -365,10 +371,10 @@ export default function ReminderFormBody({
                       style={styles.recentProp}
                       onPress={() => openSheet('alert')}
                     >
-                      <View style={styles.scheduleRow}>
-                        <Text style={styles.scheduleLabel}>{t('reminders.field_alert')}</Text>
+                      <View style={[styles.scheduleRow, rowDir]}>
+                        <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_alert')}</Text>
                         <Text
-                          style={alert === 'off' ? styles.scheduleRepeatValue : styles.scheduleValue}
+                          style={[alert === 'off' ? styles.scheduleRepeatValue : styles.scheduleValue, valueAlign]}
                           numberOfLines={1}
                         >
                           {alertFieldLabel(alert)}
@@ -389,43 +395,43 @@ export default function ReminderFormBody({
             >
               <View style={styles.addScheduleRows}>
                 <ScheduleSlot readOnly={readOnly} style={styles.addScheduleRow} onPress={() => openSheet('start')}>
-                  <View style={styles.scheduleRow}>
-                    <Text style={styles.scheduleLabel}>{t('reminders.field_start')}</Text>
-                    <Text style={[styles.scheduleValue, !date && styles.placeholder]} numberOfLines={1}>
+                  <View style={[styles.scheduleRow, rowDir]}>
+                    <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_start')}</Text>
+                    <Text style={[styles.scheduleValue, valueAlign, !date && styles.placeholder]} numberOfLines={1}>
                       {date ? formatDisplayDate(date) : t('reminders.field_date_placeholder')}
                     </Text>
                   </View>
                 </ScheduleSlot>
                 <ScheduleSlot readOnly={readOnly} style={styles.addScheduleRow} onPress={() => openSheet('end')}>
-                  <View style={styles.scheduleRow}>
-                    <Text style={styles.scheduleLabel}>{t('reminders.field_end')}</Text>
-                    <Text style={endDate ? styles.scheduleValue : styles.scheduleRepeatValue} numberOfLines={1}>
+                  <View style={[styles.scheduleRow, rowDir]}>
+                    <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_end')}</Text>
+                    <Text style={[endDate ? styles.scheduleValue : styles.scheduleRepeatValue, valueAlign]} numberOfLines={1}>
                       {endDate ? formatDisplayDate(endDate) : t('reminders.field_end_off')}
                     </Text>
                   </View>
                 </ScheduleSlot>
                 <ScheduleSlot readOnly={readOnly} style={styles.addScheduleRow} onPress={() => openSheet('time')}>
-                  <View style={styles.scheduleRow}>
-                    <Text style={styles.scheduleLabel}>{t('reminders.field_time')}</Text>
-                    <Text style={[styles.scheduleValue, !time && styles.placeholder]} numberOfLines={1}>
+                  <View style={[styles.scheduleRow, rowDir]}>
+                    <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_time')}</Text>
+                    <Text style={[styles.scheduleValue, valueAlign, !time && styles.placeholder]} numberOfLines={1}>
                       {time ? formatTimeDisplay(time) : t('reminders.field_time_placeholder')}
                     </Text>
                   </View>
                 </ScheduleSlot>
                 <ScheduleSlot readOnly={readOnly} style={styles.addScheduleRow} onPress={() => openSheet('repeat')}>
-                  <View style={styles.scheduleRow}>
-                    <Text style={styles.scheduleLabel}>{t('reminders.field_repeat')}</Text>
-                    <Text style={styles.scheduleRepeatValue} numberOfLines={1}>
+                  <View style={[styles.scheduleRow, rowDir]}>
+                    <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_repeat')}</Text>
+                    <Text style={[styles.scheduleRepeatValue, valueAlign]} numberOfLines={1}>
                       {repeatToggleLabel(repeat)}
                     </Text>
                   </View>
                 </ScheduleSlot>
                 {showAlertField ? (
                   <ScheduleSlot readOnly={readOnly} style={styles.addScheduleRow} onPress={() => openSheet('alert')}>
-                    <View style={styles.scheduleRow}>
-                      <Text style={styles.scheduleLabel}>{t('reminders.field_alert')}</Text>
+                    <View style={[styles.scheduleRow, rowDir]}>
+                      <Text style={[styles.scheduleLabel, align]}>{t('reminders.field_alert')}</Text>
                       <Text
-                        style={alert === 'off' ? styles.scheduleRepeatValue : styles.scheduleValue}
+                        style={[alert === 'off' ? styles.scheduleRepeatValue : styles.scheduleValue, valueAlign]}
                         numberOfLines={1}
                       >
                         {alertFieldLabel(alert)}
@@ -457,7 +463,7 @@ export default function ReminderFormBody({
             ]}
           >
             <View style={[styles.noteInner, { minHeight: 50, gap: 6 }]}>
-              <Text style={styles.noteLabel}>{t('reminders.field_description')}</Text>
+              <Text style={[styles.noteLabel, align]}>{t('reminders.field_description')}</Text>
               <AppTextInput
                 style={styles.noteInput}
                 value={note}
@@ -700,7 +706,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     includeFontPadding: false,
   },
   categoryRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
   },
@@ -760,7 +765,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     backgroundColor: c.background,
   },
   scheduleRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 20,

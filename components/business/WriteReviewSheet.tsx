@@ -131,7 +131,7 @@ export default function WriteReviewSheet({
                   {t('business.experience')}
                 </Text>
               </View>
-              <View style={[styles.scores, headerRowDirection(isRTL)]}>
+              <View style={[styles.scores, styles.scoresLtr]}>
                 {SCORES.map((score) => {
                   const selected = rating === score;
                   return (
@@ -278,6 +278,10 @@ const makeStyles = (c: ThemeColors) =>
       flexWrap: 'nowrap',
       gap: 10,
       alignSelf: 'stretch',
+    },
+    scoresLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
     },
     score: {
       width: 42,

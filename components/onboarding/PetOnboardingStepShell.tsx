@@ -13,6 +13,8 @@ import { dismissKeyboard } from '@/components/ui/keyboardUtils';
 import { t } from '@/i18n';
 import { type ThemeColors, Radius, Spacing, FontSize } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection } from '@/utils/rtl';
 
 interface PetOnboardingStepShellProps {
   step: number;
@@ -28,6 +30,7 @@ export default function PetOnboardingStepShell({
   children,
 }: PetOnboardingStepShellProps) {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const { horizontalPadding, contentWidth } = usePetOnboardingLayout();
 
   const doneBtnStyle = {
@@ -41,10 +44,10 @@ export default function PetOnboardingStepShell({
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.flex}>
-        <View style={[styles.header, { paddingHorizontal: horizontalPadding, paddingVertical: Spacing.md }]}>
+        <View style={[styles.header, headerRowDirection(isRTL), { paddingHorizontal: horizontalPadding, paddingVertical: Spacing.md }]}>
           <View style={styles.headerSide} />
           <OnboardingProgressDots currentStep={step} />
-          <View style={[styles.headerSide, styles.headerSideEnd]}>
+          <View style={[styles.headerSide, isRTL ? styles.headerSideStart : styles.headerSideEnd]}>
             {canContinue ? (
               <Pressable
                 onPress={onDone}
@@ -110,7 +113,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
     alignItems: 'center',
   },
   headerSide: {
@@ -118,6 +120,9 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   headerSideEnd: {
     alignItems: 'flex-end',
+  },
+  headerSideStart: {
+    alignItems: 'flex-start',
   },
   doneBtn: {
     backgroundColor: c.brand,

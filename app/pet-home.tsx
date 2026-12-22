@@ -36,7 +36,7 @@ import PetSwitcherSheet from '@/components/home/PetSwitcherSheet';
 import { SignOutModal } from '@/components/ui/ConfirmModal';
 import { pushDirect } from '@/utils/navigation';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 const blurModule = requireOptionalNativeModule('ExpoBlurView')
   ? (require('expo-blur') as { BlurView?: React.ComponentType<BlurViewProps>; default?: React.ComponentType<BlurViewProps> })
@@ -325,7 +325,7 @@ export default function HomeScreen() {
             onReturnHome={() => router.back()}
             onEditProfile={() => router.push('/profile/edit' as never)}
           >
-            <View style={styles.tabs}>
+            <View style={[styles.tabs, cardsRowDir, isRTL ? styles.tabsRtl : styles.tabsLtr]}>
               {(['overview', 'about'] as const).map((tab) => {
                 const selected = petTab === tab;
                 return (
@@ -401,7 +401,7 @@ export default function HomeScreen() {
           {(syncError || fetchError) ? (
             <View style={styles.errorBanner} pointerEvents="box-none">
               <View style={styles.errorBannerCard}>
-                <Text style={styles.errorBannerText}>{syncError ?? fetchError}</Text>
+                <Text style={[styles.errorBannerText, textAlignStart()]}>{syncError ?? fetchError}</Text>
                 <TouchableOpacity
                   onPress={() => {
                     if (syncError) retryBackendSync();
@@ -409,7 +409,7 @@ export default function HomeScreen() {
                   }}
                   disabled={isSyncing}
                 >
-                  <Text style={styles.errorBannerAction}>
+                  <Text style={[styles.errorBannerAction, textAlignStart()]}>
                     {isSyncing ? t('common.loading') : t('common.retry')}
                   </Text>
                 </TouchableOpacity>
@@ -510,10 +510,14 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
     },
     tabs: {
-      flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'flex-start',
       gap: 8,
+    },
+    tabsLtr: {
+      alignSelf: 'flex-start',
+    },
+    tabsRtl: {
+      alignSelf: 'flex-end',
     },
     tab: {
       height: 32,

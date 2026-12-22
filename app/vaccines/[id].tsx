@@ -47,6 +47,8 @@ import { useVaccinationQuery } from '@/hooks/useCachedQueries';
 import { queryClient } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
 import type { Vaccination } from '@/types/api';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 
 type PickerTarget = 'date' | 'next' | null;
 
@@ -66,6 +68,9 @@ export default function VaccineDetailsScreen() {
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { activePetId } = useActivePet();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   /** Gap under delete; SafeAreaView already handles the home indicator. */
   const deleteBottomPad = DELETE_BOTTOM_GAP;
 
@@ -308,7 +313,7 @@ export default function VaccineDetailsScreen() {
       {/* Dates */}
       <View style={styles.card}>
         <TouchableOpacity
-          style={styles.dateRow}
+          style={[styles.dateRow, rowDir]}
           onPress={() => {
             setPhotoSheetVisible(false);
             setViewerVisible(false);
@@ -317,12 +322,12 @@ export default function VaccineDetailsScreen() {
           }}
           activeOpacity={0.6}
         >
-          <Text style={styles.dateRowLabel}>{t('vaccines.vaccinated_on')}</Text>
-          <Text style={styles.dateRowValue}>{formatDisplayDate(vaccine.date)}</Text>
+          <Text style={[styles.dateRowLabel, align]}>{t('vaccines.vaccinated_on')}</Text>
+          <Text style={[styles.dateRowValue, { textAlign: textEnd() }]}>{formatDisplayDate(vaccine.date)}</Text>
         </TouchableOpacity>
         <View style={styles.divider} />
         <TouchableOpacity
-          style={styles.dateRow}
+          style={[styles.dateRow, rowDir]}
           onPress={() => {
             setPhotoSheetVisible(false);
             setViewerVisible(false);
@@ -331,8 +336,8 @@ export default function VaccineDetailsScreen() {
           }}
           activeOpacity={0.6}
         >
-          <Text style={styles.dateRowLabel}>{t('vaccines.valid_until')}</Text>
-          <Text style={[styles.dateRowValue, !vaccine.next_date && styles.dateRowPlaceholder]}>
+          <Text style={[styles.dateRowLabel, align]}>{t('vaccines.valid_until')}</Text>
+          <Text style={[styles.dateRowValue, { textAlign: textEnd() }, !vaccine.next_date && styles.dateRowPlaceholder]}>
             {vaccine.next_date
               ? formatDisplayDate(vaccine.next_date)
               : t('vaccines.field_next_placeholder')}
@@ -342,14 +347,14 @@ export default function VaccineDetailsScreen() {
 
       {/* Proof photo */}
       <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('vaccines.proof_photo')}</Text>
+        <Text style={[styles.sectionLabel, align]}>{t('vaccines.proof_photo')}</Text>
         {vaccine.photo_url ? (
           <View style={styles.photoWrap}>
             <TouchableOpacity activeOpacity={0.9} onPress={openPhotoSheet} style={styles.photoTouchable}>
               <Image source={{ uri: vaccine.photo_url }} style={styles.photo} contentFit="cover" />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.expandButton}
+              style={[styles.expandButton, isRTL ? styles.expandButtonRtl : styles.expandButtonLtr]}
               onPress={() => {
                 setPhotoSheetVisible(false);
                 setPicker(null);
@@ -571,17 +576,16 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     }),
   },
   dateRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: Spacing.sm,
+    gap: Spacing.md,
   },
   dateRowLabel: {
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
     color: c.primaryText,
     flex: 1,
-    marginEnd: Spacing.md,
   },
   dateRowValue: {
     fontFamily: 'Rubik-Regular',
@@ -618,13 +622,18 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   expandButton: {
     position: 'absolute',
     top: Spacing.sm,
-    end: Spacing.sm,
     width: 32,
     height: 32,
     borderRadius: 8,
     backgroundColor: c.photoChip,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  expandButtonLtr: {
+    right: Spacing.sm,
+  },
+  expandButtonRtl: {
+    left: Spacing.sm,
   },
   photoOverlay: {
     ...StyleSheet.absoluteFillObject,

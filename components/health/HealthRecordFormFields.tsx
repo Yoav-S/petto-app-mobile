@@ -5,6 +5,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText, NAME_FIELD_TEXT } from '@/constants/textField';
 import { useDeferredFocus } from '@/hooks/useDeferredFocus';
 import AppTextInput from '@/components/ui/AppTextInput';
+import { textAlignStart } from '@/utils/rtl';
 
 const CARD_SHADOW = {
   shadowColor: '#2D2D2A',
@@ -131,7 +132,7 @@ function DescriptionFieldCard({
   return (
     <FieldCardShell cardStyle={cardStyle}>
       <View style={[styles.inner, styles.descriptionInner]}>
-        <Text style={styles.floatingLabel}>{label}</Text>
+        <Text style={[styles.floatingLabel, textAlignStart()]}>{label}</Text>
         <AppTextInput
           style={styles.descriptionInput}
           value={value}

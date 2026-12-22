@@ -42,6 +42,8 @@ import {
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 
 type DateSheet = 'date' | 'next' | null;
 
@@ -52,6 +54,9 @@ export default function AddVaccineScreen() {
   const toast = useToast();
   const { activePetId } = useActivePet();
   const { contentWidth } = useResponsiveLayout();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
 
   const [name, setName] = useState('');
   const [date, setDate] = useState(todayIsoDate);
@@ -266,23 +271,23 @@ export default function AddVaccineScreen() {
             ]}
           >
             <TouchableOpacity
-              style={styles.dateRow}
+              style={[styles.dateRow, rowDir]}
               onPress={() => openDateSheet('date')}
               activeOpacity={0.6}
             >
-              <Text style={styles.dateRowLabel}>{t('vaccines.vaccinated_on')}</Text>
-              <Text style={styles.dateRowValue}>{formatDisplayDate(date)}</Text>
+              <Text style={[styles.dateRowLabel, align]}>{t('vaccines.vaccinated_on')}</Text>
+              <Text style={[styles.dateRowValue, { textAlign: textEnd() }]}>{formatDisplayDate(date)}</Text>
             </TouchableOpacity>
 
             <View style={styles.divider} />
 
             <TouchableOpacity
-              style={styles.dateRow}
+              style={[styles.dateRow, rowDir]}
               onPress={() => openDateSheet('next')}
               activeOpacity={0.6}
             >
-              <Text style={styles.dateRowLabel}>{t('vaccines.valid_until')}</Text>
-              <Text style={styles.dateRowValue}>{formatDisplayDate(nextDate)}</Text>
+              <Text style={[styles.dateRowLabel, align]}>{t('vaccines.valid_until')}</Text>
+              <Text style={[styles.dateRowValue, { textAlign: textEnd() }]}>{formatDisplayDate(nextDate)}</Text>
             </TouchableOpacity>
           </View>
 
@@ -301,7 +306,7 @@ export default function AddVaccineScreen() {
               },
             ]}
           >
-            <Text style={styles.sectionLabel}>
+            <Text style={[styles.sectionLabel, align]}>
               {t('vaccines.proof_photo')}
               <Text style={styles.requiredMark}> *</Text>
             </Text>
@@ -311,7 +316,7 @@ export default function AddVaccineScreen() {
                   <Image source={{ uri: photoUri }} style={styles.photo} contentFit="cover" />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.expandButton}
+                  style={[styles.expandButton, isRTL ? styles.expandButtonRtl : styles.expandButtonLtr]}
                   onPress={openViewer}
                   hitSlop={8}
                 >
@@ -423,16 +428,15 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     }),
   },
   dateRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.md,
   },
   dateRowLabel: {
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
     color: c.primaryText,
     flex: 1,
-    marginEnd: Spacing.md,
   },
   dateRowValue: {
     fontFamily: 'Rubik-Regular',
@@ -467,13 +471,18 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   expandButton: {
     position: 'absolute',
     top: Spacing.sm,
-    end: Spacing.sm,
     width: 32,
     height: 32,
     borderRadius: 8,
     backgroundColor: c.photoChip,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  expandButtonLtr: {
+    right: Spacing.sm,
+  },
+  expandButtonRtl: {
+    left: Spacing.sm,
   },
   photoPlaceholder: {
     backgroundColor: c.category.vaccinesBg,

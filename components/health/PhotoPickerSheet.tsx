@@ -5,8 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
+import { headerRowDirection } from '@/utils/rtl';
 
 interface PhotoPickerSheetProps {
   visible: boolean;
@@ -17,6 +19,7 @@ interface PhotoPickerSheetProps {
 export default function PhotoPickerSheet({ visible, onClose, onAdd }: PhotoPickerSheetProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
   const photos: string[] = [];
 
   return (
@@ -24,7 +27,7 @@ export default function PhotoPickerSheet({ visible, onClose, onAdd }: PhotoPicke
         <View style={styles.sheet}>
           <View style={styles.dragHandle} />
           
-          <View style={styles.header}>
+          <View style={[styles.header, headerRowDirection(isRTL)]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.title}>Change photo</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -90,7 +93,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     marginBottom: Spacing.md,
   },
   header: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,

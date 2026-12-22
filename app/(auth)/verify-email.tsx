@@ -162,7 +162,7 @@ export default function VerifyEmailScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('auth.otp_a11y')}
             >
-              <View style={styles.otpRow} pointerEvents="none">
+              <View style={[styles.otpRow, { direction: 'ltr' }]} pointerEvents="none">
                 {Array.from({ length: OTP_LENGTH }).map((_, i) => {
                   const isActive = isFocused && i === activeIndex;
                   const isFilled = Boolean(otp[i]);

@@ -21,7 +21,8 @@ import ScrollFadeBand from '@/components/ui/ScrollFadeBand';
 import { categoryLabel } from '@/components/pickers/CategoryPickerSheet';
 import { formatSheetClockTime } from '@/components/reminders/reminderFormShared';
 import { t } from '@/i18n';
-import { textEnd } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
 import type { Reminder } from '@/types/api';
 import {
   REMINDER_CATEGORIES,
@@ -33,7 +34,6 @@ import {
   formatDisplayDate,
   todayIsoDate,
 } from '@/utils/calendar';
-import { textAlignStart } from '@/utils/rtl';
 
 const SLOP = 8;
 /** Any slide past this commits. The sheet no longer waits for the halfway point. */
@@ -67,21 +67,35 @@ function historyDayLabel(date: string): string {
 
 function HistoryRow({ item }: { item: Reminder }) {
   const styles = useThemedStyles(makeRowStyles);
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const completed = item.status === 'completed';
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        rowDir,
+        isRTL ? styles.cardPadRtl : styles.cardPadLtr,
+      ]}
+    >
       {completed ? <View style={styles.completedBar} /> : null}
-      <View style={[styles.content, !completed && styles.contentInset]}>
-        <View style={styles.line}>
-          <Text style={styles.category} numberOfLines={1}>
+      <View
+        style={[
+          styles.content,
+          !completed && (isRTL ? styles.contentInsetRtl : styles.contentInsetLtr),
+        ]}
+      >
+        <View style={[styles.line, rowDir]}>
+          <Text style={[styles.category, align]} numberOfLines={1}>
             {categoryLabel(rowCategory(item))}
           </Text>
           <Text style={styles.time} numberOfLines={1}>
             {formatSheetClockTime(item.time)}
           </Text>
         </View>
-        <View style={styles.line}>
-          <Text style={styles.desc} numberOfLines={1}>
+        <View style={[styles.line, rowDir]}>
+          <Text style={[styles.desc, align]} numberOfLines={1}>
             {item.title}
           </Text>
           <Text style={styles.day} numberOfLines={1}>
@@ -493,15 +507,19 @@ const makeRowStyles = (c: ThemeColors) =>
       width: '100%',
       minHeight: 90,
       boxSizing: 'border-box',
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
       borderRadius: 24,
       paddingTop: 7,
       paddingBottom: 7,
-      paddingEnd: 16,
       backgroundColor: c.background,
       overflow: 'hidden',
+    },
+    cardPadLtr: {
+      paddingRight: 16,
+    },
+    cardPadRtl: {
+      paddingLeft: 16,
     },
     completedBar: {
       width: 6,
@@ -514,12 +532,14 @@ const makeRowStyles = (c: ThemeColors) =>
       minWidth: 0,
       gap: 6,
     },
-    contentInset: {
-      marginStart: 16,
+    contentInsetLtr: {
+      marginLeft: 16,
+    },
+    contentInsetRtl: {
+      marginRight: 16,
     },
     line: {
       height: 20,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,

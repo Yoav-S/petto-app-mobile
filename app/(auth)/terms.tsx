@@ -88,7 +88,7 @@ export default function TermsScreen() {
       fadeBottomInset={0}
       chrome={
         <View style={[styles.header, { paddingTop: headerTopPad }]}>
-          <View style={styles.backRow}>
+          <View style={[styles.backRow, { direction: 'ltr', alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
             <HeaderIconButton
               onPress={() => router.back()}
               accessibilityLabel={t('petOnboarding.back')}

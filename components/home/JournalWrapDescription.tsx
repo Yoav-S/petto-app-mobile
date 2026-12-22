@@ -96,7 +96,7 @@ export default function JournalWrapDescription({
   fabTop: _fabTop,
   style,
 }: JournalWrapDescriptionProps) {
-  useLocale();
+  const { isRTL } = useLocale();
   const boxRef = useRef<View>(null);
   const [width, setWidth] = useState(0);
   const [first, setFirst] = useState(text);
@@ -121,7 +121,7 @@ export default function JournalWrapDescription({
   return (
     <View
       ref={boxRef}
-      style={styles.box}
+      style={[styles.box, { direction: 'ltr' }]}
       onLayout={(event) => {
         const next = Math.round(event.nativeEvent.layout.width);
         setWidth((prev) => (prev === next ? prev : next));
@@ -129,7 +129,7 @@ export default function JournalWrapDescription({
     >
       {firstWidth > 0 ? (
         <View
-          style={[styles.measureWrap, { width: firstWidth }]}
+          style={[styles.measureWrap, isRTL ? styles.measureRtl : styles.measureLtr, { width: firstWidth }]}
           pointerEvents="none"
           collapsable={false}
         >
@@ -158,7 +158,7 @@ export default function JournalWrapDescription({
 
       {rest && secondWidth > 0 ? (
         <View
-          style={[styles.measureWrap, { width: secondWidth }]}
+          style={[styles.measureWrap, isRTL ? styles.measureRtl : styles.measureLtr, { width: secondWidth }]}
           pointerEvents="none"
           collapsable={false}
         >
@@ -220,9 +220,14 @@ const styles = StyleSheet.create({
   },
   measureWrap: {
     position: 'absolute',
-    start: 0,
     top: 0,
     opacity: 0,
+  },
+  measureLtr: {
+    left: 0,
+  },
+  measureRtl: {
+    right: 0,
   },
   measure: {
     lineHeight: LINE_H,

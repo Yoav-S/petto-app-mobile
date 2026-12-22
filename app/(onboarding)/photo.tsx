@@ -32,7 +32,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { PET_PHOTO_STEP, PET_PHOTO_SHEET } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
-import { textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export default function PetPhotoOnboardingScreen() {
   const { isRTL } = useLocale();
@@ -184,6 +184,7 @@ export default function PetPhotoOnboardingScreen() {
       <View
         style={[
           styles.header,
+          headerRowDirection(isRTL),
           {
             marginTop: Math.max(8, PET_PHOTO_STEP.progressTop - insets.top),
             paddingHorizontal: PET_PHOTO_STEP.cardLeft,
@@ -327,6 +328,7 @@ export default function PetPhotoOnboardingScreen() {
               onPress={handleOpenSheet}
               style={[
                 styles.addPhotoBtn,
+                headerRowDirection(isRTL),
                 {
                   minWidth: PET_PHOTO_STEP.addBtnMinWidth,
                   minHeight: PET_PHOTO_STEP.addBtnHeight,
@@ -412,6 +414,7 @@ export default function PetPhotoOnboardingScreen() {
           <View
             style={[
               styles.sheetTitleRow,
+              headerRowDirection(isRTL),
               {
                 height: PET_PHOTO_SHEET.titleRowHeight,
                 marginTop: Spacing.md,
@@ -562,7 +565,6 @@ const makeStyles = (c: ThemeColors) =>
       flex: 1,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
     },
     headerCenter: {
@@ -595,7 +597,6 @@ const makeStyles = (c: ThemeColors) =>
       alignSelf: 'stretch',
     },
     addPhotoBtn: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       alignSelf: 'center',
@@ -640,7 +641,6 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'center',
     },
     sheetTitleRow: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       alignSelf: 'stretch',

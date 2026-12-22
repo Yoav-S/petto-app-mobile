@@ -11,10 +11,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
 import type { Journal } from '@/types/api';
-import { chevronForwardIcon } from '@/utils/rtl';
+import { chevronForwardIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 interface HealthRecordPickerSheetProps {
   visible: boolean;
@@ -33,11 +34,14 @@ export default function HealthRecordPickerSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, rowDir]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.title}>{t('journal.pick_record_title')}</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -59,16 +63,16 @@ export default function HealthRecordPickerSheet({
               showsVerticalScrollIndicator={false}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={styles.row}
+                  style={[styles.row, rowDir]}
                   onPress={() => onSelect(item)}
                   activeOpacity={0.75}
                 >
                   <View style={styles.rowText}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>
+                    <Text style={[styles.rowTitle, align]} numberOfLines={1}>
                       {item.title}
                     </Text>
                     {item.latest_note_preview ? (
-                      <Text style={styles.rowSubtitle} numberOfLines={1}>
+                      <Text style={[styles.rowSubtitle, align]} numberOfLines={1}>
                         {item.latest_note_preview}
                       </Text>
                     ) : null}
@@ -106,7 +110,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       minHeight: 32,
       marginBottom: 8,
@@ -127,7 +130,6 @@ const makeStyles = (c: ThemeColors) =>
       gap: 8,
     },
     row: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
       backgroundColor: c.surface,

@@ -29,7 +29,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { PET_NAME_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
-import { textAlignStart, textStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textStart } from '@/utils/rtl';
 
 const PET_NAME_REGEX = /^[\p{L}]+$/u;
 
@@ -39,7 +39,7 @@ function isValidPetName(name: string): boolean {
 }
 
 export default function PetNameOnboardingScreen() {
-  useLocale();
+  const { isRTL } = useLocale();
 
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -118,6 +118,7 @@ export default function PetNameOnboardingScreen() {
         <View
           style={[
             styles.header,
+            headerRowDirection(isRTL),
             {
               marginTop: Math.max(8, PET_NAME_STEP.progressTop - insets.top),
               paddingHorizontal: PET_NAME_STEP.cardLeft,
@@ -261,7 +262,6 @@ const makeStyles = (c: ThemeColors) =>
       flex: 1,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       minHeight: 32,
     },

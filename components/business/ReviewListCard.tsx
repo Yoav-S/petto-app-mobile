@@ -61,7 +61,7 @@ export default function ReviewListCard({
             <Text style={[styles.name, copyAlign]} numberOfLines={1}>
               {review.author_name || t('business.pet_parent')}
             </Text>
-            <View style={[styles.rating, isRTL ? styles.alignStartRtl : null]}>
+            <View style={[styles.rating, { direction: 'ltr' }, isRTL ? styles.alignStartRtl : null]}>
               <Star size={12} color={colors.primaryText} fill={colors.primaryText} />
               <Text style={styles.ratingText}>{formatRating(review.rating)}</Text>
             </View>

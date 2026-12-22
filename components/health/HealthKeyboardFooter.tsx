@@ -15,6 +15,7 @@ import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import {
   dismissKeyboard,
@@ -303,6 +304,7 @@ export function HealthKeyboardFooter({
 }: HealthKeyboardFooterProps) {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const { contentWidth } = useResponsiveLayout();
 
   const footerPadBottom = useMemo(
@@ -355,6 +357,7 @@ export function HealthKeyboardFooter({
               paddingHorizontal: FOOTER.padH,
               paddingTop: FOOTER.padTop,
               paddingBottom: Math.max(insets.bottom, 0) + FOOTER.doneSafeGap,
+              alignItems: isRTL ? 'flex-start' : 'flex-end',
             },
           ]}
         >

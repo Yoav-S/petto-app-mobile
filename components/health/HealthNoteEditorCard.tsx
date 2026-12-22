@@ -12,8 +12,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { centeredInputText } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 export function useHealthNoteCardLayout() {
   return useMemo(() => ({
@@ -64,6 +66,9 @@ export default function HealthNoteEditorCard({
 }: HealthNoteEditorCardProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const layout = useHealthNoteCardLayout();
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(photoUri) && !imageFailed;
@@ -151,12 +156,12 @@ export default function HealthNoteEditorCard({
 
         {reminderValue ? (
           <TouchableOpacity
-            style={styles.reminderRow}
+            style={[styles.reminderRow, rowDir]}
             activeOpacity={0.8}
             onPress={onReminderPress}
           >
-            <Text style={styles.reminderLabel}>{t('journal.reminder_label')}</Text>
-            <Text style={styles.reminderValue} numberOfLines={1}>
+            <Text style={[styles.reminderLabel, align]}>{t('journal.reminder_label')}</Text>
+            <Text style={[styles.reminderValue, align]} numberOfLines={1}>
               {reminderValue}
             </Text>
           </TouchableOpacity>
@@ -165,6 +170,7 @@ export default function HealthNoteEditorCard({
         <View
           style={[
             styles.iconRow,
+            rowDir,
             { height: layout.iconRowHeight, gap: layout.iconRowGap },
           ]}
         >
@@ -230,8 +236,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     alignSelf: 'stretch',
   },
   reminderRow: {
-    // Root View `direction` mirrors row; do not row-reverse again.
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flexWrap: 'nowrap',
@@ -251,7 +255,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flexShrink: 1,
   },
   iconRow: {
-    flexDirection: 'row',
     alignItems: 'center',
   },
 });

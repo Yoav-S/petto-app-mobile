@@ -394,7 +394,7 @@ export default function AccountSettingsScreen() {
               ) : (
                 <OnboardingPhotoAdd width={PHOTO_SIZE} height={PHOTO_SIZE} />
               )}
-              <View style={styles.photoEdit} pointerEvents="none">
+              <View style={[styles.photoEdit, isRTL ? styles.photoEditRtl : styles.photoEditLtr]} pointerEvents="none">
                 <Pencil size={16} color={colors.primaryText} strokeWidth={1} />
               </View>
             </Pressable>
@@ -496,14 +496,14 @@ export default function AccountSettingsScreen() {
             }}
           />
           <View style={styles.otpCard}>
-            <Text style={styles.otpTitle}>{t('settings.account_email_otp_title')}</Text>
-            <Text style={styles.otpBody}>{t('settings.account_email_otp_body')}</Text>
+            <Text style={[styles.otpTitle, labelAlign]}>{t('settings.account_email_otp_title')}</Text>
+            <Text style={[styles.otpBody, labelAlign]}>{t('settings.account_email_otp_body')}</Text>
             <AppTextInput
               value={otp}
               onChangeText={(value) => setOtp(value.replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad"
               maxLength={6}
-              style={styles.otpInput}
+              style={[styles.otpInput, { textAlign: 'center', writingDirection: 'ltr' }]}
               placeholder="000000"
               placeholderTextColor={colors.secondaryText}
             />
@@ -522,7 +522,7 @@ export default function AccountSettingsScreen() {
               )}
             </TouchableOpacity>
             <TouchableOpacity onPress={cancelEmailChange} style={styles.otpCancel}>
-              <Text style={styles.otpCancelLabel}>{t('common.cancel')}</Text>
+              <Text style={[styles.otpCancelLabel, labelAlign]}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -579,7 +579,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     photoEdit: {
       position: 'absolute',
-      end: 8,
       bottom: 8,
       width: 24,
       height: 24,
@@ -594,6 +593,12 @@ const makeStyles = (c: ThemeColors) =>
       shadowRadius: 8,
       boxShadow: '0px 3px 8px rgba(31, 31, 31, 0.059)',
       elevation: 3,
+    },
+    photoEditLtr: {
+      right: 8,
+    },
+    photoEditRtl: {
+      left: 8,
     },
     nameInput: {
       alignSelf: 'stretch',

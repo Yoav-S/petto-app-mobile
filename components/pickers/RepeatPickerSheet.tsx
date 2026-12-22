@@ -7,6 +7,8 @@ import { Spacing, type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import { REPEAT_OPTIONS, type RepeatOption } from '@/services/reminders';
 
 interface RepeatPickerSheetProps {
@@ -24,11 +26,14 @@ export default function RepeatPickerSheet({ visible, value, onClose, onSelect }:
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.lg }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, rowDir]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.title}>{t('reminders.repeat_title')}</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -42,10 +47,10 @@ export default function RepeatPickerSheet({ visible, value, onClose, onSelect }:
               return (
                 <React.Fragment key={option}>
                   <Pressable
-                    style={styles.row}
+                    style={[styles.row, rowDir]}
                     onPress={() => onSelect(option)}
                   >
-                    <Text style={styles.rowText}>{repeatLabel(option)}</Text>
+                    <Text style={[styles.rowText, align]}>{repeatLabel(option)}</Text>
                     <View style={[styles.checkbox, isActive && styles.checkboxChecked]}>
                       {isActive ? (
                         <Ionicons name="checkmark" size={16} color={colors.button.primaryText} />
@@ -87,7 +92,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     elevation: 12,
   },
   header: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -111,7 +115,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   row: {
     height: 24,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -144,7 +147,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   dividerLine: {
     position: 'absolute',
     left: 0,
-    end: 0,
+    right: 0,
     top: 0,
     height: 0,
     borderTopWidth: 1,

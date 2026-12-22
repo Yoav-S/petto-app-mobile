@@ -6,8 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
+import { headerRowDirection } from '@/utils/rtl';
 
 interface EditPhotoSheetProps {
   visible: boolean;
@@ -30,6 +32,7 @@ export default function EditPhotoSheet({
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
@@ -40,7 +43,7 @@ export default function EditPhotoSheet({
             { paddingBottom: insets.bottom + Spacing.lg },
           ]}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, headerRowDirection(isRTL)]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.title}>
               {hasPhoto ? t('petOnboarding.photo_edit') : t('petOnboarding.photo_sheet_title')}
@@ -117,7 +120,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     minHeight: 376,
   },
   header: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,

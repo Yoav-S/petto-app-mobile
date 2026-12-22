@@ -14,7 +14,7 @@ import { useThemedStyles } from '@/context/ThemeContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSettledModalVisible } from '@/components/ui/BottomSheetModal';
 import { useLocale, useT } from '@/context/LocaleContext';
-import { modalDirection } from '@/utils/rtl';
+import { headerRowDirection, modalDirection } from '@/utils/rtl';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -70,6 +70,7 @@ export function ConfirmDialogSurface({
 }: Omit<ConfirmModalProps, 'visible'>) {
   const t = useT();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const { contentWidth } = useResponsiveLayout();
   const modalWidth = Math.min(contentWidth + Spacing.lg * 2, MODAL.maxWidth);
 
@@ -94,7 +95,7 @@ export function ConfirmDialogSurface({
               <Text style={styles.message}>{message}</Text>
             </View>
 
-            <View style={[styles.buttonRow, { gap: MODAL.buttonRowGap }]}>
+            <View style={[styles.buttonRow, headerRowDirection(isRTL), { gap: MODAL.buttonRowGap }]}>
               {hideCancel ? null : (
                 <TouchableOpacity
                   style={styles.cancelButton}
@@ -250,7 +251,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   buttonRow: {
     width: '100%',
-    flexDirection: 'row',
     alignItems: 'stretch',
     justifyContent: 'center',
     flexWrap: 'nowrap',

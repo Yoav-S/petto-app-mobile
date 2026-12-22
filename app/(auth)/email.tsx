@@ -32,13 +32,13 @@ import {
 } from '@/constants/textField';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
-import { textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function EmailAuthScreen() {
-  useLocale();
+  const { isRTL } = useLocale();
   const router = useRouter();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
@@ -88,16 +88,19 @@ export default function EmailAuthScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <Pressable accessible={false} onPress={dismissKeyboard} style={styles.dismissArea}>
-          <OnboardingBackButton onPress={() => router.back()} style={styles.backBtn} />
+          <Pressable accessible={false} onPress={dismissKeyboard} style={[styles.dismissArea, { direction: 'ltr' }]}>
+          <OnboardingBackButton
+            onPress={() => router.back()}
+            style={[styles.backBtn, isRTL ? styles.backBtnRtl : styles.backBtnLtr]}
+          />
 
 
           <Text style={styles.title}>{t('auth.email_title')}</Text>
           <Text style={styles.subtitle}>{t('auth.email_subtitle')}</Text>
 
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>{t('auth.email_label')}</Text>
-            <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
+            <Text style={[styles.fieldLabel, textAlignStart()]}>{t('auth.email_label')}</Text>
+            <View style={[styles.inputWrap, headerRowDirection(isRTL), focused && styles.inputWrapFocused]}>
               <AppTextInput
                 ref={inputRef}
                 style={styles.input}
@@ -133,7 +136,7 @@ export default function EmailAuthScreen() {
             </View>
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={[styles.errorText, textAlignStart()]}>{error}</Text> : null}
 
           {canSubmit ? (
             <Pressable
@@ -178,8 +181,14 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     flexGrow: 1,
   },
   backBtn: {
-    alignSelf: 'flex-start',
+    direction: 'ltr',
     marginBottom: Spacing.lg,
+  },
+  backBtnLtr: {
+    alignSelf: 'flex-start',
+  },
+  backBtnRtl: {
+    alignSelf: 'flex-end',
   },
   title: {
     fontFamily: 'Rubik-Regular',
@@ -205,7 +214,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     color: c.secondaryText,
   },
   inputWrap: {
-    flexDirection: 'row',
     alignItems: 'center',
     borderWidth: SINGLE_LINE_FIELD.borderWidth,
     borderColor: c.border,

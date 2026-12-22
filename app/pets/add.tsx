@@ -265,7 +265,8 @@ export default function AddPetScreen() {
                   height: layout.photoInner,
                   borderRadius: layout.photoRadius,
                   marginTop: layout.photoInset,
-                  marginStart: layout.photoInset,
+                  marginLeft: isRTL ? 0 : layout.photoInset,
+                  marginRight: isRTL ? layout.photoInset : 0,
                 }}
                 contentFit="cover"
               />
@@ -324,6 +325,7 @@ export default function AddPetScreen() {
                     }}
                     style={[
                       styles.typeOption,
+                      headerRowDirection(isRTL),
                       {
                         minWidth: TYPE_CARD.chipW,
                         minHeight: TYPE_CARD.optionH,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { type ThemeColors } from '@/constants/theme';
@@ -29,8 +29,14 @@ export default function CategoriesScreen() {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [countsLoading, setCountsLoading] = useState(true);
+  const rows = useMemo(() => {
+    const out: BusinessCategory[][] = [];
+    for (let i = 0; i < CATEGORIES.length; i += 2) out.push(CATEGORIES.slice(i, i + 2));
+    return out;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,24 +59,28 @@ export default function CategoriesScreen() {
   return (
     <View style={[styles.screen, styles.shellLtr]}>
       <SettingsHeader title={t('home.categories')} rounded />
-      <ScrollView contentContainerStyle={[styles.grid, headerRowDirection(isRTL)]}>
-        {CATEGORIES.map((category) => (
-          <View key={category} style={styles.cell}>
-            <CategoryTile
-              wide
-              label={placeCategoryLabel(category)}
-              art={CATEGORY_ART[category]}
-              emoji={CATEGORY_EMOJI[category]}
-              count={!countsLoading && typeof counts?.[category] === 'number' ? counts[category] : null}
-              countLoading={countsLoading}
-              backgroundColor={colors.surface}
-              onPress={() =>
-                router.push({
-                  pathname: '/business/category/[category]',
-                  params: { category },
-                } as never)
-              }
-            />
+      <ScrollView contentContainerStyle={styles.grid}>
+        {rows.map((row) => (
+          <View key={row.join('-')} style={[styles.row, rowDir]}>
+            {row.map((category) => (
+              <View key={category} style={styles.cell}>
+                <CategoryTile
+                  wide
+                  label={placeCategoryLabel(category)}
+                  art={CATEGORY_ART[category]}
+                  emoji={CATEGORY_EMOJI[category]}
+                  count={!countsLoading && typeof counts?.[category] === 'number' ? counts[category] : null}
+                  countLoading={countsLoading}
+                  backgroundColor={colors.surface}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/business/category/[category]',
+                      params: { category },
+                    } as never)
+                  }
+                />
+              </View>
+            ))}
           </View>
         ))}
       </ScrollView>
@@ -88,15 +98,16 @@ const makeStyles = (c: ThemeColors) =>
       direction: 'ltr',
     },
     grid: {
-      flexWrap: 'wrap',
       paddingHorizontal: 20,
       paddingTop: 16,
       paddingBottom: 32,
       gap: 8,
     },
+    row: {
+      gap: 8,
+    },
     cell: {
-      width: '48%',
-      flexGrow: 1,
-      maxWidth: '48.8%',
+      flex: 1,
+      minWidth: 0,
     },
   });

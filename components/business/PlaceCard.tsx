@@ -98,7 +98,7 @@ export default function PlaceCard({
             {place.name}
           </Text>
           {typeof place.rating === 'number' ? (
-            <View style={[styles.ratingChip, rowDir]}>
+            <View style={[styles.ratingChip, styles.ratingChipLtr]}>
               <Star size={12} color="#F6F7F9" fill="#F6F7F9" />
               <Text style={styles.ratingText}>{formatRating(place.rating)}</Text>
             </View>
@@ -252,6 +252,10 @@ function makeStyles(colors: ThemeColors) {
       backgroundColor: '#004741',
       paddingHorizontal: 6,
     },
+    ratingChipLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
+    },
     ratingText: {
       fontFamily: 'Rubik-Medium',
       fontSize: 10,
@@ -263,6 +267,7 @@ function makeStyles(colors: ThemeColors) {
       minHeight: 16,
       flexWrap: 'wrap',
       alignItems: 'center',
+      justifyContent: 'flex-start',
       gap: 6,
       rowGap: 6,
     },

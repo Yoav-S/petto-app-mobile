@@ -9,8 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { t } from '@/i18n';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import {
   REMINDER_CATEGORIES,
   reminderCategoryIconFor,
@@ -37,12 +39,15 @@ export default function CategoryPickerSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const { contentWidth } = useResponsiveLayout();
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + Spacing.md }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, rowDir]}>
           <View style={styles.headerSpacer} />
           <Text style={styles.title} numberOfLines={1}>
             {t('reminders.category_title')}
@@ -63,16 +68,16 @@ export default function CategoryPickerSheet({
               return (
                 <Pressable
                   key={option}
-                  style={styles.row}
+                  style={[styles.row, rowDir]}
                   onPress={() => onSelect(option)}
                 >
-                  <View style={styles.rowLeft}>
+                  <View style={[styles.rowLeft, rowDir]}>
                     <Image
                       source={reminderCategoryIconFor(option)}
                       style={styles.rowIcon}
                       resizeMode="contain"
                     />
-                    <Text style={[styles.rowText, isActive && styles.rowTextActive]}>
+                    <Text style={[styles.rowText, align, isActive && styles.rowTextActive]}>
                       {categoryLabel(option)}
                     </Text>
                   </View>
@@ -115,7 +120,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 22,
@@ -149,17 +153,15 @@ const makeStyles = (c: ThemeColors) =>
     row: {
       minHeight: 40,
       paddingVertical: 8,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       position: 'relative',
+      gap: 12,
     },
     rowLeft: {
-      flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       flex: 1,
-      paddingRight: 12,
     },
     rowIcon: {
       width: 28,
@@ -176,7 +178,7 @@ const makeStyles = (c: ThemeColors) =>
     divider: {
       position: 'absolute',
       left: 0,
-      end: 0,
+      right: 0,
       bottom: 0,
       height: StyleSheet.hairlineWidth,
       backgroundColor: c.border,

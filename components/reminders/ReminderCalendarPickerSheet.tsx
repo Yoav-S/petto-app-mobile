@@ -11,9 +11,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import CalendarPickerCore from '@/components/pickers/CalendarPickerCore';
 import { t } from '@/i18n';
+import { headerRowDirection } from '@/utils/rtl';
 import { parseIsoDate, minReminderDateIso, toIsoDate, isIsoDateBefore } from '@/utils/calendar';
 
 interface ReminderCalendarPickerSheetProps {
@@ -40,6 +42,7 @@ export default function ReminderCalendarPickerSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const [draft, setDraft] = useState<Date | null>(parseIsoDate(value));
   const [resetKey, setResetKey] = useState(0);
   const earliest = minDate ?? minReminderDateIso();
@@ -70,7 +73,7 @@ export default function ReminderCalendarPickerSheet({
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, headerRowDirection(isRTL)]}>
             <View style={styles.headerSpacer} />
             <Text style={styles.title}>{title ?? t('reminders.field_date')}</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -132,7 +135,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 32,

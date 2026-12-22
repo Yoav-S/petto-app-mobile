@@ -18,7 +18,7 @@ import { openSystemDirections, openSystemPhones } from '@/services/systemApps';
 import { formatKm } from '@/utils/localeFormat';
 import { isServiceArea } from '@/utils/locationModel';
 import { placeCategoryChipLabel } from '@/utils/placeCategoryLabel';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 
 const CARD_HEIGHT = 132;
 const IMAGE_WIDTH = 124;
@@ -123,7 +123,7 @@ export default function MapPlacePreviewCard({
               {place.name}
             </Text>
             {showDistance ? (
-              <Text style={styles.distance} numberOfLines={1}>
+              <Text style={[styles.distance, { textAlign: textEnd() }]} numberOfLines={1}>
                 {formatKm(place.distance_km!)}
               </Text>
             ) : null}
@@ -131,7 +131,7 @@ export default function MapPlacePreviewCard({
           <View style={[styles.services, rowDir]}>
             {categories.map((category) => (
               <View key={category} style={styles.chip}>
-                <Text style={styles.chipText} numberOfLines={1}>
+                <Text style={[styles.chipText, copyAlign]} numberOfLines={1}>
                   {placeCategoryChipLabel(category)}
                 </Text>
               </View>
@@ -139,7 +139,7 @@ export default function MapPlacePreviewCard({
           </View>
           {status ? (
             <View style={[styles.statusRow, rowDir]}>
-              <Text style={[styles.status, { color: status.color }]} numberOfLines={1}>
+              <Text style={[styles.status, copyAlign, { color: status.color }]} numberOfLines={1}>
                 {status.label}
               </Text>
               <View style={[styles.statusDot, { backgroundColor: status.color }]} />

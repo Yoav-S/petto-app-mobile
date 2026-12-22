@@ -12,6 +12,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText } from '@/constants/textField';
 import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
+import { textAlignStart } from '@/utils/rtl';
 
 interface VaccineClinicFieldProps {
   value: string;
@@ -36,7 +37,7 @@ export default function VaccineClinicField({
   return (
     <View style={[styles.card, style]}>
       <View style={styles.inner}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, textAlignStart()]}>{label}</Text>
         <AppTextInput
           style={styles.input}
           value={value}

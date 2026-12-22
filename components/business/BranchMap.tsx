@@ -12,6 +12,7 @@ import { Image } from 'expo-image';
 import { MapPin } from 'lucide-react-native';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import type { BusinessCategory, PlaceLocation } from '@/services/places';
 import {
@@ -113,6 +114,7 @@ export default function BranchMap({
   onPressPin?: (pin: BranchMapPin) => void;
 }) {
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const fitted = useMemo(
     () => fitPins(pins, size.width, size.height),
@@ -237,7 +239,7 @@ export default function BranchMap({
           })}
         </Animated.View>
       </View>
-      <Text style={styles.credit} pointerEvents="none">
+      <Text style={[styles.credit, isRTL ? styles.creditRtl : styles.creditLtr]} pointerEvents="none">
         © OpenStreetMap
       </Text>
     </View>
@@ -259,11 +261,16 @@ const makeStyles = (c: ThemeColors) =>
     },
     credit: {
       position: 'absolute',
-      start: 8,
       bottom: 6,
       fontFamily: 'Rubik-Regular',
       fontSize: 9,
       lineHeight: 12,
       color: c.secondaryText,
+    },
+    creditLtr: {
+      left: 8,
+    },
+    creditRtl: {
+      right: 8,
     },
   });

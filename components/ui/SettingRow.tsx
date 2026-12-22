@@ -4,6 +4,8 @@ import ListRowPressable from '@/components/ui/ListRowPressable';
 import { Spacing, type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 interface SettingRowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -26,18 +28,21 @@ export default function SettingRow({
 }: SettingRowProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   return (
     <>
       <ListRowPressable
-        style={styles.container}
+        style={[styles.container, rowDir]}
         onPress={onPress}
         disabled={!onPress}
       >
-        <View style={styles.left}>
-          <Ionicons name={icon} size={20} color={colors.primaryText} style={styles.icon} />
-          <Text style={styles.label}>{label}</Text>
+        <View style={[styles.left, rowDir]}>
+          <Ionicons name={icon} size={20} color={colors.primaryText} />
+          <Text style={[styles.label, align]}>{label}</Text>
         </View>
-        <Text style={styles.value}>{value}</Text>
+        <Text style={[styles.value, align]}>{value}</Text>
       </ListRowPressable>
       
       {isExpanded && children && (
@@ -53,17 +58,13 @@ export default function SettingRow({
 
 const makeStyles = (c: ThemeColors) => StyleSheet.create({
   container: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: Spacing.md,
   },
   left: {
-    flexDirection: 'row',
     alignItems: 'center',
-  },
-  icon: {
-    marginEnd: Spacing.sm,
+    gap: Spacing.sm,
   },
   label: {
     fontFamily: 'Rubik-Medium',

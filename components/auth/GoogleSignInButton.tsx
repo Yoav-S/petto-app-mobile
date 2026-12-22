@@ -11,6 +11,8 @@ import { useAuth } from '@/context/AuthContext';
 import { Radius, Spacing, type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 interface GoogleSignInButtonProps {
   label?: string;
@@ -22,6 +24,7 @@ export default function GoogleSignInButton({
   const { signInWithGoogle, isGoogleLoading, googleAuthError } = useAuth();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
 
   return (
     <View>
@@ -29,7 +32,7 @@ export default function GoogleSignInButton({
         <Text style={styles.errorText}>{googleAuthError}</Text>
       ) : null}
       <TouchableOpacity
-        style={[styles.button, isGoogleLoading && styles.buttonDisabled]}
+        style={[styles.button, headerRowDirection(isRTL), isGoogleLoading && styles.buttonDisabled]}
         onPress={signInWithGoogle}
         disabled={isGoogleLoading}
         activeOpacity={0.8}
@@ -43,7 +46,7 @@ export default function GoogleSignInButton({
               size={20}
               color={colors.primaryText}
             />
-            <Text style={styles.buttonText}>{label}</Text>
+            <Text style={[styles.buttonText, textAlignStart()]}>{label}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -61,7 +64,6 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   },
   button: {
     ...PRIMARY_BUTTON,
-    flexDirection: 'row',
     backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',

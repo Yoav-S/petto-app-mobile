@@ -14,6 +14,7 @@ import { t } from '@/i18n';
 import type { Pet } from '@/types/api';
 import { AddPetRow, PetSwitcherRow } from '@/components/home/PetSwitcherRows';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
+import { useLocale } from '@/context/LocaleContext';
 
 interface PetSwitcherSheetProps {
   visible: boolean;
@@ -35,6 +36,7 @@ export default function PetSwitcherSheet({
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
@@ -42,7 +44,7 @@ export default function PetSwitcherSheet({
         <View style={styles.header}>
           <Text style={styles.title}>{t('home.pets_title')}</Text>
           <HeaderIconButton
-            style={styles.closeBtn}
+            style={[styles.closeBtn, isRTL ? styles.closeBtnRtl : styles.closeBtnLtr]}
             onPress={onClose}
             accessibilityLabel={t('common.cancel')}
           >
@@ -110,7 +112,12 @@ const makeStyles = (c: ThemeColors) =>
     },
     closeBtn: {
       position: 'absolute',
-      end: 0,
+    },
+    closeBtnLtr: {
+      right: 0,
+    },
+    closeBtnRtl: {
+      left: 0,
     },
     listBlock: {
       gap: 16,

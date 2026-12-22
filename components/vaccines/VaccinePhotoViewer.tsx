@@ -40,7 +40,11 @@ export default function VaccinePhotoViewer({ visible, uri, onClose }: VaccinePho
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
         <View
           pointerEvents="box-none"
-          style={[styles.closeWrap, { top: insets.top + Spacing.sm, end: Spacing.lg }]}
+          style={[
+            styles.closeWrap,
+            { top: insets.top + Spacing.sm },
+            isRTL ? { left: Spacing.lg } : { right: Spacing.lg },
+          ]}
         >
           <HeaderIconButton onPress={onClose} accessibilityLabel={t('petOnboarding.photo_close_a11y')}>
             <Ionicons name="close" size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />

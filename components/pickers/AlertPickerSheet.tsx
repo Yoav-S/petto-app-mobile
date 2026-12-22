@@ -13,8 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { t } from '@/i18n';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 import { ALERT_OPTIONS, type AlertOption } from '@/services/reminders';
 import { isAlertOptionPossible } from '@/components/reminders/reminderFormShared';
 
@@ -51,6 +53,9 @@ export default function AlertPickerSheet({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
+  const rowDir = headerRowDirection(isRTL);
+  const align = textAlignStart();
   const { height: windowHeight } = useWindowDimensions();
   const [draft, setDraft] = useState<AlertOption>(value);
 
@@ -80,13 +85,13 @@ export default function AlertPickerSheet({
           return (
             <React.Fragment key={option}>
               <Pressable
-                style={styles.row}
+                style={[styles.row, rowDir]}
                 disabled={!enabled}
                 onPress={() => {
                   if (enabled) setDraft(option);
                 }}
               >
-                <Text style={[styles.rowText, !enabled && styles.rowTextDisabled]}>
+                <Text style={[styles.rowText, align, !enabled && styles.rowTextDisabled]}>
                   {alertLabel(option)}
                 </Text>
                 <View style={[styles.checkbox, isActive && styles.checkboxChecked]}>
@@ -118,6 +123,8 @@ export default function AlertPickerSheet({
       styles.row,
       styles.rowText,
       styles.rowTextDisabled,
+      rowDir,
+      align,
     ],
   );
 
@@ -132,7 +139,7 @@ export default function AlertPickerSheet({
           },
         ]}
       >
-        <View style={styles.header}>
+        <View style={[styles.header, rowDir]}>
           <View style={styles.headerSpacer} />
           <Text style={styles.title}>{t('reminders.alert_title')}</Text>
           <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -186,7 +193,6 @@ const makeStyles = (c: ThemeColors) =>
       elevation: 12,
     },
     header: {
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: HEADER_BLOCK,
@@ -211,7 +217,6 @@ const makeStyles = (c: ThemeColors) =>
     },
     row: {
       height: ROW_H,
-      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
@@ -247,7 +252,7 @@ const makeStyles = (c: ThemeColors) =>
     dividerLine: {
       position: 'absolute',
       left: 0,
-      end: 0,
+      right: 0,
       top: 0,
       height: 0,
       borderTopWidth: 1,

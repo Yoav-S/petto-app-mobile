@@ -108,7 +108,7 @@ export default function MapSearchHeader({
                 accessibilityRole="button"
                 accessibilityState={{ selected: chip.active }}
               >
-                <Text style={[styles.chipText, chip.active ? styles.chipTextOn : null]} numberOfLines={1}>
+                <Text style={[styles.chipText, textAlignStart(), chip.active ? styles.chipTextOn : null]} numberOfLines={1}>
                   {chip.label}
                 </Text>
                 {chip.chevron ? (

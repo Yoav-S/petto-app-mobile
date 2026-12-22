@@ -19,7 +19,7 @@ import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { rememberPlaceReview, savePlaceReview } from '@/services/places';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { textAlignStart } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 
@@ -72,7 +72,7 @@ export default function BusinessReviewScreen() {
         <Pressable accessible={false} onPress={dismissKeyboard} style={styles.fields}>
           <View style={styles.experience}>
             <Text style={[styles.label, copyAlign]}>{t('business.experience')}</Text>
-            <View style={[styles.scores, headerRowDirection(isRTL)]}>
+            <View style={[styles.scores, styles.scoresLtr]}>
               {SCORES.map((score) => {
                 const selected = rating === score;
                 return (
@@ -143,6 +143,10 @@ const makeStyles = (c: ThemeColors) =>
     },
     scores: {
       gap: 4,
+    },
+    scoresLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
     },
     score: {
       width: 42,

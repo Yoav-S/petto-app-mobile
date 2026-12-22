@@ -32,7 +32,7 @@ import { fetchAccount } from '@/services/auth';
 import { describeGeoPoint, geoPlaceLabel, searchGeoPlaces, type GeoPlace } from '@/services/geo';
 import { getErrorMessage } from '@/services/errors';
 import { t } from '@/i18n';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
 import { useHeaderLayout } from '@/utils/headerLayout';
 import {
   formatDisplayDate,
@@ -262,7 +262,7 @@ export default function CreateLostFoundScreen() {
                   style={[styles.typeChip, petType === item ? styles.typeChipActive : null, headerRowDirection(isRTL)]}
                 >
                   <Text style={styles.typeEmoji}>{item === 'dog' ? '🐕' : '🐈'}</Text>
-                  <Text style={[styles.typeText, petType === item ? styles.typeTextActive : null]}>
+                  <Text style={[styles.typeText, textAlignStart(), petType === item ? styles.typeTextActive : null]}>
                     {t(`lostFound.${item}`)}
                   </Text>
                 </Pressable>
@@ -287,7 +287,7 @@ export default function CreateLostFoundScreen() {
                   ) : null}
                 </View>
               ) : (
-                <View style={styles.uploadEmpty}>
+                <View style={[styles.uploadEmpty, headerRowDirection(isRTL)]}>
                   <View style={styles.uploadIcon}>
                     <ImagePlus size={22} color={colors.secondaryText} />
                   </View>
@@ -356,13 +356,13 @@ export default function CreateLostFoundScreen() {
               {kind === 'lost' ? t('lostFound.when_lost') : t('lostFound.when_found')}
             </Text>
             <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setDateOpen(true)}>
-              <Text style={styles.whenLabel}>{t('lostFound.date')}</Text>
-              <Text style={styles.whenValue}>{formatDisplayDate(date)}</Text>
+              <Text style={[styles.whenLabel, align]}>{t('lostFound.date')}</Text>
+              <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayDate(date)}</Text>
             </Pressable>
             <View style={styles.divider} />
             <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setTimeOpen(true)}>
-              <Text style={styles.whenLabel}>{t('lostFound.time')}</Text>
-              <Text style={styles.whenValue}>{formatDisplayTime(time)}</Text>
+              <Text style={[styles.whenLabel, align]}>{t('lostFound.time')}</Text>
+              <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayTime(time)}</Text>
             </Pressable>
           </View>
 
@@ -485,7 +485,7 @@ const makeStyles = (c: ThemeColors) =>
       padding: 12,
       justifyContent: 'center',
     },
-    uploadEmpty: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    uploadEmpty: { alignItems: 'center', gap: 12 },
     uploadIcon: {
       width: 44,
       height: 44,

@@ -4,7 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { t, currentLocale } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import { formatHealthReminderValue } from '@/utils/calendar';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 /** Figma bell footprint ~12×13.3 inside a 16×16 tap area. */
 const ICON_BOX = 16;
@@ -25,6 +27,7 @@ export default function HealthListReminderMeta({
 }: HealthListReminderMetaProps) {
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
+  const { isRTL } = useLocale();
   const hasReminder = Boolean(date || time);
   const value = hasReminder
     ? formatHealthReminderValue(date, time, {
@@ -40,20 +43,22 @@ export default function HealthListReminderMeta({
   const padLeft = 2 * scale;
 
   return (
-    <View style={[styles.row, style]}>
+    <View style={[styles.row, headerRowDirection(isRTL), style]}>
       <View
         style={{
           width: box,
           height: box,
           paddingTop: padTop,
-          paddingStart: padLeft,
-          marginEnd: 4 * scale,
+          paddingLeft: isRTL ? 0 : padLeft,
+          paddingRight: isRTL ? padLeft : 0,
+          marginRight: isRTL ? 0 : 4 * scale,
+          marginLeft: isRTL ? 4 * scale : 0,
         }}
       >
         <Ionicons name="notifications-outline" size={iconSize} color={colors.secondaryText} />
       </View>
       <Text
-        style={[styles.value, { fontSize: 14 * scale, lineHeight: 20 * scale }]}
+        style={[styles.value, textAlignStart(), { fontSize: 14 * scale, lineHeight: 20 * scale }]}
         numberOfLines={1}
         ellipsizeMode="tail"
       >
@@ -65,7 +70,6 @@ export default function HealthListReminderMeta({
 
 const makeStyles = (c: ThemeColors) => StyleSheet.create({
   row: {
-    flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 1,
   },

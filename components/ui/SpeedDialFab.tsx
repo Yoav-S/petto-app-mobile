@@ -20,6 +20,8 @@ import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Figma 375×812: 56×56 at left 299 / top 728 → right 20, bottom 28. */
@@ -78,6 +80,7 @@ export default function SpeedDialFab({
 }: SpeedDialFabProps) {
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
+  const { isRTL } = useLocale();
   const { structuralScale, insets } = useResponsiveLayout();
   const s = structuralScale;
 
@@ -156,10 +159,11 @@ export default function SpeedDialFab({
         style={[
           styles.anchor,
           {
-            // Logical `end` mirrors with I18nManager RTL (trailing corner).
-            end: PAGE_HORIZONTAL_PADDING,
+            ...(isRTL
+              ? { left: PAGE_HORIZONTAL_PADDING }
+              : { right: PAGE_HORIZONTAL_PADDING }),
             bottom: bottom ?? Math.max(ADD_FAB.bottom * s, 16 + insets.bottom),
-            alignItems: 'flex-end',
+            alignItems: isRTL ? 'flex-start' : 'flex-end',
           },
           style,
         ]}
@@ -176,7 +180,7 @@ export default function SpeedDialFab({
           {items.map((item) => (
             <TouchableOpacity
               key={item.key}
-              style={styles.menuItem}
+              style={[styles.menuItem, headerRowDirection(isRTL), isRTL ? styles.menuItemRtl : null]}
               onPress={() => {
                 item.onPress();
                 requestAnimationFrame(() => close());
@@ -191,7 +195,7 @@ export default function SpeedDialFab({
                 />
               ) : null}
               <Text
-                style={styles.menuLabel}
+                style={[styles.menuLabel, textAlignStart()]}
                 numberOfLines={1}
                 ellipsizeMode="clip"
                 textBreakStrategy="simple"
@@ -243,7 +247,6 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'flex-end',
     },
     menuItem: {
-      flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'flex-end',
       height: ADD_FAB.menuItemH,
@@ -257,6 +260,9 @@ const makeStyles = (c: ThemeColors) =>
       shadowRadius: 8,
       boxShadow: '0px 3px 8px rgba(31, 31, 31, 0.060)',
       elevation: 4,
+    },
+    menuItemRtl: {
+      alignSelf: 'flex-start',
     },
     menuIcon: {
       width: ADD_FAB.menuIcon,

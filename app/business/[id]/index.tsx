@@ -604,7 +604,7 @@ export default function BusinessScreen() {
               <View style={styles.aboutStatus} />
             )}
             {typeof rating === 'number' && !Number.isNaN(rating) ? (
-              <View style={[styles.ratingChip, rowDir]}>
+              <View style={[styles.ratingChip, styles.ratingChipLtr]}>
                 <Star size={12} color="#F6F7F9" fill="#F6F7F9" />
                 <Text style={styles.ratingText}>{formatRating(rating)}</Text>
               </View>
@@ -657,7 +657,7 @@ export default function BusinessScreen() {
                 accessibilityLabel={t('business.call')}
               >
                 <Phone size={14} color="#F6F7F9" />
-                <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
+                <Text style={[styles.upperCallLabel, copyAlign]}>{t('business.call')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -671,7 +671,7 @@ export default function BusinessScreen() {
             <View style={[styles.serviceAreaChips, rowDir]}>
               {serviceCategories.map((item) => (
                 <View key={item} style={styles.serviceAreaChip}>
-                  <Text style={styles.serviceAreaChipText}>{placeCategoryLabel(item)}</Text>
+                  <Text style={[styles.serviceAreaChipText, copyAlign]}>{placeCategoryLabel(item)}</Text>
                 </View>
               ))}
             </View>
@@ -785,7 +785,7 @@ export default function BusinessScreen() {
                       accessibilityLabel={t('business.call')}
                     >
                       <Phone size={14} color="#F6F7F9" />
-                      <Text style={styles.upperCallLabel}>{t('business.call')}</Text>
+                      <Text style={[styles.upperCallLabel, copyAlign]}>{t('business.call')}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {directionsAvailable ? (
@@ -800,7 +800,7 @@ export default function BusinessScreen() {
                       accessibilityLabel={t('business.directions')}
                     >
                       <Send size={14} color={colors.primaryText} />
-                      <Text style={styles.currentDirectionsLabel}>{t('business.directions')}</Text>
+                      <Text style={[styles.currentDirectionsLabel, copyAlign]}>{t('business.directions')}</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -856,7 +856,7 @@ export default function BusinessScreen() {
                   hitSlop={8}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.seeAllText}>{t('map.view_map')}</Text>
+                  <Text style={[styles.seeAllText, copyAlign]}>{t('map.view_map')}</Text>
                   <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
                 </TouchableOpacity>
               ) : null}
@@ -899,7 +899,7 @@ export default function BusinessScreen() {
                   }
                   hitSlop={8}
                 >
-                  <Text style={styles.seeAllText}>{t('home.see_all')}</Text>
+                  <Text style={[styles.seeAllText, copyAlign]}>{t('home.see_all')}</Text>
                   <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
                 </TouchableOpacity>
               </View>
@@ -946,6 +946,7 @@ export default function BusinessScreen() {
                           <View
                             style={[
                               styles.reviewRating,
+                              { direction: 'ltr' },
                               isRTL ? styles.alignStartRtl : null,
                             ]}
                           >
@@ -1708,6 +1709,10 @@ const makeStyles = (c: ThemeColors) =>
       paddingTop: 2,
       paddingBottom: 2,
       paddingHorizontal: 6,
+    },
+    ratingChipLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
     },
     ratingText: {
       fontFamily: 'Rubik-Medium',

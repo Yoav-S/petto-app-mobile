@@ -16,7 +16,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CalendarClock, ChevronLeft, ChevronRight, Plus, User } from 'lucide-react-native';
+import { CalendarClock, Plus, User } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -46,7 +47,7 @@ import { CATEGORY_ART, CATEGORY_EMOJI } from '@/components/business/categoryArt'
 import type { BusinessCategory } from '@/services/places';
 import type { Pet } from '@/types/api';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection } from '@/utils/rtl';
+import { chevronForwardIcon, headerRowDirection } from '@/utils/rtl';
 
 /** Greeting switches at these local hours. */
 const MORNING_HOUR = 5;
@@ -714,12 +715,8 @@ export default function DiscoverHomeScreen() {
             accessibilityLabel={t('home.see_all')}
             style={[styles.seeAll, headerRowDirection(isRTL)]}
           >
-            <Text style={styles.seeAllText} numberOfLines={1}>{t('home.see_all')}</Text>
-            {isRTL ? (
-              <ChevronLeft size={16} color={colors.primaryText} />
-            ) : (
-              <ChevronRight size={16} color={colors.primaryText} />
-            )}
+            <Text style={[styles.seeAllText, isRTL ? styles.sectionTitleRtl : null]} numberOfLines={1}>{t('home.see_all')}</Text>
+            <Ionicons name={chevronForwardIcon()} size={16} color={colors.primaryText} />
           </TouchableOpacity>
         </View>
         <View

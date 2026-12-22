@@ -32,13 +32,15 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PET_BIRTH_STEP, PET_ONBOARDING_HERO } from '@/constants/petOnboarding';
 import { getPetOnboardingScale } from '@/utils/petOnboardingScale';
 import { formatDisplayDateLong, parseIsoDate } from '@/utils/calendar';
-import { textAlignStart } from '@/utils/rtl';
+import { useLocale } from '@/context/LocaleContext';
+import { headerRowDirection, textAlignStart } from '@/utils/rtl';
 
 function formatDisplayDate(iso: string): string {
   return formatDisplayDateLong(iso) || iso;
 }
 
 export default function PetBirthOnboardingScreen() {
+  const { isRTL } = useLocale();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -151,6 +153,7 @@ export default function PetBirthOnboardingScreen() {
       <View
         style={[
           styles.header,
+          headerRowDirection(isRTL),
           {
             marginTop: Math.max(8, PET_BIRTH_STEP.progressTop - insets.top),
             paddingHorizontal: PET_BIRTH_STEP.cardLeft,
@@ -231,6 +234,7 @@ export default function PetBirthOnboardingScreen() {
                   borderRadius: PET_BIRTH_STEP.selectBtnRadius,
                   paddingHorizontal: Spacing.lg,
                   paddingVertical: Spacing.md,
+                  alignItems: isRTL ? 'flex-end' : 'flex-start',
                 },
               ]}
               accessibilityRole="button"
@@ -305,8 +309,7 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
+    header: {
     alignItems: 'center',
   },
   headerCenter: {
@@ -343,8 +346,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
-    alignItems: 'flex-start',
     justifyContent: 'center',
+    direction: 'ltr',
   },
   selectBtnText: {
     fontFamily: 'Rubik-Regular',

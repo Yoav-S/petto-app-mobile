@@ -160,7 +160,7 @@ export default function BusinessMapScreen() {
                   accessibilityRole="button"
                 >
                   <Send size={20} color={colors.primaryText} />
-                  <Text style={styles.directionsLabel}>{t('business.directions')}</Text>
+                  <Text style={[styles.directionsLabel, textAlignStart()]}>{t('business.directions')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>

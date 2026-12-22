@@ -328,9 +328,19 @@ export default function MapExplore() {
     return list;
   }, [availability, categories, queryCategory, raw, user]);
 
+  const locationBlocked = access === 'denied';
+  const sheetResults = useMemo(
+    () => (status === 'ready' && !locationBlocked ? results : []),
+    [locationBlocked, results, status],
+  );
+  const mapResults = useMemo(
+    () => (locationBlocked || status === 'error' ? [] : results),
+    [locationBlocked, results, status],
+  );
+
   const onMap = useMemo(
-    () => results.filter((item): item is MapItem & { point: LatLng } => item.point != null),
-    [results],
+    () => mapResults.filter((item): item is MapItem & { point: LatLng } => item.point != null),
+    [mapResults],
   );
 
   // No location and nothing saved: frame whatever the first load returned.
@@ -351,8 +361,8 @@ export default function MapExplore() {
   const userLocationImage = useUserLocationImage(zoomScale);
 
   const selected = useMemo(
-    () => results.find((item) => item.id === selectedId) ?? null,
-    [results, selectedId],
+    () => mapResults.find((item) => item.id === selectedId) ?? null,
+    [mapResults, selectedId],
   );
 
   useEffect(() => {
@@ -506,12 +516,11 @@ export default function MapExplore() {
       };
     }
     if (status === 'ready' && results.length === 0) {
-      // Filtered or not — keep the map visible and use the floating notice.
       if (filtered) {
         return {
           kind: 'empty_nearby',
-          title: t('map.notice_empty_nearby_title'),
-          body: t('map.notice_empty_nearby_body'),
+          title: t('map.empty_title'),
+          body: t('map.empty_body'),
           action: t('map.clear_filters'),
           onAction: clearAll,
         };
@@ -532,25 +541,30 @@ export default function MapExplore() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [access, errorKind, filtered, isRTL, region, results.length, selected, status]);
 
+  useEffect(() => {
+    if (!notice) return;
+    setSnap('down');
+  }, [notice?.kind]);
+
   const recenterStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: sheetTop.value - 60 }],
     opacity: sheetTop.value <= headerBottom + 80 ? 0 : 1,
   }), [headerBottom]);
 
-  // Sheet stays empty on filter misses — the map notice banner carries the message.
-  const emptyState = status === 'loading' ? (
+  // Sheet stays empty on these notices — the map banner carries the message.
+  const emptyState = status === 'loading' && !locationBlocked ? (
     <PlaceCardSkeletons count={2} />
-  ) : status === 'error' ? (
-    <View style={styles.state}>
-      <Text style={styles.stateBody}>{t('map.notice_data_error_body')}</Text>
-    </View>
   ) : (
     <View style={styles.state} />
   );
 
   const head = (
     <Text style={styles.count} numberOfLines={1}>
-      {status === 'loading' && !raw.length ? t('common.loading') : formatPlaceCount(results.length)}
+      {status === 'loading' && !raw.length && !locationBlocked
+        ? t('common.loading')
+        : !locationBlocked && status !== 'error' && results.length
+          ? formatPlaceCount(results.length)
+          : t('map.no_results')}
     </Text>
   );
 
@@ -677,7 +691,7 @@ export default function MapExplore() {
           onSnapChange={setSnap}
           sheetTop={sheetTop}
           head={head}
-          data={status === 'ready' ? results : []}
+          data={sheetResults}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <PlaceCard place={item} onPress={() => select(item)} />}
           ListEmptyComponent={emptyState}
@@ -729,7 +743,7 @@ function makeStyles(c: ThemeColors) {
     count: {
       fontFamily: 'Rubik-Medium',
       fontSize: 16,
-      lineHeight: 22,
+      lineHeight: 20,
       color: c.primaryText,
       textAlign: 'center',
     },

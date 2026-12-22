@@ -14,7 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheetModal from '@/components/ui/BottomSheetModal';
 import HeaderIconButton from '@/components/ui/HeaderIconButton';
 import { useColors, useTheme } from '@/context/ThemeContext';
+import { useLocale } from '@/context/LocaleContext';
 import { currentLocale, t } from '@/i18n';
+import { headerRowDirection } from '@/utils/rtl';
 import { formatHourMinute, parseHourMinute } from '@/utils/calendar';
 import type DateTimePickerComponent from '@react-native-community/datetimepicker';
 
@@ -159,6 +161,7 @@ function AndroidTimeSheet({
 }: TimePickerSheetProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const initial = parseHourMinute(value);
   const [hour, setHour] = useState(initial.hour);
   const [minute, setMinute] = useState(initial.minute);
@@ -178,7 +181,7 @@ function AndroidTimeSheet({
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
       <View style={[styles.sheet, { backgroundColor: colors.panel, paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, headerRowDirection(isRTL)]}>
           <View style={styles.headerSpacer} />
           <Text style={[styles.title, { color: colors.primaryText }]}>{t('pickers.time_title')}</Text>
           <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -228,6 +231,7 @@ function IosTimeSheet({
   const { scheme } = useTheme();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { isRTL } = useLocale();
   const [draft, setDraft] = useState(() => dateFromTime(value));
 
   useEffect(() => {
@@ -249,7 +253,7 @@ function IosTimeSheet({
     <BottomSheetModal visible={visible} onClose={onClose}>
       <PickerBoundary onFail={onClose}>
         <View style={[styles.sheet, { backgroundColor: colors.panel, paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
+          <View style={[styles.header, headerRowDirection(isRTL)]}>
             <View style={styles.headerSpacer} />
             <Text style={[styles.title, { color: colors.primaryText }]}>{t('pickers.time_title')}</Text>
             <HeaderIconButton onPress={onClose} accessibilityLabel={t('common.close')}>
@@ -294,7 +298,6 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   header: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
@@ -307,6 +310,7 @@ const styles = StyleSheet.create({
   wheels: {
     height: ROW * VISIBLE_ROWS,
     flexDirection: 'row',
+    direction: 'ltr',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
