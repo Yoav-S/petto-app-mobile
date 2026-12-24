@@ -21,7 +21,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, ltrLock, textAlignStart } from '@/utils/rtl';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Figma 375×812: 56×56 at left 299 / top 728 → right 20, bottom 28. */
@@ -142,6 +142,7 @@ export default function SpeedDialFab({
     <View
       style={[
         styles.layer,
+        ltrLock(),
         {
           zIndex: interceptTouches ? 100 : 30,
           elevation: interceptTouches ? 100 : 30,
@@ -172,6 +173,7 @@ export default function SpeedDialFab({
         <Animated.View
           style={[
             styles.menu,
+            isRTL ? styles.menuRtl : null,
             { gap: ADD_FAB.menuGap * s, marginBottom: ADD_FAB.menuGap * s },
             menuStyle,
           ]}
@@ -245,6 +247,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     menu: {
       alignItems: 'flex-end',
+    },
+    menuRtl: {
+      alignItems: 'flex-start',
     },
     menuItem: {
       alignItems: 'center',

@@ -56,7 +56,7 @@ import {
   reminderCategoryIconFor,
   type ReminderCategory,
 } from '@/utils/reminderCategory';
-import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
+import { headerRowDirection, inputStart, stretchTextStart, textAlignStart, textEnd } from '@/utils/rtl';
 
 interface ReminderFormLayout {
   formTop: number;
@@ -234,7 +234,7 @@ export default function ReminderFormBody({
               ) : (
                 <AppTextInput
                   ref={titleInputRef}
-                  style={styles.recentTitleInput}
+                  style={[styles.recentTitleInput, inputStart()]}
                   value={title}
                   onChangeText={onTitleChange}
                   onBlur={onTitleBlur}
@@ -263,7 +263,7 @@ export default function ReminderFormBody({
           >
             <AppTextInput
               ref={titleInputRef}
-              style={styles.nameInput}
+              style={[styles.nameInput, inputStart()]}
               value={title}
               onChangeText={onTitleChange}
               onBlur={onTitleBlur}
@@ -463,9 +463,9 @@ export default function ReminderFormBody({
             ]}
           >
             <View style={[styles.noteInner, { minHeight: 50, gap: 6 }]}>
-              <Text style={[styles.noteLabel, align]}>{t('reminders.field_description')}</Text>
+              <Text style={[styles.noteLabel, stretchTextStart()]}>{t('reminders.field_description')}</Text>
               <AppTextInput
-                style={styles.noteInput}
+                style={[styles.noteInput, inputStart()]}
                 value={note}
                 onChangeText={onNoteChange}
                 onFocus={(event) => {
@@ -799,6 +799,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: c.secondaryText,
+    alignSelf: 'stretch',
+    width: '100%',
   },
   noteInput: {
     fontFamily: 'Rubik-Regular',

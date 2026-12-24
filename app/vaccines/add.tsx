@@ -43,7 +43,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
+import { headerRowDirection, inputStart, ltrLock, textAlignStart, textEnd } from '@/utils/rtl';
 
 type DateSheet = 'date' | 'next' | null;
 
@@ -246,7 +246,7 @@ export default function AddVaccineScreen() {
           >
             <AppTextInput
               ref={nameInputRef}
-              style={styles.nameInput}
+              style={[styles.nameInput, inputStart()]}
               value={name}
               onChangeText={setName}
               placeholder={t('vaccines.field_name_placeholder')}
@@ -306,12 +306,12 @@ export default function AddVaccineScreen() {
               },
             ]}
           >
-            <Text style={[styles.sectionLabel, align]}>
+            <Text style={[styles.sectionLabel, align, styles.stretchLabel]}>
               {t('vaccines.proof_photo')}
               <Text style={styles.requiredMark}> *</Text>
             </Text>
             {photoUri ? (
-              <View style={[styles.photoWrap, { height: layout.photoInnerHeight }]}>
+              <View style={[styles.photoWrap, ltrLock(), { height: layout.photoInnerHeight }]}>
                 <TouchableOpacity activeOpacity={0.9} onPress={openPhotoSheet}>
                   <Image source={{ uri: photoUri }} style={styles.photo} contentFit="cover" />
                 </TouchableOpacity>
@@ -451,6 +451,10 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontFamily: 'Rubik-Medium',
     fontSize: 16,
     color: c.primaryText,
+  },
+  stretchLabel: {
+    alignSelf: 'stretch',
+    width: '100%',
   },
   requiredMark: {
     fontFamily: 'Rubik-Medium',

@@ -15,6 +15,7 @@ import type { Pet } from '@/types/api';
 import { AddPetRow, PetSwitcherRow } from '@/components/home/PetSwitcherRows';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
 import { useLocale } from '@/context/LocaleContext';
+import { ltrLock } from '@/utils/rtl';
 
 interface PetSwitcherSheetProps {
   visible: boolean;
@@ -40,7 +41,7 @@ export default function PetSwitcherSheet({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.sheet, ltrLock(), { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.header}>
           <Text style={styles.title}>{t('home.pets_title')}</Text>
           <HeaderIconButton

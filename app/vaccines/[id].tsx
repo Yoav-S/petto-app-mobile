@@ -48,7 +48,7 @@ import { queryClient } from '@/services/queryClient';
 import { queryKeys } from '@/services/queryKeys';
 import type { Vaccination } from '@/types/api';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
+import { headerRowDirection, inputStart, ltrLock, textAlignStart, textEnd } from '@/utils/rtl';
 
 type PickerTarget = 'date' | 'next' | null;
 
@@ -299,7 +299,7 @@ export default function VaccineDetailsScreen() {
       {/* Name */}
       <View style={[styles.card, styles.nameCard]}>
         <AppTextInput
-          style={styles.nameInput}
+          style={[styles.nameInput, inputStart()]}
           value={name}
           onChangeText={setName}
           onBlur={handleNameBlur}
@@ -347,9 +347,9 @@ export default function VaccineDetailsScreen() {
 
       {/* Proof photo */}
       <View style={styles.card}>
-        <Text style={[styles.sectionLabel, align]}>{t('vaccines.proof_photo')}</Text>
+        <Text style={[styles.sectionLabel, align, { alignSelf: 'stretch', width: '100%' }]}>{t('vaccines.proof_photo')}</Text>
         {vaccine.photo_url ? (
-          <View style={styles.photoWrap}>
+          <View style={[styles.photoWrap, ltrLock()]}>
             <TouchableOpacity activeOpacity={0.9} onPress={openPhotoSheet} style={styles.photoTouchable}>
               <Image source={{ uri: vaccine.photo_url }} style={styles.photo} contentFit="cover" />
             </TouchableOpacity>

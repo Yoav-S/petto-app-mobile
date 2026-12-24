@@ -643,7 +643,7 @@ export default function MapExplore() {
       />
 
       {headerBottom > 0 && notice && !selected ? (
-        <View style={[styles.floatStack, { top: headerBottom + 16 }]} pointerEvents="box-none">
+        <View style={[styles.floatStack, { top: headerBottom + 16, direction: 'ltr' }]} pointerEvents="box-none">
           <MapNoticeBanner
             kind={notice.kind}
             title={notice.title}

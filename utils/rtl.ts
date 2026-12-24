@@ -45,6 +45,32 @@ export function textAlignStart(): Pick<TextStyle, 'textAlign' | 'writingDirectio
 }
 
 /**
+ * Full-width label/value alignment. textAlign does nothing on iOS or Android
+ * unless the text node actually spans the row.
+ */
+export function stretchTextStart(): TextStyle {
+  return {
+    ...textAlignStart(),
+    alignSelf: 'stretch',
+    width: '100%',
+  };
+}
+
+/** Full-width input alignment. A shrink-wrapped field stays on the physical left. */
+export function inputStart(): TextStyle {
+  return {
+    ...textAlignStart(),
+    alignSelf: 'stretch',
+    width: '100%',
+  };
+}
+
+/** Keep absolute left/right physical on both platforms. */
+export function ltrLock(): ViewStyle {
+  return { direction: 'ltr' };
+}
+
+/**
  * Horizontal row that must match on iOS and Android.
  * Forces physical LTR + row-reverse in Hebrew — do not rely on root
  * `direction: rtl` alone (iOS often leaves rows LTR or splits flexGrow children).

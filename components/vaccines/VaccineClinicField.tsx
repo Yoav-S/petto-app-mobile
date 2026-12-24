@@ -12,7 +12,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText } from '@/constants/textField';
 import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
-import { textAlignStart } from '@/utils/rtl';
+import { inputStart, stretchTextStart } from '@/utils/rtl';
 
 interface VaccineClinicFieldProps {
   value: string;
@@ -37,9 +37,9 @@ export default function VaccineClinicField({
   return (
     <View style={[styles.card, style]}>
       <View style={styles.inner}>
-        <Text style={[styles.label, textAlignStart()]}>{label}</Text>
+        <Text style={[styles.label, stretchTextStart()]}>{label}</Text>
         <AppTextInput
-          style={styles.input}
+          style={[styles.input, inputStart()]}
           value={value}
           onChangeText={onChangeText}
           onBlur={onBlur}
@@ -70,6 +70,8 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 14,
       lineHeight: 20,
       color: c.secondaryText,
+      alignSelf: 'stretch',
+      width: '100%',
     },
     input: {
       ...centeredInputText({

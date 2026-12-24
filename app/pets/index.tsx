@@ -20,6 +20,7 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import HeaderScrollLayout from '@/components/ui/HeaderScrollLayout';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { AddPetRow, PetSwitcherRow } from '@/components/home/PetSwitcherRows';
+import { ltrLock } from '@/utils/rtl';
 
 export default function PetsListScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -77,7 +78,7 @@ export default function PetsListScreen() {
             endFillColor={colors.background}
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.list}>
+            <View style={[styles.list, ltrLock()]}>
               {pets.map((pet) => (
                 <PetSwitcherRow
                   key={pet.id}
@@ -90,7 +91,7 @@ export default function PetsListScreen() {
               ))}
             </View>
 
-            <View style={styles.divider} />
+            <View style={[styles.divider, ltrLock()]} />
             <AddPetRow
               onPress={() => {
                 void handleAddPet();

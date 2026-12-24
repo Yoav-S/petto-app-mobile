@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CircleAlert, MapPin, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useColors } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, ltrLock, stretchTextStart, textAlignStart } from '@/utils/rtl';
 
 export type MapNoticeKind = 'empty_nearby' | 'offline' | 'data_error' | 'location_denied';
 
@@ -23,19 +23,20 @@ export default function MapNoticeBanner({
   const colors = useColors();
   const { isRTL } = useLocale();
   const rowDir = headerRowDirection(isRTL);
-  const copyAlign = textAlignStart();
+  const copyAlign = stretchTextStart();
+  const titleAlign = textAlignStart();
   const indent = isRTL ? styles.indentRtl : styles.indentLtr;
   const Icon = ICONS[kind];
 
   return (
     <View
-      style={[styles.banner, { backgroundColor: colors.noticeBg }]}
+      style={[styles.banner, ltrLock(), { backgroundColor: colors.noticeBg }]}
       accessibilityRole="summary"
     >
       <View style={styles.copy}>
         <View style={[styles.titleRow, rowDir]}>
           <Icon size={16} color={colors.noticeTitle} strokeWidth={2} />
-          <Text style={[styles.title, copyAlign, { color: colors.noticeTitle }]}>{title}</Text>
+          <Text style={[styles.title, titleAlign, { color: colors.noticeTitle }]}>{title}</Text>
         </View>
         <Text style={[styles.body, indent, copyAlign, { color: colors.noticeBody }]}>{body}</Text>
       </View>
@@ -70,6 +71,7 @@ const styles = StyleSheet.create({
   },
   copy: {
     gap: 0,
+    width: '100%',
   },
   titleRow: {
     alignItems: 'center',

@@ -18,7 +18,7 @@ import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import type { BusinessCategory } from '@/services/places';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
-import { headerRowDirection } from '@/utils/rtl';
+import { headerRowDirection, ltrLock } from '@/utils/rtl';
 
 /** Sheet grid order (All + nine categories). Matches the design handoff. */
 export const MAP_CATEGORY_OPTIONS: Array<{
@@ -96,13 +96,14 @@ export default function MapCategorySheet({
   };
 
   const firstCardW = Math.max(0, (contentWidth - FIRST_ROW_GAP) / 2);
-  const lowerCardW = contentWidth / 2;
+  const lowerCardW = Math.max(0, (contentWidth - ROW_GAP) / 2);
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
       <View
         style={[
           styles.sheet,
+          ltrLock(),
           {
             maxHeight: maxSheetHeight,
             paddingBottom: bottomPad,
@@ -136,7 +137,7 @@ export default function MapCategorySheet({
         >
           <View style={[styles.grid, { width: contentWidth }]}>
             {rows.map((row, rowIndex) => {
-              const gap = rowIndex === 0 ? FIRST_ROW_GAP : 0;
+              const gap = rowIndex === 0 ? FIRST_ROW_GAP : ROW_GAP;
               const cardW = rowIndex === 0 ? firstCardW : lowerCardW;
               return (
                 <View

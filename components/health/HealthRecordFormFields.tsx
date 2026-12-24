@@ -5,7 +5,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText, NAME_FIELD_TEXT } from '@/constants/textField';
 import { useDeferredFocus } from '@/hooks/useDeferredFocus';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { textAlignStart } from '@/utils/rtl';
+import { inputStart, stretchTextStart } from '@/utils/rtl';
 
 const CARD_SHADOW = {
   shadowColor: '#2D2D2A',
@@ -84,7 +84,7 @@ function NameFieldCard({
       <View style={styles.nameInnerCentered}>
         <AppTextInput
           ref={inputRef}
-          style={styles.nameInput}
+          style={[styles.nameInput, inputStart()]}
           value={value}
           onChangeText={onChangeText}
           onFocus={onFocus}
@@ -132,9 +132,9 @@ function DescriptionFieldCard({
   return (
     <FieldCardShell cardStyle={cardStyle}>
       <View style={[styles.inner, styles.descriptionInner]}>
-        <Text style={[styles.floatingLabel, textAlignStart()]}>{label}</Text>
+        <Text style={[styles.floatingLabel, stretchTextStart()]}>{label}</Text>
         <AppTextInput
-          style={styles.descriptionInput}
+          style={[styles.descriptionInput, inputStart()]}
           value={value}
           onChangeText={onChangeText}
           onFocus={onFocus}
@@ -252,6 +252,8 @@ const makeStyles = (c: ThemeColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: c.secondaryText,
+    alignSelf: 'stretch',
+    width: '100%',
   },
   nameInput: {
     ...centeredInputText({

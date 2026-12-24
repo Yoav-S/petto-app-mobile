@@ -317,7 +317,7 @@
     "account_saved": "Account saved",
     "delete_account": "Delete account",
     "delete_account_confirm_title": "Delete account?",
-    "delete_account_confirm_body": "Your account, pets, and data\nwill be permanently deleted.\n\nThis does not cancel a Premium subscription. Cancel it in your App Store or Google Play subscriptions.",
+    "delete_account_confirm_body": "Your account, pets, and data\nwill be permanently deleted.",
     "notif_all": "All notifications",
     "notif_all_subtitle": "Includes reminders, vaccine updates, journal alerts and email updates",
     "notif_reminders": "Reminders",

@@ -11,7 +11,6 @@ import Animated, {
 import { EDGE_TO_EDGE_MODAL_PROPS } from '@/constants/modalProps';
 import { type ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/context/ThemeContext';
-import { useLocale } from '@/context/LocaleContext';
 
 export const BOTTOM_SHEET_OPEN_MS = 280;
 export const BOTTOM_SHEET_CLOSE_MS = 220;
@@ -161,7 +160,6 @@ export default function BottomSheetModal({
   onClose,
   children,
 }: BottomSheetModalProps) {
-  const { isRTL } = useLocale();
   const styles = useThemedStyles(makeStyles);
   const [mounted, setMounted] = useState(false);
   const [overlay, setOverlay] = useState<React.ReactNode | null>(null);
@@ -272,7 +270,7 @@ export default function BottomSheetModal({
       onRequestClose={handleBackdropPress}
     >
       <View
-        style={[styles.root, { direction: isRTL ? 'rtl' : 'ltr' }]}
+        style={[styles.root, { direction: 'ltr' }]}
         pointerEvents="box-none"
       >
         <Animated.View style={[styles.overlay, overlayStyle]}>

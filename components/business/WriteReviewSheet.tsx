@@ -25,7 +25,7 @@ import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { savePlaceReview, type PlaceReview } from '@/services/places';
 import { useLocale } from '@/context/LocaleContext';
-import { chevronBackIcon, headerRowDirection } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, stretchTextStart } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 const SUBMIT_BUTTON_HEIGHT = 48;
@@ -50,6 +50,7 @@ export default function WriteReviewSheet({
   const insets = useSafeAreaInsets();
   const headerTop = useHeaderTopPadding();
   const toast = useToast();
+  const labelAlign = stretchTextStart();
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
@@ -119,19 +120,11 @@ export default function WriteReviewSheet({
                   { alignItems: isRTL ? 'flex-end' : 'flex-start' },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.label,
-                    {
-                      textAlign: isRTL ? 'right' : 'left',
-                      writingDirection: isRTL ? 'rtl' : 'ltr',
-                    },
-                  ]}
-                >
+                <Text style={[styles.label, labelAlign]}>
                   {t('business.experience')}
                 </Text>
               </View>
-              <View style={[styles.scores, styles.scoresLtr]}>
+              <View style={[styles.scores, headerRowDirection(isRTL)]}>
                 {SCORES.map((score) => {
                   const selected = rating === score;
                   return (
@@ -159,15 +152,7 @@ export default function WriteReviewSheet({
                   { alignItems: isRTL ? 'flex-end' : 'flex-start' },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.label,
-                    {
-                      textAlign: isRTL ? 'right' : 'left',
-                      writingDirection: isRTL ? 'rtl' : 'ltr',
-                    },
-                  ]}
-                >
+                <Text style={[styles.label, labelAlign]}>
                   {t('business.tell_us')}
                 </Text>
               </View>
@@ -278,6 +263,7 @@ const makeStyles = (c: ThemeColors) =>
       flexWrap: 'nowrap',
       gap: 10,
       alignSelf: 'stretch',
+      justifyContent: 'flex-start',
     },
     scoresLtr: {
       direction: 'ltr',

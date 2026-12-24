@@ -51,7 +51,7 @@ import { HEADER_LAYOUT, PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useLocale } from '@/context/LocaleContext';
-import { chevronBackIcon, headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, ltrLock, textAlignStart } from '@/utils/rtl';
 
 const PHOTO_DESIGN = { size: 128, radius: 22 } as const;
 const PHOTO_EDIT_BTN = {
@@ -355,7 +355,7 @@ export default function EditProfileScreen() {
   const birthDateLabel = birthDate ? formatDisplayDateLong(birthDate) : null;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+    <SafeAreaView style={[styles.safeArea, ltrLock()]} edges={['left', 'right']}>
       <View style={[styles.headerCard, { paddingTop: headerTopPadding }]}>
         <View style={[styles.header, headerRowDirection(isRTL)]}>
           <HeaderIconButton
@@ -395,7 +395,7 @@ export default function EditProfileScreen() {
                 { paddingHorizontal: PAGE_HORIZONTAL_PADDING },
               ]}
             >
-            <View style={[styles.photoWrap, { width: photoSize, height: photoSize }]}>
+            <View style={[styles.photoWrap, ltrLock(), { width: photoSize, height: photoSize }]}>
               <PetPhotoImage
                 source={photoUri ? { uri: photoUri } : defaultPetPhotoSource(petType)}
                 style={[styles.photo, { width: photoSize, height: photoSize, borderRadius: photoRadius }]}

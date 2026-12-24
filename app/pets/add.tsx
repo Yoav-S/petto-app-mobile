@@ -43,7 +43,7 @@ import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
 import { useLocale } from '@/context/LocaleContext';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, stretchTextStart } from '@/utils/rtl';
 
 const HEADER_GAP = 10;
 const HEADER_ROW = 32;
@@ -310,7 +310,7 @@ export default function AddPetScreen() {
               },
             ]}
           >
-            <Text style={[styles.typeLabel, textAlignStart()]}>{t('pets.type')}</Text>
+            <Text style={[styles.typeLabel, stretchTextStart()]}>{t('pets.type')}</Text>
             <View style={[styles.typeOptions, headerRowDirection(isRTL), { gap: TYPE_CARD.optionsGap }]}>
               {(['dog', 'cat'] as const).map((type) => {
                 const selected = petType === type;

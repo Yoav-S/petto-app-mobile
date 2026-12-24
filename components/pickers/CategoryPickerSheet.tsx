@@ -168,6 +168,7 @@ const makeStyles = (c: ThemeColors) =>
       height: 28,
     },
     rowText: {
+      flex: 1,
       fontFamily: 'Rubik-Regular',
       fontSize: 16,
       color: c.primaryText,

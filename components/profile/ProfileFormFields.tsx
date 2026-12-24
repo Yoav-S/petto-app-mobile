@@ -13,7 +13,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { centeredInputText } from '@/constants/textField';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { headerRowDirection, textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, inputStart, stretchTextStart } from '@/utils/rtl';
 import type { TextFieldFocusHandler } from '@/hooks/useKeyboardAwareScroll';
 
 const CARD_SHADOW = {
@@ -52,7 +52,7 @@ export function ProfileNameField({
   return (
     <CardShell minHeight={52}>
       <AppTextInput
-        style={styles.nameInput}
+        style={[styles.nameInput, inputStart()]}
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={colors.secondaryText}
@@ -87,14 +87,14 @@ export function ProfileTextField({
   onFocus?: FocusHandler;
 }) {
   const styles = useThemedStyles(makeStyles);
-  const labelAlign = textAlignStart();
+  const labelAlign = stretchTextStart();
 
   return (
     <CardShell minHeight={minHeight}>
       <View style={styles.inner}>
         <Text style={[styles.fieldLabel, labelAlign]}>{label}</Text>
         <AppTextInput
-          style={styles.textInput}
+          style={[styles.textInput, inputStart()]}
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType}
@@ -123,7 +123,7 @@ export function ProfileSelectField({
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
-  const labelAlign = textAlignStart();
+  const labelAlign = stretchTextStart();
   const rowDir = headerRowDirection(isRTL);
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
@@ -172,7 +172,7 @@ export function ProfilePillField({
 }) {
   const styles = useThemedStyles(makeStyles);
   const { isRTL } = useLocale();
-  const labelAlign = textAlignStart();
+  const labelAlign = stretchTextStart();
   const rowDir = headerRowDirection(isRTL);
   return (
     <CardShell minHeight={90}>

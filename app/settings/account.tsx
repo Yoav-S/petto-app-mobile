@@ -25,7 +25,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import AppTextInput from '@/components/ui/AppTextInput';
-import { t } from '@/i18n';
+import { useLocale, useT } from '@/context/LocaleContext';
 import {
   confirmAccountEmail,
   deleteAccount,
@@ -46,8 +46,7 @@ import EditPhotoSheet from '@/components/health/EditPhotoSheet';
 import { OnboardingPhotoAdd } from '@/components/brand/onboarding';
 import { PAGE_HORIZONTAL_PADDING } from '@/constants/layout';
 import HeaderTitle, { TITLE_FROM_ARROW } from '@/components/ui/HeaderTitle';
-import { useLocale } from '@/context/LocaleContext';
-import { chevronBackIcon, chevronForwardIcon, headerRowDirection, modalDirection, textAlignStart } from '@/utils/rtl';
+import { chevronBackIcon, headerRowDirection, inputStart, ltrLock, modalDirection, stretchTextStart } from '@/utils/rtl';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHOTO_SIZE = 128;
@@ -59,25 +58,26 @@ const PROFILE_HEADER_BOTTOM = 22;
 function MyProfileHeader() {
   const router = useRouter();
   const { isRTL } = useLocale();
+  const tLive = useT();
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <View style={[styles.profileHeader, { paddingTop: insets.top + PROFILE_HEADER_GAP }]}>
+    <View style={[styles.profileHeader, ltrLock(), { paddingTop: insets.top + PROFILE_HEADER_GAP }]}>
       <View style={[styles.profileTitleRow, headerRowDirection(isRTL)]}>
         <HeaderIconButton
           onPress={() => router.back()}
-          accessibilityLabel={t('petOnboarding.back')}
+          accessibilityLabel={tLive('petOnboarding.back')}
         >
           <Ionicons name={chevronBackIcon()} size={HEADER_ICON_BTN.iconSize} color={colors.primaryText} />
         </HeaderIconButton>
         <View style={styles.profileTitleSlot}>
-          <HeaderTitle hasTrailing>{t('settings.my_profile')}</HeaderTitle>
+          <HeaderTitle hasTrailing>{tLive('settings.my_profile')}</HeaderTitle>
         </View>
         <HeaderIconButton
           onPress={() => router.push('/settings' as never)}
-          accessibilityLabel={t('home.settings')}
+          accessibilityLabel={tLive('home.settings')}
         >
           <Settings size={22} color={colors.primaryText} />
         </HeaderIconButton>
@@ -100,7 +100,9 @@ export default function AccountSettingsScreen() {
   const navigation = useNavigation();
   const router = useRouter();
   const { isRTL } = useLocale();
-  const labelAlign = textAlignStart();
+  const t = useT();
+  const labelAlign = stretchTextStart();
+  const fieldAlign = inputStart();
   const { user, signOut, markAccountName, markAccountPhoto } = useAuth();
   const styles = useThemedStyles(makeStyles);
   const colors = useColors();
@@ -374,18 +376,18 @@ export default function AccountSettingsScreen() {
             onScroll={onScroll}
             scrollEventThrottle={16}
             scrollInsetTop={paddingTop}
-            contentContainerStyle={styles.form}
+            contentContainerStyle={[styles.form, ltrLock()]}
             footer={{
               label: t('settings.delete_account'),
               tone: 'destructive-text',
               loading: deleting,
-              disabled: !committed.current.email || deleting,
+              disabled: deleting,
               onPress: () => setConfirmVisible(true),
             }}
           >
             <Pressable
               onPress={() => setPhotoSheetVisible(true)}
-              style={styles.photo}
+              style={[styles.photo, ltrLock()]}
               accessibilityRole="button"
               accessibilityLabel={shownPhoto ? t('settings.change_photo') : t('pets.add_photo')}
             >
@@ -408,7 +410,7 @@ export default function AccountSettingsScreen() {
               }}
               placeholder={t('settings.account_name_placeholder')}
               placeholderTextColor={colors.secondaryText}
-              style={styles.nameInput}
+              style={[styles.nameInput, fieldAlign]}
               autoCapitalize="words"
             />
 
@@ -424,22 +426,12 @@ export default function AccountSettingsScreen() {
                 }}
                 placeholder="example@gmail.com"
                 placeholderTextColor={colors.secondaryText}
-                style={styles.fieldValue}
+                style={[styles.fieldValue, fieldAlign]}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
               />
             </View>
-
-            <Pressable
-              onPress={() => router.push('/lost-found' as never)}
-              style={[styles.lostFoundRow, headerRowDirection(isRTL)]}
-              accessibilityRole="button"
-              accessibilityLabel={t('lostFound.title')}
-            >
-              <Text style={[styles.lostFoundLabel, labelAlign]}>{t('lostFound.title')}</Text>
-              <Ionicons name={chevronForwardIcon()} size={24} color={colors.primaryText} />
-            </Pressable>
 
             <View style={styles.tallField}>
               <Text style={[styles.fieldLabel, labelAlign]}>{t('settings.account_phone')}</Text>
@@ -452,7 +444,7 @@ export default function AccountSettingsScreen() {
                 }}
                 placeholder={t('settings.account_phone_placeholder')}
                 placeholderTextColor={colors.secondaryText}
-                style={styles.fieldValue}
+                style={[styles.fieldValue, fieldAlign]}
                 keyboardType="phone-pad"
               />
             </View>
@@ -616,27 +608,6 @@ const makeStyles = (c: ThemeColors) =>
       boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
       elevation: 1,
     },
-    lostFoundRow: {
-      alignSelf: 'stretch',
-      minHeight: 52,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: c.surface,
-      shadowColor: '#2D2D2A',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.04,
-      shadowRadius: 20,
-      boxShadow: '0px 4px 20px rgba(45, 45, 42, 0.040)',
-      elevation: 1,
-    },
-    lostFoundLabel: {
-      flex: 1,
-      fontFamily: 'Rubik-Regular',
-      fontSize: 16,
-      color: c.primaryText,
-    },
     tallField: {
       alignSelf: 'stretch',
       minHeight: 78,
@@ -665,6 +636,8 @@ const makeStyles = (c: ThemeColors) =>
       color: c.primaryText,
       padding: 0,
       margin: 0,
+      alignSelf: 'stretch',
+      width: '100%',
     },
     saveButton: {
       alignSelf: 'stretch',

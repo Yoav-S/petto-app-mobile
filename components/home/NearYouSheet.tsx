@@ -34,11 +34,7 @@ import { headerRowDirection } from '@/utils/rtl';
 /** Figma list column is 335 on a 375 frame, so 20px stays free on each side. */
 const CARD_SIDE = 20;
 const CARD_GAP = 16;
-/** Same ratio as PlaceCard — used to park the Map pill on the photo. */
-const BUSINESS_IMAGE_RATIO = 335 / 278;
 const MAP_PILL_HEIGHT = 40;
-/** Sit the Map pill near the bottom of the first card photo (Figma: ~80 from image bottom). */
-const MAP_PILL_FROM_IMAGE_BOTTOM = 80;
 /**
  * Handle + title, then the same list insets as reminders/journal:
  * 12pt solid dock below the title (rows tuck under here), then 16pt before
@@ -141,22 +137,6 @@ export default function NearYouSheet({
   const cardWidth = frameWidth > CARD_SIDE * 2 ? frameWidth - CARD_SIDE * 2 : 0;
   const cardFrame = { width: cardWidth, alignSelf: 'center' as const };
   const listBottomPad = bottomInset + 22 + (onPressMap ? MAP_PILL_CLEARANCE : 0);
-  // Parked ~80px above the bottom of the first card photo while the sheet peeks.
-  const imageHeight = cardWidth > 0 ? cardWidth / BUSINESS_IMAGE_RATIO : 0;
-  const mapPillTop =
-    anchorTop > 0 && imageHeight > 0
-      ? Math.round(
-          anchorTop
-            + LIST_PAD_TOP
-            + imageHeight
-            - MAP_PILL_FROM_IMAGE_BOTTOM
-            - MAP_PILL_HEIGHT,
-        )
-      : 0;
-  const mapPillFollowStyle = useAnimatedStyle(() => {
-    const lift = Math.max(0, height.value - restingHeight.value);
-    return { top: mapPillTop - lift };
-  }, [mapPillTop]);
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
   const onPressPlaceRef = useRef(onPressPlace);
@@ -427,26 +407,10 @@ export default function NearYouSheet({
           place={item}
           last={index === data.length - 1}
           onPress={() => pressPlace(item)}
-          imageOverlay={
-            onPressMap && index === 0 ? (
-              <View style={styles.mapOnImage} pointerEvents="box-none">
-                <TouchableOpacity
-                  style={[styles.mapPill, rowDir]}
-                  onPress={onPressMap}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('map.open_map')}
-                >
-                  <MapIcon size={24} color={colors.button.primaryText} strokeWidth={2.2} />
-                  <Text style={styles.mapPillText}>{t('map.pill')}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null
-          }
         />
       </View>
     ),
-    [cardWidth, colors.button.primaryText, data.length, onPressMap, pressPlace, rowDir, styles.card, styles.mapOnImage, styles.mapPill, styles.mapPillText],
+    [cardWidth, data.length, pressPlace, styles.card],
   );
 
   return (
@@ -454,8 +418,8 @@ export default function NearYouSheet({
       <Animated.View style={[styles.shade, shadeStyle]} pointerEvents={blockBehind ? 'auto' : 'none'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
       </Animated.View>
-      {onPressMap && mapPillTop > 0 && data.length === 0 ? (
-        <Animated.View style={[styles.mapPillSlot, mapPillFollowStyle]} pointerEvents="box-none">
+      {onPressMap && !showClose ? (
+        <View style={styles.mapPillSlot} pointerEvents="box-none">
           <TouchableOpacity
             style={[styles.mapPill, rowDir]}
             onPress={onPressMap}
@@ -466,7 +430,7 @@ export default function NearYouSheet({
             <MapIcon size={24} color={colors.button.primaryText} strokeWidth={2.2} />
             <Text style={styles.mapPillText}>{t('map.pill')}</Text>
           </TouchableOpacity>
-        </Animated.View>
+        </View>
       ) : null}
       <Animated.View style={[styles.sheet, { height: layoutHeight }, sheetStyle]}>
         <Animated.View style={[styles.sheetClip, canvasStyle]}>
@@ -595,17 +559,11 @@ const makeStyles = (colors: ThemeColors) =>
       position: 'absolute',
       left: 0,
       right: 0,
+      bottom: 70,
       zIndex: 12,
       elevation: 12,
       alignItems: 'center',
-    },
-    mapOnImage: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: MAP_PILL_FROM_IMAGE_BOTTOM,
-      zIndex: 6,
-      alignItems: 'center',
+      direction: 'ltr',
     },
     mapPill: {
       minWidth: 90,

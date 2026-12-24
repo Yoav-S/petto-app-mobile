@@ -19,7 +19,7 @@ import { t } from '@/i18n';
 import { getErrorMessage } from '@/services/errors';
 import { rememberPlaceReview, savePlaceReview } from '@/services/places';
 import { useLocale } from '@/context/LocaleContext';
-import { textAlignStart } from '@/utils/rtl';
+import { headerRowDirection, stretchTextStart } from '@/utils/rtl';
 
 const SCORES = [1, 2, 3, 4, 5] as const;
 
@@ -35,7 +35,7 @@ export default function BusinessReviewScreen() {
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
   const { isRTL } = useLocale();
-  const copyAlign = textAlignStart();
+  const copyAlign = stretchTextStart();
   const initialRating = Number(ratingParam);
   const [rating, setRating] = useState<number | null>(
     initialRating >= 1 && initialRating <= 5 ? initialRating : null,
@@ -72,7 +72,7 @@ export default function BusinessReviewScreen() {
         <Pressable accessible={false} onPress={dismissKeyboard} style={styles.fields}>
           <View style={styles.experience}>
             <Text style={[styles.label, copyAlign]}>{t('business.experience')}</Text>
-            <View style={[styles.scores, styles.scoresLtr]}>
+            <View style={[styles.scores, headerRowDirection(isRTL)]}>
               {SCORES.map((score) => {
                 const selected = rating === score;
                 return (
@@ -143,6 +143,8 @@ const makeStyles = (c: ThemeColors) =>
     },
     scores: {
       gap: 4,
+      alignSelf: 'stretch',
+      justifyContent: 'flex-start',
     },
     scoresLtr: {
       direction: 'ltr',
