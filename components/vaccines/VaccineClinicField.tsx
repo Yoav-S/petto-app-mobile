@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type TextInputProps,
@@ -12,7 +11,8 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { centeredInputText } from '@/constants/textField';
 import AppTextInput from '@/components/ui/AppTextInput';
 import { t } from '@/i18n';
-import { inputStart, stretchTextStart } from '@/utils/rtl';
+import StartLabel from '@/components/ui/StartLabel';
+import { inputStart } from '@/utils/rtl';
 
 interface VaccineClinicFieldProps {
   value: string;
@@ -37,7 +37,7 @@ export default function VaccineClinicField({
   return (
     <View style={[styles.card, style]}>
       <View style={styles.inner}>
-        <Text style={[styles.label, stretchTextStart()]}>{label}</Text>
+        <StartLabel style={styles.label}>{label}</StartLabel>
         <AppTextInput
           style={[styles.input, inputStart()]}
           value={value}

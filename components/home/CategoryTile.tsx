@@ -136,7 +136,7 @@ const makeStyles = (c: ThemeColors) =>
       flexShrink: 0,
       borderRadius: CATEGORY_TILE.radius,
       backgroundColor: c.background,
-      overflow: 'hidden',
+      overflow: 'visible',
       direction: 'ltr',
     },
     hit: {
@@ -166,6 +166,7 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       width: '100%',
+      overflow: 'visible',
     },
     count: {
       minWidth: 28,
@@ -201,12 +202,16 @@ const makeStyles = (c: ThemeColors) =>
     },
     emoji: {
       fontSize: CATEGORY_TILE.emoji,
-      lineHeight: CATEGORY_TILE.emoji,
+      lineHeight: CATEGORY_TILE.emoji + 10,
+      height: CATEGORY_TILE.emoji + 10,
       includeFontPadding: false,
+      textAlignVertical: 'center',
     },
     emojiWide: {
       fontSize: CATEGORY_TILE_WIDE.emoji,
-      lineHeight: CATEGORY_TILE_WIDE.emoji,
+      lineHeight: CATEGORY_TILE_WIDE.emoji + 12,
+      height: CATEGORY_TILE_WIDE.emoji + 12,
+      marginTop: -8,
     },
     labelWrap: {
       marginTop: 'auto',

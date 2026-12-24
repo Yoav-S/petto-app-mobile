@@ -56,7 +56,8 @@ import {
   reminderCategoryIconFor,
   type ReminderCategory,
 } from '@/utils/reminderCategory';
-import { headerRowDirection, inputStart, stretchTextStart, textAlignStart, textEnd } from '@/utils/rtl';
+import StartLabel from '@/components/ui/StartLabel';
+import { headerRowDirection, inputStart, ltrLock, textAlignStart, textEnd } from '@/utils/rtl';
 
 interface ReminderFormLayout {
   formTop: number;
@@ -216,14 +217,15 @@ export default function ReminderFormBody({
           ? (event) => onFieldsLayout(event.nativeEvent.layout.height)
           : undefined
       }
-      style={[
-        {
-          gap: readOnly || fullBleed ? 0 : layout.formGap,
-          alignItems: 'center',
-          width: '100%',
-        },
-        fillAfterFields ? styles.fieldsFill : null,
-      ]}
+        style={[
+          {
+            gap: readOnly || fullBleed ? 0 : layout.formGap,
+            alignItems: 'center',
+            width: '100%',
+          },
+          ltrLock(),
+          fillAfterFields ? styles.fieldsFill : null,
+        ]}
     >
           {readOnly || fullBleed ? (
             <View style={styles.recentTitle}>
@@ -463,7 +465,7 @@ export default function ReminderFormBody({
             ]}
           >
             <View style={[styles.noteInner, { minHeight: 50, gap: 6 }]}>
-              <Text style={[styles.noteLabel, stretchTextStart()]}>{t('reminders.field_description')}</Text>
+              <StartLabel style={styles.noteLabel}>{t('reminders.field_description')}</StartLabel>
               <AppTextInput
                 style={[styles.noteInput, inputStart()]}
                 value={note}

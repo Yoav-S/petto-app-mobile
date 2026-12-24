@@ -10,8 +10,13 @@ export const CATEGORY_ART: Partial<Record<BusinessCategory, ImageSourcePropType>
   pet_friendly: require('@/assets/images/categories/pet-friendly.png'),
 };
 
-/** VER 2.0 Figma uses these emoji for the four categories added on See all. */
-export const CATEGORY_EMOJI: Partial<Record<BusinessCategory, string>> = {
+/** VER 2.0 Figma See all tiles use these emoji at 56×56. */
+export const CATEGORY_EMOJI: Record<BusinessCategory, string> = {
+  veterinarian: '🩺',
+  groomer: '✂️',
+  pet_store: '🛍️',
+  pharmacy: '💊',
+  pet_friendly: '☕',
   pet_sitter: '🏡',
   dog_walker: '🦮',
   animal_shelter: '❤️',

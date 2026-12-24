@@ -559,7 +559,7 @@ const makeStyles = (colors: ThemeColors) =>
       position: 'absolute',
       left: 0,
       right: 0,
-      bottom: 70,
+      bottom: 45,
       zIndex: 12,
       elevation: 12,
       alignItems: 'center',

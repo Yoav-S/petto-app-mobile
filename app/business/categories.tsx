@@ -5,7 +5,7 @@ import { type ThemeColors } from '@/constants/theme';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import CategoryTile from '@/components/home/CategoryTile';
-import { CATEGORY_ART, CATEGORY_EMOJI } from '@/components/business/categoryArt';
+import { CATEGORY_EMOJI } from '@/components/business/categoryArt';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
 import { listCategoryCounts, readLastNearbyCoords, type BusinessCategory } from '@/services/places';
 import { t } from '@/i18n';
@@ -67,7 +67,6 @@ export default function CategoriesScreen() {
                 <CategoryTile
                   wide
                   label={placeCategoryLabel(category)}
-                  art={CATEGORY_ART[category]}
                   emoji={CATEGORY_EMOJI[category]}
                   count={!countsLoading && typeof counts?.[category] === 'number' ? counts[category] : null}
                   countLoading={countsLoading}
@@ -81,6 +80,7 @@ export default function CategoriesScreen() {
                 />
               </View>
             ))}
+            {row.length === 1 ? <View style={styles.cell} /> : null}
           </View>
         ))}
       </ScrollView>

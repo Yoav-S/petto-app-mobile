@@ -43,6 +43,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { DiscardChangesModal } from '@/components/ui/ConfirmModal';
 import { useLocale } from '@/context/LocaleContext';
+import StartLabel from '@/components/ui/StartLabel';
 import { headerRowDirection, inputStart, ltrLock, textAlignStart, textEnd } from '@/utils/rtl';
 
 type DateSheet = 'date' | 'next' | null;
@@ -275,7 +276,7 @@ export default function AddVaccineScreen() {
               onPress={() => openDateSheet('date')}
               activeOpacity={0.6}
             >
-              <Text style={[styles.dateRowLabel, align]}>{t('vaccines.vaccinated_on')}</Text>
+              <Text style={[styles.dateRowLabel, align, styles.stretchLabel]}>{t('vaccines.vaccinated_on')}</Text>
               <Text style={[styles.dateRowValue, { textAlign: textEnd() }]}>{formatDisplayDate(date)}</Text>
             </TouchableOpacity>
 
@@ -286,7 +287,7 @@ export default function AddVaccineScreen() {
               onPress={() => openDateSheet('next')}
               activeOpacity={0.6}
             >
-              <Text style={[styles.dateRowLabel, align]}>{t('vaccines.valid_until')}</Text>
+              <Text style={[styles.dateRowLabel, align, styles.stretchLabel]}>{t('vaccines.valid_until')}</Text>
               <Text style={[styles.dateRowValue, { textAlign: textEnd() }]}>{formatDisplayDate(nextDate)}</Text>
             </TouchableOpacity>
           </View>
@@ -306,10 +307,10 @@ export default function AddVaccineScreen() {
               },
             ]}
           >
-            <Text style={[styles.sectionLabel, align, styles.stretchLabel]}>
+            <StartLabel style={styles.sectionLabel}>
               {t('vaccines.proof_photo')}
               <Text style={styles.requiredMark}> *</Text>
-            </Text>
+            </StartLabel>
             {photoUri ? (
               <View style={[styles.photoWrap, ltrLock(), { height: layout.photoInnerHeight }]}>
                 <TouchableOpacity activeOpacity={0.9} onPress={openPhotoSheet}>
