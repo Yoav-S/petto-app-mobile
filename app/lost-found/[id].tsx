@@ -100,7 +100,10 @@ export default function LostFoundDetailScreen() {
           <ActivityIndicator style={styles.loader} color={colors.brand} />
         )
       ) : (
-        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 32 + insets.bottom }]}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.body, { paddingBottom: 32 + insets.bottom }]}
+        >
           <View style={styles.hero}>
             {photo ? (
               <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" />

@@ -31,6 +31,8 @@ export function getErrorMessage(err: unknown): string {
         return t('errors.image_upload_failed');
       case 'IMAGE_TOO_LARGE':
         return t('errors.image_too_large');
+      case 'IMAGE_INVALID':
+        return t('errors.image_invalid');
       case 'NO_ACTIVE_PET':
         return t('errors.no_active_pet');
       default:

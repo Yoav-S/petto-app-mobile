@@ -26,8 +26,8 @@ import StartLabel from '@/components/ui/StartLabel';
 import BirthDatePickerSheet from '@/components/onboarding/BirthDatePickerSheet';
 import TimePickerSheet from '@/components/pickers/TimePickerSheet';
 import LostFoundMapPreview from '@/components/lost-found/LostFoundMapPreview';
-import { pickImageFromLibrary } from '@/services/imagePicker';
-import { uploadImage } from '@/services/storage';
+import { pickImagesFromLibrary } from '@/services/imagePicker';
+import { uploadLostFoundImage } from '@/services/storage';
 import {
   createLostFound,
   type LostFoundCollar,
@@ -173,12 +173,18 @@ export default function CreateLostFoundScreen() {
 
   async function addPhoto() {
     if (photos.length >= 5 || pending) return;
-    const picked = await pickImageFromLibrary();
-    if (!picked || picked === 'denied') return;
+    const picked = await pickImagesFromLibrary(5 - photos.length);
+    if (picked === 'denied') {
+      toast.showError(t('lostFound.photos_denied'));
+      return;
+    }
+    if (!picked?.length) return;
     setPending(true);
     try {
-      const url = await uploadImage(picked.uri, 'lost-found', picked.mimeType);
-      setPhotos((current) => [...current, url].slice(0, 5));
+      for (const item of picked) {
+        const url = await uploadLostFoundImage(item.uri);
+        setPhotos((current) => (current.includes(url) ? current : [...current, url].slice(0, 5)));
+      }
     } catch (err) {
       toast.showError(getErrorMessage(err));
     } finally {
@@ -341,7 +347,11 @@ export default function CreateLostFoundScreen() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.form}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={[styles.segment, headerRowDirection(isRTL)]}>
             {(['lost', 'found'] as const).map((item) => (
               <Pressable

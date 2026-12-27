@@ -85,6 +85,33 @@ export async function pickImageFromLibrary(
 }
 
 /**
+ * Open the gallery and let the user choose several photos at once.
+ * `limit` is the remaining Lost & Found slots (1–5).
+ */
+export async function pickImagesFromLibrary(
+  limit: number,
+): Promise<PickedImage[] | null | 'denied'> {
+  const selectionLimit = Math.max(1, Math.min(5, Math.floor(limit)));
+  return runExclusive(async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return 'denied';
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      ...DEFAULT_LIBRARY,
+      allowsMultipleSelection: selectionLimit > 1,
+      selectionLimit,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
+    if (result.canceled || !result.assets?.length) return null;
+    return result.assets
+      .filter((asset) => Boolean(asset.uri))
+      .slice(0, selectionLimit)
+      .map((asset) => normalizePickedAsset(asset));
+  });
+}
+
+/**
  * Request camera permission + open camera once.
  * Returns null if busy, denied, or cancelled.
  */

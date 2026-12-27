@@ -2,11 +2,18 @@ import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { NativeModules, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import auth from './firebaseAuth';
+import {
+  MAX_IMAGE_BYTES,
+  assertSafePhotoFile,
+  ensureLocalPhotoUri,
+  readFileSize,
+} from './imageSafety';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 
 const storage = getStorage(auth.app);
 const UPLOAD_TIMEOUT_MS = 45000;
 /** Firebase Storage rule: request.resource.size < 5MB. */
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = MAX_IMAGE_BYTES;
 
 function storageBucket(): string {
   const bucket = process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim();
@@ -64,6 +71,9 @@ function mapStorageError(error: unknown): Error {
   if (message.includes('IMAGE_TOO_LARGE')) {
     return new Error('IMAGE_TOO_LARGE');
   }
+  if (message.includes('IMAGE_INVALID')) {
+    return new Error('IMAGE_INVALID');
+  }
   if (error instanceof Error) return error;
   return new Error('IMAGE_UPLOAD_FAILED');
 }
@@ -89,16 +99,13 @@ type PreparedImage = {
  */
 function hasImageManipulatorNative(): boolean {
   return Boolean(
-    (NativeModules as Record<string, unknown>).ExpoImageManipulator,
+    requireOptionalNativeModule('ExpoImageManipulator') ||
+      (NativeModules as Record<string, unknown>).ExpoImageManipulator,
   );
 }
 
 async function fileSizeBytes(fileUri: string): Promise<number> {
-  const info = await FileSystem.getInfoAsync(fileUri, { size: true });
-  if (!info.exists) throw new Error('IMAGE_READ_FAILED');
-  const size = typeof info.size === 'number' ? info.size : 0;
-  if (size <= 0) throw new Error('IMAGE_READ_FAILED');
-  return size;
+  return readFileSize(fileUri);
 }
 
 /**
@@ -250,6 +257,60 @@ export async function uploadImage(
       UPLOAD_TIMEOUT_MS,
       'Image upload timed out.',
     );
+    const url = await withTimeout(
+      getDownloadURL(storageRef),
+      UPLOAD_TIMEOUT_MS,
+      'Image upload timed out while fetching the download URL.',
+    );
+    if (!url.startsWith('https://')) throw new Error('IMAGE_UPLOAD_FAILED');
+    return url;
+  };
+
+  try {
+    return await run();
+  } catch (first) {
+    const mapped = mapStorageError(first);
+    if (mapped.message === 'IMAGE_UPLOAD_UNAUTHORIZED') {
+      try {
+        return await run();
+      } catch (second) {
+        throw mapStorageError(second);
+      }
+    }
+    throw mapped;
+  }
+}
+
+/**
+ * Lost & Found photos: magic-byte check, JPEG re-encode, then upload under
+ * users/{uid}/lost-found/. Raw HEIC/SVG/HTML never leave the phone.
+ */
+export async function uploadLostFoundImage(localUri: string): Promise<string> {
+  const local = await ensureLocalPhotoUri(localUri);
+  const detected = await assertSafePhotoFile(local);
+
+  let prepared: PreparedImage;
+  try {
+    prepared = await normalizeToJpegFile(local);
+  } catch (err) {
+    // JPG / JPEG originals under 5MB can upload as-is when re-encode is unavailable.
+    if (detected !== 'image/jpeg') throw mapStorageError(err);
+    const size = await fileSizeBytes(local);
+    if (size >= MAX_BYTES) throw new Error('IMAGE_TOO_LARGE');
+    prepared = { fileUri: local, contentType: 'image/jpeg', extension: 'jpg' };
+  }
+
+  const size = await fileSizeBytes(prepared.fileUri);
+  if (size >= MAX_BYTES) throw new Error('IMAGE_TOO_LARGE');
+  await assertSafePhotoFile(prepared.fileUri);
+
+  const run = async (): Promise<string> => {
+    const { uid, token } = await ensureFreshAuthToken();
+    const suffix = Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 10) || 'img';
+    const stamp = `${Date.now()}-${suffix}`;
+    const path = `users/${uid}/lost-found/${stamp}.jpg`;
+    const storageRef = ref(storage, path);
+    await withTimeout(uploadLocalFile(prepared, path, token), UPLOAD_TIMEOUT_MS, 'Image upload timed out.');
     const url = await withTimeout(
       getDownloadURL(storageRef),
       UPLOAD_TIMEOUT_MS,

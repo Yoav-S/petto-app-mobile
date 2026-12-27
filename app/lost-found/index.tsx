@@ -11,6 +11,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { LocateFixed, Maximize2, Minimize2, Plus, SlidersHorizontal } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import type MapViewType from 'react-native-maps';
 import { type ThemeColors } from '@/constants/theme';
 import { useColors, useTheme, useThemedStyles } from '@/context/ThemeContext';
@@ -28,6 +29,7 @@ import { listLostFound, postedSince, type LostFoundKind, type LostFoundReport } 
 import { getErrorMessage } from '@/services/errors';
 import { headerRowDirection, ltrLock, stretchTextStart } from '@/utils/rtl';
 import { regionAround, regionForPoints, type LatLng } from '@/utils/mapGeo';
+import { useHomePanelLayout } from '@/hooks/useHomePanelLayout';
 
 const FILTERS: Array<LostFoundKind | 'all'> = ['all', 'lost', 'found'];
 const FALLBACK: LatLng = { latitude: 47.0105, longitude: 28.8638 };
@@ -42,11 +44,13 @@ export default function LostFoundListScreen() {
   const { isRTL } = useLocale();
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { fabBottom } = useHomePanelLayout();
   const mapRef = useRef<MapViewType>(null);
   const [kind, setKind] = useState<LostFoundKind | 'all'>('all');
   const [filters, setFilters] = useState<LostFoundFilters>(DEFAULT_LOST_FOUND_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [catalog, setCatalog] = useState(false);
+  const [preview, setPreview] = useState<LostFoundReport | null>(null);
   const [items, setItems] = useState<LostFoundReport[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -59,11 +63,13 @@ export default function LostFoundListScreen() {
   const [snap, setSnap] = useState<SheetSnap>('standard');
   const snapRef = useRef(snap);
   snapRef.current = snap;
+  const catalogRef = useRef(catalog);
+  catalogRef.current = catalog;
 
   const sheetTops = useMemo(() => {
     const down = Math.max(headerHeight + 80, frameHeight - 72);
     const standard = Math.min(down - 80, Math.max(headerHeight + 120, 400));
-    const up = headerHeight + 8;
+    const up = headerHeight;
     return { down, standard, up };
   }, [frameHeight, headerHeight]);
 
@@ -84,14 +90,27 @@ export default function LostFoundListScreen() {
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 6,
         onPanResponderMove: (_, gesture) => {
+          if (catalogRef.current) return;
           const start = sheetTops[snapRef.current];
           const next = Math.min(sheetTops.down, Math.max(sheetTops.up, start + gesture.dy));
           setSheetTop(next);
         },
         onPanResponderRelease: (_, gesture) => {
+          if (catalogRef.current) {
+            if (gesture.dy > 40 || gesture.vy > 0.4) {
+              setCatalog(false);
+              applySnap('standard');
+            }
+            return;
+          }
           const current = sheetTopRef.current;
           if (gesture.vy < -0.4 || current < (sheetTops.standard + sheetTops.up) / 2) {
-            applySnap(current < sheetTops.standard - 40 ? 'up' : 'standard');
+            if (current < sheetTops.standard - 40 || gesture.vy < -0.8) {
+              setCatalog(true);
+              applySnap('up');
+              return;
+            }
+            applySnap('standard');
             return;
           }
           if (gesture.vy > 0.4 || current > (sheetTops.standard + sheetTops.down) / 2) {
@@ -166,6 +185,9 @@ export default function LostFoundListScreen() {
     <FlatList
       data={items}
       keyExtractor={(item) => item.id}
+      style={styles.listFlex}
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
       contentContainerStyle={[styles.list, { paddingBottom: 110 + insets.bottom }]}
       ListEmptyComponent={
         loading ? (
@@ -180,82 +202,103 @@ export default function LostFoundListScreen() {
     />
   );
 
+  const chips = (
+    <View style={[styles.toolbar, headerRowDirection(isRTL), catalog ? styles.toolbarCatalog : null]}>
+      <View style={[styles.chips, headerRowDirection(isRTL)]}>
+        <Pressable
+          style={[styles.iconChip, catalog ? styles.chipCatalog : null]}
+          onPress={() => setFiltersOpen(true)}
+          accessibilityLabel={t('lostFound.filters')}
+        >
+          <SlidersHorizontal size={16} color={colors.primaryText} />
+        </Pressable>
+        {FILTERS.map((item) => {
+          const active = kind === item;
+          return (
+            <Pressable
+              key={item}
+              onPress={() => setKind(item)}
+              style={[styles.chip, catalog ? styles.chipCatalog : null, active ? styles.chipActive : null]}
+            >
+              <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
+                {t(`lostFound.filter_${item}`)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Pressable
+        style={styles.expand}
+        onPress={() => {
+          setPreview(null);
+          setCatalog((current) => {
+            const next = !current;
+            applySnap(next ? 'up' : 'standard');
+            return next;
+          });
+        }}
+        accessibilityLabel={catalog ? t('lostFound.show_map') : t('lostFound.show_catalog')}
+      >
+        {catalog ? (
+          <Minimize2 size={16} color={colors.primaryText} />
+        ) : (
+          <Maximize2 size={16} color={colors.primaryText} />
+        )}
+      </Pressable>
+    </View>
+  );
+
   return (
     <View
       style={[styles.screen, ltrLock()]}
       onLayout={(event) => setFrameHeight(Math.round(event.nativeEvent.layout.height))}
     >
-      {catalog ? null : (
-        <Maps.default
-          ref={mapRef}
-          provider={mapProvider()}
-          style={styles.map}
-          initialRegion={region}
-          showsUserLocation={false}
-          showsMyLocationButton={false}
-          showsCompass={false}
-          toolbarEnabled={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-          {...themedMapProps(isDark)}
-        >
-          {pins.map((item) => (
-            <Maps.Marker
-              key={item.id}
-              coordinate={{ latitude: item.latitude as number, longitude: item.longitude as number }}
-              pinColor={item.kind === 'lost' ? '#EF4444' : '#1EC876'}
-              onPress={() => router.push(`/lost-found/${item.id}` as never)}
-            />
-          ))}
-        </Maps.default>
-      )}
+      <Maps.default
+        ref={mapRef}
+        provider={mapProvider()}
+        style={styles.map}
+        initialRegion={region}
+        showsUserLocation={false}
+        showsMyLocationButton={false}
+        showsCompass={false}
+        toolbarEnabled={false}
+        rotateEnabled={false}
+        pitchEnabled={false}
+        {...themedMapProps(isDark)}
+      >
+        {pins.map((item) => (
+          <Maps.Marker
+            key={item.id}
+            coordinate={{ latitude: item.latitude as number, longitude: item.longitude as number }}
+            pinColor={item.kind === 'lost' ? '#EF4444' : '#1EC876'}
+            onPress={() => {
+              setCatalog(false);
+              setPreview(item);
+            }}
+          />
+        ))}
+      </Maps.default>
 
       <View
         style={styles.headerWrap}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
       >
         <SettingsHeader title={t('lostFound.title')} rounded />
-        <View style={[styles.toolbar, headerRowDirection(isRTL)]}>
-          <View style={[styles.chips, headerRowDirection(isRTL)]}>
-            <Pressable
-              style={styles.iconChip}
-              onPress={() => setFiltersOpen(true)}
-              accessibilityLabel={t('lostFound.filters')}
-            >
-              <SlidersHorizontal size={16} color={colors.primaryText} />
-            </Pressable>
-            {FILTERS.map((item) => {
-              const active = kind === item;
-              return (
-                <Pressable
-                  key={item}
-                  onPress={() => setKind(item)}
-                  style={[styles.chip, active ? styles.chipActive : null]}
-                >
-                  <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
-                    {t(`lostFound.filter_${item}`)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Pressable
-            style={styles.expand}
-            onPress={() => setCatalog((current) => !current)}
-            accessibilityLabel={catalog ? t('lostFound.show_map') : t('lostFound.show_catalog')}
-          >
-            {catalog ? (
-              <Minimize2 size={16} color={colors.primaryText} />
-            ) : (
-              <Maximize2 size={16} color={colors.primaryText} />
-            )}
-          </Pressable>
-        </View>
+        {catalog ? null : chips}
       </View>
 
       {catalog ? (
-        <View style={[styles.catalog, { paddingTop: headerHeight + 8 }]}>{list}</View>
-      ) : (
+        <View style={[styles.catalog, { top: headerHeight }]}>
+          <View
+            {...pan.panHandlers}
+            style={styles.handleHit}
+          >
+            <View style={styles.handle} />
+          </View>
+          {chips}
+          {list}
+        </View>
+      ) : preview ? null : (
         <>
           <Pressable
             style={[
@@ -286,11 +329,32 @@ export default function LostFoundListScreen() {
         </>
       )}
 
+      {preview ? (
+        <View style={styles.previewLayer} pointerEvents="box-none">
+          <Pressable style={styles.previewScrim} onPress={() => setPreview(null)} />
+          <Animated.View
+            style={[styles.previewCard, { bottom: Math.max(40, insets.bottom + 8) }]}
+            entering={SlideInDown.duration(220)}
+            exiting={SlideOutDown.duration(180)}
+          >
+            <LostFoundCard
+              report={preview}
+              onPress={() => {
+                const id = preview.id;
+                setPreview(null);
+                router.push(`/lost-found/${id}` as never);
+              }}
+            />
+          </Animated.View>
+        </View>
+      ) : null}
+
+      {preview ? null : (
       <Pressable
         style={[
           styles.fab,
           isRTL ? styles.fabRtl : styles.fabLtr,
-          { bottom: 22 + insets.bottom },
+          { bottom: fabBottom },
         ]}
         onPress={() => router.push('/lost-found/create' as never)}
         accessibilityRole="button"
@@ -298,6 +362,7 @@ export default function LostFoundListScreen() {
       >
         <Plus size={24} color="#FFFFFF" />
       </Pressable>
+      )}
 
       <LostFoundFiltersSheet
         visible={filtersOpen}
@@ -357,7 +422,20 @@ const makeStyles = (c: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    catalog: { flex: 1, paddingHorizontal: 20 },
+    catalog: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: c.background,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingHorizontal: 20,
+      overflow: 'hidden',
+      zIndex: 3,
+    },
+    toolbarCatalog: { marginTop: 0, marginBottom: 16, paddingHorizontal: 0 },
+    chipCatalog: { backgroundColor: c.surface },
     locate: {
       position: 'absolute',
       width: 32,
@@ -402,6 +480,7 @@ const makeStyles = (c: ThemeColors) =>
       lineHeight: 20,
     },
     countCenter: { textAlign: 'center' },
+    listFlex: { flex: 1 },
     list: { gap: 16, paddingBottom: 24 },
     loader: { marginTop: 24 },
     empty: {
@@ -422,4 +501,18 @@ const makeStyles = (c: ThemeColors) =>
     },
     fabLtr: { right: 20 },
     fabRtl: { left: 20 },
+    previewLayer: {
+      ...StyleSheet.absoluteFillObject,
+      zIndex: 6,
+      justifyContent: 'flex-end',
+    },
+    previewScrim: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    },
+    previewCard: {
+      position: 'absolute',
+      left: 20,
+      right: 20,
+    },
   });
