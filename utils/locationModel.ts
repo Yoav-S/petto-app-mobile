@@ -83,7 +83,7 @@ export function dialPhones(
 
 /** Coverage copy for the Service Area section; null when nothing to show. */
 export function serviceAreaLines(
-  place: Pick<BusinessPlaceDetail, 'city' | 'service_area'> | null | undefined,
+  place: { city?: string | null; service_area?: ServiceAreaInfo | null } | null | undefined,
 ): { city?: string; districts: string[]; radiusKm?: number } | null {
   if (!place) return null;
   const area: ServiceAreaInfo | null | undefined = place.service_area;

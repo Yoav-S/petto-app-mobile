@@ -21,6 +21,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useLocale } from '@/context/LocaleContext';
 import { t } from '@/i18n';
 import PlaceCard from '@/components/business/PlaceCard';
+import WalkerCard, { isDogWalker } from '@/components/business/WalkerCard';
 import { PlaceCardSkeletons } from '@/components/business/PlaceCardSkeleton';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
 import {
@@ -403,11 +404,15 @@ export default function NearYouSheet({
   const renderPlace = useCallback(
     ({ item, index }: { item: BusinessPlace; index: number }) => (
       <View style={[styles.card, { width: cardWidth, alignSelf: 'center' }]}>
-        <PlaceCard
-          place={item}
-          last={index === data.length - 1}
-          onPress={() => pressPlace(item)}
-        />
+        {isDogWalker(item) ? (
+          <WalkerCard place={item} onPress={() => pressPlace(item)} />
+        ) : (
+          <PlaceCard
+            place={item}
+            last={index === data.length - 1}
+            onPress={() => pressPlace(item)}
+          />
+        )}
       </View>
     ),
     [cardWidth, data.length, pressPlace, styles.card],

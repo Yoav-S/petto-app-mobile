@@ -47,6 +47,8 @@ export interface BusinessPlace {
   longitude?: number | null;
   /** When omitted, client infers from category (see resolveLocationModel). */
   location_model?: LocationModel | null;
+  phone?: string[];
+  service_area?: ServiceAreaInfo | null;
 }
 
 export interface BusinessPlacePage {

@@ -8,6 +8,7 @@ import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { t } from '@/i18n';
 import SettingsHeader from '@/components/settings/SettingsHeader';
 import PlaceCard from '@/components/business/PlaceCard';
+import WalkerCard, { isDogWalker } from '@/components/business/WalkerCard';
 import { PlaceCardSkeletons } from '@/components/business/PlaceCardSkeleton';
 import { placeCategoryLabel } from '@/utils/placeCategoryLabel';
 import {
@@ -241,11 +242,15 @@ export default function CategoryPlacesScreen() {
           contentContainerStyle={[styles.listContent, { paddingTop: headerHeight + 12 }]}
           endFillColor={colors.background}
           renderItem={({ item, index }) => (
-            <PlaceCard
-              place={item}
-              last={index === places.length - 1 && !loadingMore}
-              onPress={() => openPlace(item)}
-            />
+            isDogWalker(item) || category === 'dog_walker' ? (
+              <WalkerCard place={item} onPress={() => openPlace(item)} />
+            ) : (
+              <PlaceCard
+                place={item}
+                last={index === places.length - 1 && !loadingMore}
+                onPress={() => openPlace(item)}
+              />
+            )
           )}
           onEndReached={() => {
             if (hasMore) void loadMore();

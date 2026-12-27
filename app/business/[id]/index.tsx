@@ -354,6 +354,7 @@ export default function BusinessScreen() {
   const phones = place?.phone ?? [];
   const physical = isPhysicalLocation(place ?? (category ? { category, categories } : null));
   const serviceArea = isServiceArea(place ?? (category ? { category, categories } : null));
+  const walker = (place?.category ?? category) === 'dog_walker' || Boolean(place?.categories?.includes('dog_walker') || categories.includes('dog_walker'));
   const coverage = place && serviceArea ? serviceAreaLines(place) : null;
   const branches = physical ? (place?.locations ?? []) : [];
   const fallbackBranch: PlaceLocation[] = place && physical
@@ -1073,13 +1074,25 @@ export default function BusinessScreen() {
         style={[styles.joinQueueBar, { paddingBottom: actionBottom }]}
         pointerEvents="box-none"
       >
-        <TouchableOpacity
-          style={styles.joinQueueBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('business.join_queue')}
-        >
-          <Text style={styles.joinQueueLabel}>{t('business.join_queue')}</Text>
-        </TouchableOpacity>
+        {walker && callPhones.length ? (
+          <TouchableOpacity
+            style={[styles.joinQueueBtn, styles.walkerCallBtn, headerRowDirection(isRTL)]}
+            onPress={() => showPhones(callPhones)}
+            accessibilityRole="button"
+            accessibilityLabel={t('business.call_walker')}
+          >
+            <Phone size={16} color="#F6F7F9" />
+            <Text style={styles.joinQueueLabel}>{t('business.call_walker')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.joinQueueBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('business.join_queue')}
+          >
+            <Text style={styles.joinQueueLabel}>{t('business.join_queue')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View
@@ -1284,6 +1297,9 @@ const makeStyles = (c: ThemeColors) =>
       backgroundColor: c.brand,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    walkerCallBtn: {
+      gap: 8,
     },
     joinQueueLabel: {
       fontFamily: 'Rubik-Medium',

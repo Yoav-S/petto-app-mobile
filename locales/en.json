@@ -114,6 +114,8 @@
     "contact": "Contacts",
     "opening_hours": "Opening hours",
     "call": "Call",
+    "call_walker": "Call this walker",
+    "walker_covers": "Walks in",
     "directions": "Directions",
     "join_queue": "Join queue",
     "open_in": "Open in",
