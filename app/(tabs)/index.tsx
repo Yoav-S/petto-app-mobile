@@ -601,8 +601,9 @@ export default function DiscoverHomeScreen() {
         <View style={[styles.headerActions, headerRowDirection(isRTL)]}>
           <HeaderIconButton
             disabled={nearOpen}
-            accessibilityLabel={t('home.booking')}
+            accessibilityLabel={t('lostFound.title')}
             style={styles.settingsButton}
+            onPress={() => router.push('/lost-found' as never)}
           >
             <CalendarClock size={24} color={colors.primaryText} />
           </HeaderIconButton>

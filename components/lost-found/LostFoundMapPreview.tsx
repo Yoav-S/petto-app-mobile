@@ -89,7 +89,7 @@ export default function LostFoundMapPreview({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     wrap: {
-      height: 148,
+      height: 168,
       borderRadius: 16,
       overflow: 'hidden',
       backgroundColor: c.border,

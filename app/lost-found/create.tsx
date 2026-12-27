@@ -19,20 +19,25 @@ import { type ThemeColors } from '@/constants/theme';
 import { PRIMARY_BUTTON } from '@/constants/buttons';
 import { useColors, useThemedStyles } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
-import { useLocale } from '@/context/LocaleContext';
+import { useLocale, useT } from '@/context/LocaleContext';
 import AppTextInput from '@/components/ui/AppTextInput';
 import HeaderIconButton, { HEADER_ICON_BTN } from '@/components/ui/HeaderIconButton';
+import StartLabel from '@/components/ui/StartLabel';
 import BirthDatePickerSheet from '@/components/onboarding/BirthDatePickerSheet';
 import TimePickerSheet from '@/components/pickers/TimePickerSheet';
 import LostFoundMapPreview from '@/components/lost-found/LostFoundMapPreview';
 import { pickImageFromLibrary } from '@/services/imagePicker';
 import { uploadImage } from '@/services/storage';
-import { createLostFound, type LostFoundKind, type LostFoundPetType } from '@/services/lostFound';
+import {
+  createLostFound,
+  type LostFoundCollar,
+  type LostFoundKind,
+  type LostFoundPetType,
+} from '@/services/lostFound';
 import { fetchAccount } from '@/services/auth';
 import { describeGeoPoint, geoPlaceLabel, searchGeoPlaces, type GeoPlace } from '@/services/geo';
 import { getErrorMessage } from '@/services/errors';
-import { t } from '@/i18n';
-import { headerRowDirection, textAlignStart, textEnd } from '@/utils/rtl';
+import { headerRowDirection, inputStart, ltrLock, textEnd } from '@/utils/rtl';
 import { useHeaderLayout } from '@/utils/headerLayout';
 import {
   formatDisplayDate,
@@ -42,10 +47,25 @@ import {
   todayIsoDate,
 } from '@/utils/calendar';
 
+type FoundWhen = 'just_now' | 'hours_1_3' | 'hours_3_6' | 'today' | 'yesterday' | 'earlier';
+
+const FOUND_WHEN: FoundWhen[] = ['just_now', 'hours_1_3', 'hours_3_6', 'today', 'yesterday', 'earlier'];
+const COLLARS: LostFoundCollar[] = ['yes', 'no', 'unknown'];
+
 function parseSeen(date: string, time: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
   const seen = new Date(`${date}T${time}:00`);
   return Number.isNaN(seen.getTime()) ? null : seen;
+}
+
+function foundSeenAt(bucket: FoundWhen, date: string, time: string): Date | null {
+  const now = new Date();
+  if (bucket === 'just_now') return now;
+  if (bucket === 'hours_1_3') return new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  if (bucket === 'hours_3_6') return new Date(now.getTime() - 4.5 * 60 * 60 * 1000);
+  if (bucket === 'today') return now;
+  if (bucket === 'yesterday') return new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  return parseSeen(date, time);
 }
 
 function isDialablePhone(value: string): boolean {
@@ -62,23 +82,26 @@ export default function CreateLostFoundScreen() {
   const styles = useThemedStyles(makeStyles);
   const toast = useToast();
   const { isRTL } = useLocale();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const header = useHeaderLayout();
   const [kind, setKind] = useState<LostFoundKind>('lost');
   const [petType, setPetType] = useState<LostFoundPetType>('dog');
   const [photos, setPhotos] = useState<string[]>([]);
-  const [petName, setPetName] = useState('');
+  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [place, setPlace] = useState('');
   const [resolvedPlace, setResolvedPlace] = useState('');
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [suggestions, setSuggestions] = useState<GeoPlace[]>([]);
   const [searching, setSearching] = useState(false);
+  const [collar, setCollar] = useState<LostFoundCollar | null>(null);
   const [date, setDate] = useState(() => todayIsoDate());
   const [time, setTime] = useState(() => {
     const now = new Date();
     return formatHourMinute(now.getHours(), now.getMinutes());
   });
+  const [foundWhen, setFoundWhen] = useState<FoundWhen>('just_now');
   const [dateOpen, setDateOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [contactName, setContactName] = useState('');
@@ -88,15 +111,13 @@ export default function CreateLostFoundScreen() {
   const searchId = useRef(0);
   const skipSearch = useRef(false);
 
-  const seen = parseSeen(date, time);
+  const seen = kind === 'lost' ? parseSeen(date, time) : foundSeenAt(foundWhen, date, time);
   const valid = useMemo(() => {
-    if (!photos.length || !description.trim() || !place.trim() || !contactName.trim() || !isDialablePhone(contactPhone)) {
-      return false;
-    }
-    if (kind === 'lost' && !petName.trim()) return false;
+    if (!photos.length || !title.trim() || !description.trim() || !place.trim()) return false;
+    if (!contactName.trim() || !isDialablePhone(contactPhone) || !collar) return false;
     if (!seen) return false;
     return seen.getTime() <= Date.now() + 60_000;
-  }, [photos, description, place, contactName, contactPhone, kind, petName, seen]);
+  }, [photos, title, description, place, contactName, contactPhone, collar, seen]);
 
   useEffect(() => {
     void fetchAccount()
@@ -198,19 +219,21 @@ export default function CreateLostFoundScreen() {
   }
 
   async function publish() {
-    if (!valid || pending || !seen) return;
+    if (!valid || pending || !seen || !collar) return;
     setPending(true);
     try {
       const created = await createLostFound({
         kind,
         pet_type: petType,
         photos,
-        pet_name: petName.trim(),
+        pet_name: title.trim(),
+        title: title.trim(),
         description: description.trim(),
         place_label: place.trim(),
         latitude: coords?.latitude ?? null,
         longitude: coords?.longitude ?? null,
         seen_at: seen.toISOString(),
+        collar,
         contact_name: contactName.trim(),
         contact_phone: contactPhone.trim(),
       });
@@ -222,10 +245,91 @@ export default function CreateLostFoundScreen() {
     }
   }
 
-  const align = textAlignStart();
+  const locationBlock = (
+    <View style={styles.card}>
+      <StartLabel style={styles.cardTitle}>
+        {kind === 'lost' ? t('lostFound.last_seen') : t('lostFound.found_at')}
+      </StartLabel>
+      {coords ? (
+        <LostFoundMapPreview latitude={coords.latitude} longitude={coords.longitude} />
+      ) : (
+        <Pressable style={styles.mapEmpty} onPress={() => void useMyLocation()}>
+          <Text style={styles.mapEmptyText}>{t('lostFound.map_empty')}</Text>
+        </Pressable>
+      )}
+      <View style={[styles.placeRow, headerRowDirection(isRTL)]}>
+        <MapPin size={18} color={colors.secondaryText} />
+        <AppTextInput
+          value={place}
+          onChangeText={(value) => {
+            setPlace(value);
+            if (value.trim() !== resolvedPlace) setCoords(null);
+          }}
+          placeholder={t('lostFound.place')}
+          style={[styles.placeInput, inputStart()]}
+        />
+      </View>
+      {searching ? <ActivityIndicator color={colors.brand} /> : null}
+      {suggestions.map((item) => (
+        <Pressable key={`${item.latitude},${item.longitude},${item.label}`} onPress={() => applyPlace(item)}>
+          <Text style={[styles.suggestion, inputStart()]}>{geoPlaceLabel(item)}</Text>
+        </Pressable>
+      ))}
+      <Pressable onPress={() => void useMyLocation()}>
+        <StartLabel style={styles.link}>{t('lostFound.use_location')}</StartLabel>
+      </Pressable>
+    </View>
+  );
+
+  const whenBlock =
+    kind === 'lost' || foundWhen === 'earlier' ? (
+      <View style={styles.card}>
+        {kind === 'lost' ? (
+          <StartLabel style={styles.cardTitle}>{t('lostFound.when_lost')}</StartLabel>
+        ) : null}
+        <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setDateOpen(true)}>
+          <Text style={styles.whenLabel}>{t('lostFound.date')}</Text>
+          <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayDate(date)}</Text>
+        </Pressable>
+        <View style={styles.divider} />
+        <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setTimeOpen(true)}>
+          <Text style={styles.whenLabel}>{t('lostFound.time')}</Text>
+          <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayTime(time)}</Text>
+        </Pressable>
+      </View>
+    ) : null;
+
+  const titleBlock = (
+    <View style={styles.card}>
+      <StartLabel style={styles.cardTitle}>{t('lostFound.title_field')}</StartLabel>
+      <AppTextInput
+        value={title}
+        onChangeText={setTitle}
+        placeholder={t('lostFound.title_field')}
+        style={[styles.plainInput, inputStart()]}
+      />
+    </View>
+  );
+
+  const descriptionBlock = (
+    <View style={styles.card}>
+      <StartLabel style={styles.cardTitle}>
+        {kind === 'lost' ? t('lostFound.describe_pet') : t('lostFound.additional_details')}
+      </StartLabel>
+      <AppTextInput
+        value={description}
+        onChangeText={setDescription}
+        placeholder={
+          kind === 'lost' ? t('lostFound.description') : t('lostFound.found_description')
+        }
+        style={[styles.plainInput, styles.area, inputStart()]}
+        multiline
+      />
+    </View>
+  );
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, ltrLock()]}>
       <View style={[styles.header, { paddingTop: header.paddingTop }]}>
         <View style={[styles.headerRow, headerRowDirection(isRTL), { paddingHorizontal: header.paddingHorizontal }]}>
           <HeaderIconButton onPress={() => router.back()}>
@@ -253,7 +357,9 @@ export default function CreateLostFoundScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={[styles.cardTitle, align]}>{t('lostFound.type')}</Text>
+            <StartLabel style={styles.cardTitle}>
+              {kind === 'lost' ? t('lostFound.looking_for') : t('lostFound.animal_found')}
+            </StartLabel>
             <View style={[styles.row, headerRowDirection(isRTL)]}>
               {(['dog', 'cat'] as const).map((item) => (
                 <Pressable
@@ -262,7 +368,7 @@ export default function CreateLostFoundScreen() {
                   style={[styles.typeChip, petType === item ? styles.typeChipActive : null, headerRowDirection(isRTL)]}
                 >
                   <Text style={styles.typeEmoji}>{item === 'dog' ? '🐕' : '🐈'}</Text>
-                  <Text style={[styles.typeText, textAlignStart(), petType === item ? styles.typeTextActive : null]}>
+                  <Text style={[styles.typeText, petType === item ? styles.typeTextActive : null]}>
                     {t(`lostFound.${item}`)}
                   </Text>
                 </Pressable>
@@ -271,111 +377,99 @@ export default function CreateLostFoundScreen() {
           </View>
 
           <View style={styles.card}>
-            <Text style={[styles.cardTitle, align]}>{t('lostFound.photos')}</Text>
-            <Pressable style={styles.upload} onPress={() => void addPhoto()} disabled={pending || photos.length >= 5}>
-              {photos.length ? (
-                <View style={[styles.photos, headerRowDirection(isRTL)]}>
-                  {photos.map((uri) => (
-                    <Pressable key={uri} onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}>
-                      <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
-                    </Pressable>
-                  ))}
-                  {photos.length < 5 ? (
-                    <View style={styles.addThumb}>
-                      <ImagePlus size={20} color={colors.secondaryText} />
-                    </View>
-                  ) : null}
-                </View>
-              ) : (
+            <StartLabel style={styles.cardTitle}>{t('lostFound.photos')}</StartLabel>
+            {photos.length ? (
+              <View style={[styles.photos, headerRowDirection(isRTL)]}>
+                {photos.map((uri) => (
+                  <Pressable key={uri} onPress={() => setPhotos((current) => current.filter((item) => item !== uri))}>
+                    <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
+                  </Pressable>
+                ))}
+                {photos.length < 5 ? (
+                  <Pressable style={styles.addThumb} onPress={() => void addPhoto()} disabled={pending}>
+                    <ImagePlus size={20} color={colors.secondaryText} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : (
+              <Pressable style={styles.upload} onPress={() => void addPhoto()} disabled={pending}>
                 <View style={[styles.uploadEmpty, headerRowDirection(isRTL)]}>
                   <View style={styles.uploadIcon}>
                     <ImagePlus size={22} color={colors.secondaryText} />
                   </View>
                   <View style={styles.uploadCopy}>
-                    <Text style={[styles.uploadTitle, align]}>{t('lostFound.photos_add')}</Text>
-                    <Text style={[styles.uploadHint, align]}>{t('lostFound.photos_format')}</Text>
+                    <Text style={[styles.uploadTitle, inputStart()]}>{t('lostFound.photos_add')}</Text>
+                    <Text style={[styles.uploadHint, inputStart()]}>{t('lostFound.photos_format')}</Text>
                   </View>
                 </View>
-              )}
-            </Pressable>
-          </View>
-
-          <View style={styles.card}>
-            <AppTextInput
-              value={petName}
-              onChangeText={setPetName}
-              placeholder={kind === 'lost' ? t('lostFound.pet_name') : t('lostFound.pet_name_optional')}
-              style={[styles.plainInput, align]}
-            />
-            <View style={styles.divider} />
-            <AppTextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder={t('lostFound.description')}
-              style={[styles.plainInput, styles.area, align]}
-              multiline
-            />
-          </View>
-
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, align]}>
-              {kind === 'lost' ? t('lostFound.last_seen') : t('lostFound.found_at')}
-            </Text>
-            {coords ? (
-              <LostFoundMapPreview latitude={coords.latitude} longitude={coords.longitude} />
-            ) : (
-              <View style={styles.mapEmpty}>
-                <Text style={[styles.mapEmptyText, align]}>{t('lostFound.map_empty')}</Text>
-              </View>
-            )}
-            <View style={[styles.placeRow, headerRowDirection(isRTL)]}>
-              <MapPin size={18} color={colors.secondaryText} />
-              <AppTextInput
-                value={place}
-                onChangeText={(value) => {
-                  setPlace(value);
-                  if (value.trim() !== resolvedPlace) setCoords(null);
-                }}
-                placeholder={t('lostFound.place')}
-                style={[styles.placeInput, align]}
-              />
-            </View>
-            {searching ? <ActivityIndicator color={colors.brand} /> : null}
-            {suggestions.map((item) => (
-              <Pressable key={`${item.latitude},${item.longitude},${item.label}`} onPress={() => applyPlace(item)}>
-                <Text style={[styles.suggestion, align]}>{geoPlaceLabel(item)}</Text>
               </Pressable>
-            ))}
-            <Pressable onPress={() => void useMyLocation()}>
-              <Text style={[styles.link, align]}>{t('lostFound.use_location')}</Text>
-            </Pressable>
+            )}
           </View>
 
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, align]}>
-              {kind === 'lost' ? t('lostFound.when_lost') : t('lostFound.when_found')}
-            </Text>
-            <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setDateOpen(true)}>
-              <Text style={[styles.whenLabel, align]}>{t('lostFound.date')}</Text>
-              <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayDate(date)}</Text>
-            </Pressable>
-            <View style={styles.divider} />
-            <Pressable style={[styles.whenRow, headerRowDirection(isRTL)]} onPress={() => setTimeOpen(true)}>
-              <Text style={[styles.whenLabel, align]}>{t('lostFound.time')}</Text>
-              <Text style={[styles.whenValue, { textAlign: textEnd() }]}>{formatDisplayTime(time)}</Text>
-            </Pressable>
-          </View>
+          {kind === 'lost' ? (
+            <>
+              {titleBlock}
+              {descriptionBlock}
+              {locationBlock}
+            </>
+          ) : (
+            <>
+              {locationBlock}
+              <View style={styles.card}>
+                <StartLabel style={styles.cardTitle}>{t('lostFound.when_found')}</StartLabel>
+                <View style={[styles.row, styles.wrap, headerRowDirection(isRTL)]}>
+                  {FOUND_WHEN.map((item) => (
+                    <Pressable
+                      key={item}
+                      onPress={() => setFoundWhen(item)}
+                      style={[styles.whenChip, foundWhen === item ? styles.whenChipActive : null]}
+                    >
+                      <Text style={[styles.whenChipText, foundWhen === item ? styles.whenChipTextActive : null]}>
+                        {t(`lostFound.found_${item}`)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+              {whenBlock}
+            </>
+          )}
 
           <View style={styles.card}>
-            <Text style={[styles.cardTitle, align]}>{t('lostFound.contact')}</Text>
+            <StartLabel style={styles.cardTitle}>{t('lostFound.collar')}</StartLabel>
+            <View style={[styles.row, headerRowDirection(isRTL)]}>
+              {COLLARS.map((item) => (
+                <Pressable
+                  key={item}
+                  onPress={() => setCollar(item)}
+                  style={[styles.whenChip, collar === item ? styles.whenChipActive : null]}
+                >
+                  <Text style={[styles.whenChipText, collar === item ? styles.whenChipTextActive : null]}>
+                    {t(`lostFound.collar_${item}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {kind === 'lost' ? whenBlock : null}
+          {kind === 'found' ? (
+            <>
+              {titleBlock}
+              {descriptionBlock}
+            </>
+          ) : null}
+
+          <View style={styles.card}>
+            <StartLabel style={styles.cardTitle}>{t('lostFound.contact')}</StartLabel>
             {profilePhone === '' ? (
-              <Text style={[styles.phoneHint, align]}>{t('lostFound.phone_required')}</Text>
+              <StartLabel style={styles.phoneHint}>{t('lostFound.phone_required')}</StartLabel>
             ) : null}
             <AppTextInput
               value={contactName}
               onChangeText={setContactName}
-              placeholder={t('lostFound.contact_name')}
-              style={[styles.plainInput, align]}
+              placeholder={kind === 'found' ? t('lostFound.your_name') : t('lostFound.contact_name')}
+              style={[styles.plainInput, inputStart()]}
             />
             <View style={styles.divider} />
             <View style={[styles.placeRow, headerRowDirection(isRTL)]}>
@@ -385,7 +479,7 @@ export default function CreateLostFoundScreen() {
                 onChangeText={setContactPhone}
                 placeholder={t('lostFound.contact_phone')}
                 keyboardType="phone-pad"
-                style={[styles.placeInput, align]}
+                style={[styles.placeInput, inputStart()]}
               />
             </View>
           </View>
@@ -415,7 +509,7 @@ export default function CreateLostFoundScreen() {
       <TimePickerSheet
         visible={timeOpen}
         value={time}
-        minTime={date === todayIsoDate() ? formatHourMinute(new Date().getHours(), new Date().getMinutes()) : null}
+        minTime={null}
         onClose={() => setTimeOpen(false)}
         onConfirm={(next) => {
           setTime(next);
@@ -464,6 +558,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     cardTitle: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 15 },
     row: { gap: 8 },
+    wrap: { flexWrap: 'wrap' },
     typeChip: {
       height: 40,
       paddingHorizontal: 14,
@@ -498,10 +593,10 @@ const makeStyles = (c: ThemeColors) =>
     uploadTitle: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 14 },
     uploadHint: { color: c.secondaryText, fontFamily: 'Rubik-Regular', fontSize: 12 },
     photos: { flexWrap: 'wrap', gap: 8 },
-    thumb: { width: 64, height: 64, borderRadius: 12 },
+    thumb: { width: 96, height: 96, borderRadius: 12 },
     addThumb: {
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
       borderRadius: 12,
       backgroundColor: c.panel,
       alignItems: 'center',
@@ -517,7 +612,7 @@ const makeStyles = (c: ThemeColors) =>
     area: { minHeight: 72, textAlignVertical: 'top' },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
     mapEmpty: {
-      height: 148,
+      height: 168,
       borderRadius: 16,
       backgroundColor: c.panel,
       alignItems: 'center',
@@ -533,6 +628,15 @@ const makeStyles = (c: ThemeColors) =>
     whenRow: { alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
     whenLabel: { color: c.secondaryText, fontFamily: 'Rubik-Regular', fontSize: 15 },
     whenValue: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 15 },
+    whenChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 10,
+      backgroundColor: c.panel,
+    },
+    whenChipActive: { backgroundColor: c.brand },
+    whenChipText: { color: c.primaryText, fontFamily: 'Rubik-Regular', fontSize: 14 },
+    whenChipTextActive: { color: '#FFFFFF', fontFamily: 'Rubik-Medium' },
     footer: {
       position: 'absolute',
       left: 0,
