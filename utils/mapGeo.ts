@@ -45,6 +45,89 @@ export function regionAround(center: LatLng, delta = DEFAULT_DELTA): MapRegion {
   return { ...center, latitudeDelta: delta, longitudeDelta: delta };
 }
 
+/** Degrees of latitude or longitude that cover about `km` on the ground. */
+export function deltaForKm(km: number): number {
+  return km / 111.32;
+}
+
+/** Neighborhood zoom for Lost & Found: about a 15 km square, not street level. */
+export const LOST_FOUND_FOCUS_KM = 15;
+/** Posts inside this radius count as the user's local area. */
+export const LOST_FOUND_LOCAL_KM = 45;
+
+function fitPointsAtLeastKm(points: LatLng[], minKm: number): MapRegion {
+  const minDelta = deltaForKm(minKm);
+  if (points.length === 1) return regionAround(points[0], minDelta);
+  const fitted = regionForPoints(points);
+  if (!fitted) return regionAround(points[0], minDelta);
+  return {
+    ...fitted,
+    latitudeDelta: Math.max(minDelta, fitted.latitudeDelta),
+    longitudeDelta: Math.max(minDelta, fitted.longitudeDelta),
+  };
+}
+
+/** Posts packed around the densest pin, preferring the group nearer `near` on a tie. */
+export function densestNeighborhood(
+  points: LatLng[],
+  radiusKm: number,
+  near?: LatLng | null,
+): LatLng[] {
+  if (!points.length) return [];
+  let bestGroup = [points[0]];
+  let bestCount = 0;
+  let bestDist = Infinity;
+  for (const candidate of points) {
+    const group = points.filter((point) => distanceKm(candidate, point) <= radiusKm);
+    const dist = near ? distanceKm(candidate, near) : 0;
+    if (group.length > bestCount || (group.length === bestCount && dist < bestDist)) {
+      bestGroup = group;
+      bestCount = group.length;
+      bestDist = dist;
+    }
+  }
+  return bestGroup;
+}
+
+/**
+ * Frame Lost & Found pins on the densest area at about 15 km.
+ * When posts cover a wide area and the user location is known, stay on that
+ * local area and zoom out only as far as those nearby posts need.
+ */
+export function regionForLostFoundPosts(
+  points: LatLng[],
+  user?: LatLng | null,
+  fallback?: LatLng,
+): MapRegion {
+  const home = user ?? fallback;
+  if (!points.length) {
+    return regionAround(home ?? { latitude: 0, longitude: 0 }, deltaForKm(LOST_FOUND_FOCUS_KM));
+  }
+
+  if (user) {
+    const local = points.filter((point) => distanceKm(user, point) <= LOST_FOUND_LOCAL_KM);
+    if (local.length) {
+      let farthest = 0;
+      for (const point of local) {
+        farthest = Math.max(farthest, distanceKm(user, point));
+      }
+      if (farthest > LOST_FOUND_FOCUS_KM * 0.7) {
+        const spanKm = Math.max(LOST_FOUND_FOCUS_KM, farthest * 2.4);
+        return regionAround(user, deltaForKm(spanKm));
+      }
+      return fitPointsAtLeastKm(
+        densestNeighborhood(local, LOST_FOUND_FOCUS_KM, user),
+        LOST_FOUND_FOCUS_KM,
+      );
+    }
+  }
+
+  return fitPointsAtLeastKm(
+    densestNeighborhood(points, LOST_FOUND_FOCUS_KM, user),
+    LOST_FOUND_FOCUS_KM,
+  );
+}
+
 /** Smallest region that shows every point, with some room around the edges. */
 export function regionForPoints(points: LatLng[], fallback?: LatLng): MapRegion | null {
   if (!points.length) return fallback ? regionAround(fallback) : null;

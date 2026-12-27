@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -28,11 +28,20 @@ import { readLastNearbyCoords } from '@/services/places';
 import { listLostFound, postedSince, type LostFoundKind, type LostFoundReport } from '@/services/lostFound';
 import { getErrorMessage } from '@/services/errors';
 import { headerRowDirection, ltrLock, stretchTextStart } from '@/utils/rtl';
-import { regionAround, regionForPoints, type LatLng } from '@/utils/mapGeo';
+import {
+  deltaForKm,
+  LOST_FOUND_FOCUS_KM,
+  regionAround,
+  regionForLostFoundPosts,
+  type LatLng,
+  type MapRegion,
+} from '@/utils/mapGeo';
 import { useHomePanelLayout } from '@/hooks/useHomePanelLayout';
 
 const FILTERS: Array<LostFoundKind | 'all'> = ['all', 'lost', 'found'];
 const FALLBACK: LatLng = { latitude: 47.0105, longitude: 28.8638 };
+const LOCATE_SIZE = 32;
+const LOCATE_SHEET_GAP = 16;
 
 type SheetSnap = 'down' | 'standard' | 'up';
 
@@ -58,7 +67,8 @@ export default function LostFoundListScreen() {
   const [user, setUser] = useState<LatLng | null>(readLastNearbyCoords());
   const userRef = useRef(user);
   userRef.current = user;
-  const [headerHeight, setHeaderHeight] = useState(insets.top + 88);
+  const [titleHeaderHeight, setTitleHeaderHeight] = useState(insets.top + 88);
+  const [headerHeight, setHeaderHeight] = useState(insets.top + 128);
   const [frameHeight, setFrameHeight] = useState(812);
   const [snap, setSnap] = useState<SheetSnap>('standard');
   const snapRef = useRef(snap);
@@ -69,9 +79,9 @@ export default function LostFoundListScreen() {
   const sheetTops = useMemo(() => {
     const down = Math.max(headerHeight + 80, frameHeight - 72);
     const standard = Math.min(down - 80, Math.max(headerHeight + 120, 400));
-    const up = headerHeight;
+    const up = titleHeaderHeight - 10;
     return { down, standard, up };
-  }, [frameHeight, headerHeight]);
+  }, [frameHeight, headerHeight, titleHeaderHeight]);
 
   const [sheetTop, setSheetTop] = useState(sheetTops.standard);
   const sheetTopRef = useRef(sheetTop);
@@ -166,14 +176,29 @@ export default function LostFoundListScreen() {
       latitude: item.latitude as number,
       longitude: item.longitude as number,
     }));
-    return regionForPoints(points, user ?? FALLBACK) ?? regionAround(user ?? FALLBACK);
+    return regionForLostFoundPosts(points, user, FALLBACK);
   }, [pins, user]);
+
+  const regionRef = useRef<MapRegion>(region);
+  regionRef.current = region;
+
+  useEffect(() => {
+    if (loading || catalog) return;
+    mapRef.current?.animateToRegion(regionRef.current, 280);
+  }, [
+    catalog,
+    loading,
+    region.latitude,
+    region.longitude,
+    region.latitudeDelta,
+    region.longitudeDelta,
+  ]);
 
   async function recenter() {
     const next = user ?? (await requestLocation()).coords;
     if (!next) return;
     setUser(next);
-    mapRef.current?.animateToRegion(regionAround(next), 280);
+    mapRef.current?.animateToRegion(regionAround(next, deltaForKm(LOST_FOUND_FOCUS_KM)), 280);
   }
 
   const sheetTitle =
@@ -203,7 +228,7 @@ export default function LostFoundListScreen() {
   );
 
   const chips = (
-    <View style={[styles.toolbar, headerRowDirection(isRTL), catalog ? styles.toolbarCatalog : null]}>
+    <View style={[styles.toolbar, headerRowDirection(isRTL)]}>
       <View style={[styles.chips, headerRowDirection(isRTL)]}>
         <Pressable
           style={[styles.iconChip, catalog ? styles.chipCatalog : null]}
@@ -280,37 +305,46 @@ export default function LostFoundListScreen() {
       </Maps.default>
 
       <View
-        style={styles.headerWrap}
+        style={[styles.headerWrap, catalog ? styles.headerWrapCatalog : null]}
         onLayout={(event) => setHeaderHeight(Math.round(event.nativeEvent.layout.height))}
+        {...(catalog ? pan.panHandlers : {})}
       >
-        <SettingsHeader title={t('lostFound.title')} rounded />
-        {catalog ? null : chips}
+        <View onLayout={(event) => setTitleHeaderHeight(Math.round(event.nativeEvent.layout.height))}>
+          <SettingsHeader title={t('lostFound.title')} rounded />
+        </View>
+        {preview ? null : chips}
       </View>
 
       {catalog ? (
-        <View style={[styles.catalog, { top: headerHeight }]}>
-          <View
-            {...pan.panHandlers}
-            style={styles.handleHit}
-          >
+        <View
+          style={[
+            styles.catalog,
+            {
+              top: titleHeaderHeight - 10,
+              paddingTop: headerHeight - (titleHeaderHeight - 10) + 16,
+            },
+          ]}
+        >
+          <View {...pan.panHandlers} style={styles.catalogHandle}>
             <View style={styles.handle} />
           </View>
-          {chips}
           {list}
         </View>
       ) : preview ? null : (
         <>
-          <Pressable
-            style={[
-              styles.locate,
-              isRTL ? styles.locateRtl : styles.locateLtr,
-              { top: Math.max(headerHeight + 12, sheetTop - 48) },
-            ]}
-            onPress={() => void recenter()}
-            accessibilityLabel={t('lostFound.recenter')}
-          >
-            <LocateFixed size={16} color={colors.primaryText} />
-          </Pressable>
+          {snap === 'down' ? (
+            <Pressable
+              style={[
+                styles.locate,
+                isRTL ? styles.locateRtl : styles.locateLtr,
+                { top: sheetTop - LOCATE_SIZE - LOCATE_SHEET_GAP },
+              ]}
+              onPress={() => void recenter()}
+              accessibilityLabel={t('lostFound.recenter')}
+            >
+              <LocateFixed size={16} color={colors.primaryText} />
+            </Pressable>
+          ) : null}
           <View style={[styles.sheet, { top: sheetTop }]}>
             <View {...pan.panHandlers} style={styles.handleHit}>
               <View style={styles.handle} />
@@ -349,7 +383,7 @@ export default function LostFoundListScreen() {
         </View>
       ) : null}
 
-      {preview ? null : (
+      {preview || catalog || snap !== 'standard' ? null : (
       <Pressable
         style={[
           styles.fab,
@@ -385,6 +419,7 @@ const makeStyles = (c: ThemeColors) =>
       right: 0,
       zIndex: 4,
     },
+    headerWrapCatalog: { backgroundColor: c.background },
     toolbar: {
       marginTop: 8,
       paddingHorizontal: 20,
@@ -434,12 +469,20 @@ const makeStyles = (c: ThemeColors) =>
       overflow: 'hidden',
       zIndex: 3,
     },
-    toolbarCatalog: { marginTop: 0, marginBottom: 16, paddingHorizontal: 0 },
     chipCatalog: { backgroundColor: c.surface },
+    catalogHandle: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     locate: {
       position: 'absolute',
-      width: 32,
-      height: 32,
+      width: LOCATE_SIZE,
+      height: LOCATE_SIZE,
       borderRadius: 10,
       backgroundColor: c.surface,
       alignItems: 'center',

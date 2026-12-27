@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -37,8 +37,14 @@ import {
 import { fetchAccount } from '@/services/auth';
 import { describeGeoPoint, geoPlaceLabel, searchGeoPlaces, type GeoPlace } from '@/services/geo';
 import { getErrorMessage } from '@/services/errors';
-import { headerRowDirection, inputStart, ltrLock, textEnd } from '@/utils/rtl';
+import { headerRowDirection, inputStart, ltrLock, stretchTextStart, textEnd } from '@/utils/rtl';
 import { useHeaderLayout } from '@/utils/headerLayout';
+import { useKeyboardAwareScroll } from '@/hooks/useKeyboardAwareScroll';
+import {
+  KEYBOARD_DONE_BAR_HEIGHT,
+  useKeyboardOpen,
+  useKeyboardWindowResized,
+} from '@/components/ui/keyboardUtils';
 import {
   formatDisplayDate,
   formatDisplayTime,
@@ -85,6 +91,20 @@ export default function CreateLostFoundScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
   const header = useHeaderLayout();
+  const keyboardOpen = useKeyboardOpen();
+  const windowResized = useKeyboardWindowResized();
+  const {
+    scrollRef,
+    keyboardOffset,
+    onScroll,
+    onInputFocus,
+  } = useKeyboardAwareScroll(120);
+  const keyboardRoom =
+    keyboardOffset <= 0
+      ? 0
+      : Platform.OS === 'android' && windowResized
+        ? KEYBOARD_DONE_BAR_HEIGHT
+        : keyboardOffset + KEYBOARD_DONE_BAR_HEIGHT;
   const [kind, setKind] = useState<LostFoundKind>('lost');
   const [petType, setPetType] = useState<LostFoundPetType>('dog');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -110,6 +130,7 @@ export default function CreateLostFoundScreen() {
   const [pending, setPending] = useState(false);
   const searchId = useRef(0);
   const skipSearch = useRef(false);
+  const describeRef = useRef<TextInput>(null);
 
   const seen = kind === 'lost' ? parseSeen(date, time) : foundSeenAt(foundWhen, date, time);
   const valid = useMemo(() => {
@@ -273,6 +294,7 @@ export default function CreateLostFoundScreen() {
           }}
           placeholder={t('lostFound.place')}
           style={[styles.placeInput, inputStart()]}
+          onFocus={onInputFocus}
         />
       </View>
       {searching ? <ActivityIndicator color={colors.brand} /> : null}
@@ -306,32 +328,42 @@ export default function CreateLostFoundScreen() {
     ) : null;
 
   const titleBlock = (
-    <View style={styles.card}>
-      <StartLabel style={styles.cardTitle}>{t('lostFound.title_field')}</StartLabel>
+    <View style={styles.titleField}>
       <AppTextInput
         value={title}
         onChangeText={setTitle}
         placeholder={t('lostFound.title_field')}
-        style={[styles.plainInput, inputStart()]}
+        placeholderTextColor={colors.secondaryText}
+        style={[styles.titleInput, inputStart()]}
+        onFocus={onInputFocus}
       />
     </View>
   );
 
+  const describePlaceholder =
+    kind === 'lost' ? t('lostFound.description') : t('lostFound.found_description');
+
   const descriptionBlock = (
-    <View style={styles.card}>
-      <StartLabel style={styles.cardTitle}>
+    <Pressable style={styles.describeField} onPress={() => describeRef.current?.focus()}>
+      <StartLabel style={styles.describeLabel}>
         {kind === 'lost' ? t('lostFound.describe_pet') : t('lostFound.additional_details')}
       </StartLabel>
-      <AppTextInput
-        value={description}
-        onChangeText={setDescription}
-        placeholder={
-          kind === 'lost' ? t('lostFound.description') : t('lostFound.found_description')
-        }
-        style={[styles.plainInput, styles.area, inputStart()]}
-        multiline
-      />
-    </View>
+      <View style={styles.describeInputWrap}>
+        {description ? null : (
+          <Text pointerEvents="none" style={[styles.describePlaceholder, stretchTextStart()]}>
+            {describePlaceholder}
+          </Text>
+        )}
+        <AppTextInput
+          ref={describeRef}
+          value={description}
+          onChangeText={setDescription}
+          placeholder=""
+          style={[styles.describeInput, inputStart(), description ? null : styles.describeInputEmpty]}
+          onFocus={onInputFocus}
+        />
+      </View>
+    </Pressable>
   );
 
   return (
@@ -346,11 +378,15 @@ export default function CreateLostFoundScreen() {
         </View>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.flex}>
         <ScrollView
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.form}
+          contentContainerStyle={[styles.form, { paddingBottom: 120 + keyboardRoom }]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
         >
           <View style={[styles.segment, headerRowDirection(isRTL)]}>
             {(['lost', 'found'] as const).map((item) => (
@@ -480,6 +516,7 @@ export default function CreateLostFoundScreen() {
               onChangeText={setContactName}
               placeholder={kind === 'found' ? t('lostFound.your_name') : t('lostFound.contact_name')}
               style={[styles.plainInput, inputStart()]}
+              onFocus={onInputFocus}
             />
             <View style={styles.divider} />
             <View style={[styles.placeRow, headerRowDirection(isRTL)]}>
@@ -490,12 +527,14 @@ export default function CreateLostFoundScreen() {
                 placeholder={t('lostFound.contact_phone')}
                 keyboardType="phone-pad"
                 style={[styles.placeInput, inputStart()]}
+                onFocus={onInputFocus}
               />
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
+      {keyboardOpen ? null : (
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <Pressable
           style={[styles.publish, !valid || pending ? styles.publishOff : null]}
@@ -505,6 +544,7 @@ export default function CreateLostFoundScreen() {
           <Text style={styles.publishText}>{t('lostFound.publish')}</Text>
         </Pressable>
       </View>
+      )}
 
       <BirthDatePickerSheet
         visible={dateOpen}
@@ -567,6 +607,74 @@ const makeStyles = (c: ThemeColors) =>
       gap: 12,
     },
     cardTitle: { color: c.primaryText, fontFamily: 'Rubik-Medium', fontSize: 15 },
+    titleField: {
+      height: 48,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      justifyContent: 'center',
+      backgroundColor: c.surface,
+      shadowColor: '#2D2D2A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0x0a / 255,
+      shadowRadius: 20,
+      boxShadow: '0px 4px 20px 0px #2D2D2A0A',
+      elevation: 2,
+    },
+    titleInput: {
+      height: 20,
+      padding: 0,
+      color: c.primaryText,
+      fontFamily: 'Rubik-Medium',
+      fontSize: 16,
+      lineHeight: 20,
+    },
+    describeField: {
+      height: 126,
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      paddingBottom: 14,
+      gap: 6,
+      backgroundColor: c.surface,
+      shadowColor: '#2D2D2A',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0x0a / 255,
+      shadowRadius: 20,
+      boxShadow: '0px 4px 20px 0px #2D2D2A0A',
+      elevation: 2,
+    },
+    describeLabel: {
+      color: c.primaryText,
+      fontFamily: 'Rubik-Medium',
+      fontSize: 16,
+      lineHeight: 20,
+    },
+    describeInputWrap: {
+      flex: 1,
+      minHeight: 72,
+    },
+    describePlaceholder: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      color: c.secondaryText,
+      fontFamily: 'Rubik-Regular',
+      fontSize: 16,
+      lineHeight: 24,
+    },
+    describeInput: {
+      height: 24,
+      padding: 0,
+      color: c.primaryText,
+      fontFamily: 'Rubik-Regular',
+      fontSize: 16,
+      lineHeight: 24,
+    },
+    describeInputEmpty: {
+      ...StyleSheet.absoluteFillObject,
+      height: undefined,
+    },
     row: { gap: 8 },
     wrap: { flexWrap: 'wrap' },
     typeChip: {
@@ -619,7 +727,6 @@ const makeStyles = (c: ThemeColors) =>
       fontSize: 15,
       padding: 0,
     },
-    area: { minHeight: 72, textAlignVertical: 'top' },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
     mapEmpty: {
       height: 168,
